@@ -255,3 +255,27 @@ def test_pagina_produto_inexistente_retorna_404_mesmo_logado(client):
 
     resposta = client.get("/product/9999")
     assert resposta.status_code == 404
+
+
+def test_preco_aceita_centavos(client):
+    criar_usuario(client, "dono")
+    login(client, "dono")
+
+    produto_id = criar_produto(client, nome="Bala", preco=0.1, estoque=10)
+    assert client.get(f"/produtos/{produto_id}").json()["preco"] == 0.1
+
+    resposta = client.put(f"/produtos/{produto_id}", json={"preco": 10.5})
+    assert resposta.status_code == 200
+    assert resposta.json()["preco"] == 10.5
+    assert "R$ 10,50" in client.get("/homeCliente").text
+    assert "R$ 10,50" in client.get(f"/product/{produto_id}").text
+
+    client.put(f"/produtos/{produto_id}", json={"preco": 0.1})
+    resposta = client.post(
+        "/reservas",
+        json={
+            "nome_comprador": "Ana",
+            "itens": [{"produto_id": produto_id, "quantidade": 3}],
+        },
+    )
+    assert resposta.json()["valor"] == 0.3  # sem 0.30000000000000004

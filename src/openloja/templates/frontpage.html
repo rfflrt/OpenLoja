@@ -109,7 +109,7 @@
 		      <h3 class="product-title">{{ produto.nome }}</h3>
 		    </a>
                     <p class="product-category">{{ produto.categoria }}</p>
-                    <p class="product-price">R$ {{ produto.preco }}</p>
+                    <p class="product-price">{{ produto.preco|moeda }}</p>
                     <button
                         class="buy-btn"
                         data-id="{{ produto.id }}"

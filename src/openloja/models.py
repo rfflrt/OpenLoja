@@ -44,7 +44,7 @@ class Produto(SQLModel, table=True):
 
     quantidade_em_estoque: int
     nome: str
-    preco: int
+    preco: float
     # preço de custo: só o vendedor vê (nunca exposto à vitrine/clientes)
     preco_custo: float = Field(
         default=0.0, sa_column_kwargs={"server_default": text("0")}

@@ -28,7 +28,7 @@
 <div class="product-detail-info">
 <h1>{{ produto.nome }}</h1>
 
-<p class="product-detail-price">${{ produto.preco }}</p>
+<p class="product-detail-price">{{ produto.preco|moeda }}</p>
 
                 {% if produto.quantidade_em_estoque > 0 %}
 

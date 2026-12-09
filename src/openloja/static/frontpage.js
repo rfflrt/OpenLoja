@@ -187,7 +187,7 @@ async function abrirProduto(id){
 
 
                 <p class="product-detail-price">
-                    R$ ${produto.preco}
+                    ${Number(produto.preco).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
                 </p>
 
                 <p class="product-detail-category">

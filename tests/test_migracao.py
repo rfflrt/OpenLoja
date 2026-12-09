@@ -53,3 +53,43 @@ def test_banco_antigo_ganha_suporte_a_venda_presencial(tmp_path):
         engine.dispose()
     finally:
         database.engine = original
+
+
+def test_banco_antigo_com_preco_inteiro_aceita_centavos(tmp_path):
+    caminho = tmp_path / "antigo.db"
+
+    # a coluna preco era INTEGER antes de aceitar centavos
+    with sqlite3.connect(caminho) as conn:
+        conn.executescript(
+            """
+            CREATE TABLE produto (
+                id INTEGER PRIMARY KEY, quantidade_em_estoque INTEGER NOT NULL,
+                nome VARCHAR NOT NULL, preco INTEGER NOT NULL,
+                descricao VARCHAR NOT NULL, categoria VARCHAR NOT NULL,
+                tag VARCHAR NOT NULL, imagem VARCHAR
+            );
+            INSERT INTO produto VALUES (1, 3, 'Caneca', 20, '', '', '', NULL);
+            """
+        )
+
+    original = database.engine
+    try:
+        engine = database.configure_engine(f"sqlite:///{caminho}")
+        database.init_db()
+
+        from sqlmodel import Session
+
+        from openloja.models import Produto
+
+        with Session(engine) as session:
+            produto = session.get(Produto, 1)
+            assert produto.preco == 20
+            produto.preco = 19.9
+            session.add(produto)
+            session.commit()
+
+        with Session(engine) as session:
+            assert session.get(Produto, 1).preco == 19.9
+        engine.dispose()
+    finally:
+        database.engine = original

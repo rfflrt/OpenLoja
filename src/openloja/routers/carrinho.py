@@ -88,7 +88,9 @@ def get_carrinho(user: ClienteLogado, session: SessionDep):
             }
             for produto, quantidade in itens
         ],
-        "total": sum(produto.preco * quantidade for produto, quantidade in itens),
+        "total": round(
+            sum(produto.preco * quantidade for produto, quantidade in itens), 2
+        ),
     }
 
 

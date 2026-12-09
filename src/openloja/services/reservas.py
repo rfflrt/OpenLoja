@@ -78,8 +78,9 @@ def definir_itens(
         )
 
     reserva.estoque_baixado = True
-    reserva.valor = float(
-        sum(produtos[pid].preco * qtd for pid, qtd in quantidades.items())
+    # arredonda para não acumular erro de ponto flutuante (ex.: 3 × 0,10)
+    reserva.valor = round(
+        sum(produtos[pid].preco * qtd for pid, qtd in quantidades.items()), 2
     )
 
 
@@ -100,7 +101,7 @@ def devolver_estoque(session: Session, reserva: Reserva) -> None:
 
 def recalcular_valor(session: Session, reserva: Reserva) -> None:
     """Recalcula o valor a partir dos itens que ainda existem."""
-    reserva.valor = float(
+    reserva.valor = round(
         sum(
             produto.preco * link.quantidade
             for link, produto in session.exec(
@@ -108,7 +109,8 @@ def recalcular_valor(session: Session, reserva: Reserva) -> None:
                 .join(Produto, col(Produto.id) == ReservaProdutoLink.produto_id)
                 .where(ReservaProdutoLink.reserva_id == reserva.id)
             ).all()
-        )
+        ),
+        2,
     )
     session.add(reserva)
 
