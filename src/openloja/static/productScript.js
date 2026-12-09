@@ -7,6 +7,8 @@ const modalCategoria = document.getElementById("modal-categoria");
 const modalTag = document.getElementById("modal-tag");
 const modalQuantidade = document.getElementById("modal-quantidade");
 const modalPreco = document.getElementById("modal-preco");
+// só existe para o vendedor logado
+const modalCusto = document.getElementById("modal-custo");
 
 const editBtn = document.getElementById("edit-product-btn");
 
@@ -18,6 +20,7 @@ editBtn.addEventListener("click", () => {
   modalTag.value = editBtn.dataset.tag || "";
   modalQuantidade.value = editBtn.dataset.quantidade;
   modalPreco.value = editBtn.dataset.preco;
+  if (modalCusto) modalCusto.value = editBtn.dataset.custo || "";
   modal.classList.remove("hidden");
 });
 
@@ -34,6 +37,7 @@ document.getElementById("modal-save").addEventListener("click", async () => {
     quantidade_em_estoque: Number(modalQuantidade.value),
     preco: Number(modalPreco.value),
   };
+  if (modalCusto) dados.preco_custo = Number(modalCusto.value);
 
   const resposta = await fetch(`/produtos/${modalId.value}`, {
     method: "PUT",

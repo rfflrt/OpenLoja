@@ -55,6 +55,8 @@ def _migrate_sqlite() -> None:
         return
 
     inspector = inspect(engine)
+    _adicionar_coluna(inspector, "produto", "preco_custo", "FLOAT NOT NULL DEFAULT 0")
+
     if not inspector.has_table("reserva"):
         return
 
@@ -69,14 +71,16 @@ def _migrate_sqlite() -> None:
     )
     if precisa_recriar:
         _recriar_reserva(colunas)
-    elif "estoque_baixado" not in colunas:
-        with engine.begin() as conn:
-            conn.execute(
-                text(
-                    "ALTER TABLE reserva ADD COLUMN estoque_baixado "
-                    "BOOLEAN NOT NULL DEFAULT 0"
+    else:
+        if "estoque_baixado" not in colunas:
+            with engine.begin() as conn:
+                conn.execute(
+                    text(
+                        "ALTER TABLE reserva ADD COLUMN estoque_baixado "
+                        "BOOLEAN NOT NULL DEFAULT 0"
+                    )
                 )
-            )
+        _adicionar_coluna(inspector, "reserva", "custo", "FLOAT")
 
     # reservas pendentes passaram a descontar o estoque. As concluídas
     # antes disso já tinham descontado; as pendentes antigas ainda não.
@@ -85,6 +89,15 @@ def _migrate_sqlite() -> None:
             conn.execute(
                 text("UPDATE reserva SET estoque_baixado = 1 WHERE concluida = 1")
             )
+
+
+def _adicionar_coluna(inspector, tabela: str, coluna: str, tipo: str) -> None:
+    if not inspector.has_table(tabela):
+        return
+    if coluna in {c["name"] for c in inspector.get_columns(tabela)}:
+        return
+    with engine.begin() as conn:
+        conn.execute(text(f"ALTER TABLE {tabela} ADD COLUMN {coluna} {tipo}"))
 
 
 def _recriar_reserva(colunas: dict) -> None:

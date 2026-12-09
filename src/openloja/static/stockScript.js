@@ -19,6 +19,7 @@ const modalCategoria = document.getElementById("modal-categoria");
 const modalTag = document.getElementById("modal-tag");
 const modalQuantidade = document.getElementById("modal-quantidade");
 const modalPreco = document.getElementById("modal-preco");
+const modalCusto = document.getElementById("modal-custo");
 const inputImagem = document.getElementById("modal-imagem");
 const preview = document.getElementById("modal-preview");
 
@@ -30,6 +31,7 @@ function abrirModal({
   tag = "",
   quantidade = "",
   preco = "",
+  custo = "",
 } = {}) {
   modalTitle.textContent = id ? "Editar Produto" : "Adicionar Produto";
 
@@ -37,6 +39,7 @@ function abrirModal({
   modalNome.value = nome;
   modalQuantidade.value = quantidade;
   modalPreco.value = preco;
+  modalCusto.value = custo;
   modalDescricao.value = descricao;
   modalCategoria.value = categoria;
   modalTag.value = tag;
@@ -66,8 +69,9 @@ document.querySelectorAll(".edit-btn").forEach((btn) => {
       descricao: linha.dataset.descricao,
       categoria: linha.dataset.categoria,
       tag: linha.dataset.tag,
-      quantidade: linha.children[1].textContent.trim(),
-      preco: linha.children[2].textContent.replace("$", "").trim(),
+      quantidade: linha.dataset.quantidade,
+      preco: linha.dataset.preco,
+      custo: linha.dataset.custo,
     });
   });
 });
@@ -80,6 +84,7 @@ document.getElementById("modal-save").addEventListener("click", async () => {
     tag: modalTag.value,
     quantidade_em_estoque: Number(modalQuantidade.value),
     preco: Number(modalPreco.value),
+    preco_custo: Number(modalCusto.value),
   };
 
   const resposta = await fetch(

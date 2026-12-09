@@ -45,6 +45,10 @@ class Produto(SQLModel, table=True):
     quantidade_em_estoque: int
     nome: str
     preco: int
+    # preço de custo: só o vendedor vê (nunca exposto à vitrine/clientes)
+    preco_custo: float = Field(
+        default=0.0, sa_column_kwargs={"server_default": text("0")}
+    )
 
     descricao: str = Field(default="")
     categoria: str = Field(default="")
@@ -75,6 +79,10 @@ class Reserva(SQLModel, table=True):
         default=False, sa_column_kwargs={"server_default": text("0")}
     )
     valor_efetivo: float | None = Field(default=None)
+    # custo total dos itens no momento em que a venda foi efetivada (só o
+    # vendedor vê). Fica na reserva para sobreviver a mudanças no preço de
+    # custo e à remoção do produto. None em vendas anteriores a este campo.
+    custo: float | None = Field(default=None)
     # horário local, sem fuso (mesmo formato das versões anteriores)
     data_conclusao: datetime | None = Field(default=None, sa_type=DateTime)
 

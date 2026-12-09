@@ -16,6 +16,7 @@ from ..models import (
     Produto,
     Reserva,
     ReservaProdutoLink,
+    Vendedor,
 )
 from ..schemas import AvaliacaoCreate
 from ..services.reservas import recalcular_valor
@@ -26,6 +27,17 @@ router = APIRouter()
 
 PRODUCT_NOT_FOUND = "Produto não encontrado"
 NOT_FOUND = {404: {"description": PRODUCT_NOT_FOUND}}
+
+
+# campos que só o vendedor pode ver
+CAMPOS_PRIVADOS = {"preco_custo"}
+
+
+def _visao_produto(produto: Produto, user) -> dict:
+    """Produto como a API devolve: sem o preço de custo para quem não é vendedor."""
+    if isinstance(user, Vendedor):
+        return produto.model_dump()
+    return produto.model_dump(exclude=CAMPOS_PRIVADOS)
 
 
 def _produto_ou_404(session: Session, produto_id: int) -> Produto:
@@ -86,7 +98,11 @@ def product(request: Request, produto_id: int, user: OptionalUser, session: Sess
     return templates.TemplateResponse(
         request=request,
         name="product.html",
-        context={"produto": produto, "avaliacoes": avaliacoes},
+        context={
+            "produto": produto,
+            "avaliacoes": avaliacoes,
+            "mostrar_custo": isinstance(user, Vendedor),
+        },
     )
 
 
@@ -95,8 +111,14 @@ def product(request: Request, produto_id: int, user: OptionalUser, session: Sess
 # ---------------------------------------------------------------------
 
 
+def _validar_custo(preco_custo: float | None) -> None:
+    if preco_custo is not None and preco_custo < 0:
+        raise HTTPException(400, "O preço de custo não pode ser negativo.")
+
+
 @router.post("/produtos")
 def criar_produto(produto: Produto, admin: Admin, session: SessionDep):
+    _validar_custo(produto.preco_custo)
     produto.id = None
     session.add(produto)
     session.commit()
@@ -105,13 +127,13 @@ def criar_produto(produto: Produto, admin: Admin, session: SessionDep):
 
 
 @router.get("/produtos")
-def listar_produtos(session: SessionDep):
-    return session.exec(select(Produto)).all()
+def listar_produtos(user: OptionalUser, session: SessionDep):
+    return [_visao_produto(p, user) for p in session.exec(select(Produto)).all()]
 
 
 @router.get("/produtos/{produto_id}", responses=NOT_FOUND)
-def buscar_produto(produto_id: int, session: SessionDep):
-    return _produto_ou_404(session, produto_id)
+def buscar_produto(produto_id: int, user: OptionalUser, session: SessionDep):
+    return _visao_produto(_produto_ou_404(session, produto_id), user)
 
 
 @router.put("/produtos/{produto_id}", responses=NOT_FOUND)
@@ -119,7 +141,9 @@ def atualizar_produto(
     produto_id: int, dados: Produto, admin: Admin, session: SessionDep
 ):
     produto = _produto_ou_404(session, produto_id)
-    produto.sqlmodel_update(dados.model_dump(exclude_unset=True, exclude={"id"}))
+    novos = dados.model_dump(exclude_unset=True, exclude={"id"})
+    _validar_custo(novos.get("preco_custo"))
+    produto.sqlmodel_update(novos)
 
     session.add(produto)
     session.commit()

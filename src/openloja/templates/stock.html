@@ -39,6 +39,8 @@
                         <th>Produto</th>
                         <th>Quantidade em estoque</th>
                         <th>Preço</th>
+                        <th>Custo</th>
+                        <th>Lucro unitário</th>
                         <th>Status</th>
                         <th>Ações</th>
                     </tr>
@@ -52,12 +54,17 @@
                             data-descricao="{{ produto.descricao }}"
                             data-categoria="{{ produto.categoria }}"
                             data-tag="{{ produto.tag }}"
+                            data-quantidade="{{ produto.quantidade_em_estoque }}"
+                            data-preco="{{ produto.preco }}"
+                            data-custo="{{ produto.preco_custo }}"
                         >
                         <td class="product-cell">
                             <span class="product-name">{{ produto.nome }}</span>
                         </td>
                         <td>{{ produto.quantidade_em_estoque }}</td>
-                        <td>R$ {{ produto.preco }}</td>
+                        <td>{{ produto.preco|moeda }}</td>
+                        <td>{{ produto.preco_custo|moeda }}</td>
+                        <td>{{ (produto.preco - produto.preco_custo)|moeda }}</td>
                         <td>
                             {% if produto.quantidade_em_estoque == 0 %}
                             <span class="tag tag-danger">Fora de estoque</span>
@@ -75,7 +82,7 @@
                     </tr>
                     {% else %}
                     <tr>
-                        <td colspan="5" class="empty-row">Nenhum produto registrado.</td>
+                        <td colspan="7" class="empty-row">Nenhum produto registrado.</td>
                     </tr>
                     {% endfor %}
                 </tbody>
@@ -96,7 +103,10 @@
                 id="modal-tag"
                 placeholder="Tags (separadas por vírgula)">
             <input type="number" id="modal-quantidade" placeholder="Quantidade em estoque" min="0">
-            <input type="number" id="modal-preco" placeholder="Preço" min="0" step="0.01">
+            <label for="modal-preco">Preço de venda</label>
+            <input type="number" id="modal-preco" placeholder="Preço de venda" min="0" step="0.01">
+            <label for="modal-custo">Preço de custo (não aparece para os clientes)</label>
+            <input type="number" id="modal-custo" placeholder="Preço de custo" min="0" step="0.01">
             <label for="modal-imagem">Imagem do produto</label>
             <input
                 type="file"

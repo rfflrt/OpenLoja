@@ -225,12 +225,30 @@ def efetivar(session: Session, reserva: Reserva, valor_efetivo: float | None) ->
             session.add(produto)
         reserva.estoque_baixado = True
 
+    # guarda o custo no momento da venda, para que mudar o preço de custo
+    # (ou remover o produto) depois não altere o lucro de vendas passadas
+    reserva.custo = custo_atual(session, reserva.id)
+
     reserva.concluida = True
     reserva.valor_efetivo = (
         valor_efetivo if valor_efetivo is not None else reserva.valor
     )
     reserva.data_conclusao = datetime.now()
     session.add(reserva)
+
+
+def custo_atual(session: Session, reserva_id: int) -> float:
+    """Custo dos itens da reserva pelo preço de custo atual dos produtos."""
+    return float(
+        sum(
+            preco_custo * quantidade
+            for quantidade, preco_custo in session.exec(
+                select(ReservaProdutoLink.quantidade, Produto.preco_custo)
+                .join(Produto, col(Produto.id) == ReservaProdutoLink.produto_id)
+                .where(ReservaProdutoLink.reserva_id == reserva_id)
+            ).all()
+        )
+    )
 
 
 def remover(session: Session, reserva: Reserva) -> None:

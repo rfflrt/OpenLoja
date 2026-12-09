@@ -34,6 +34,11 @@
                 <div class="value">{{ estatisticas.receita_mensal_fmt }}</div>
             </div>
             <div class="card">
+                <h2>Lucro Mensal</h2>
+                <div class="value">{{ estatisticas.lucro_mensal_fmt }}</div>
+                <small>Margem de {{ estatisticas.margem_mensal|string|replace(".", ",") }}% sobre a receita</small>
+            </div>
+            <div class="card">
                 <h2>Vendas este mês</h2>
                 <div class="value">{{ estatisticas.vendas_mes }}</div>
             </div>
@@ -56,6 +61,7 @@
                     <div class="filtros">
                         <div class="segmented" data-grupo="metrica-meses" role="group" aria-label="Métrica">
                             <button type="button" data-valor="receita" class="ativo">Receita</button>
+                            <button type="button" data-valor="lucro">Lucro</button>
                             <button type="button" data-valor="vendas">Vendas</button>
                             <button type="button" data-valor="ticket_medio">Ticket médio</button>
                         </div>
@@ -95,6 +101,7 @@
 
             <div class="mini-grid" id="kpis-mes">
                 <div class="mini-card"><span class="mini-label">Receita</span><span class="mini-value" data-kpi="receita">–</span><span class="delta" data-delta="receita"></span></div>
+                <div class="mini-card"><span class="mini-label">Lucro</span><span class="mini-value" data-kpi="lucro">–</span><span class="delta" data-delta="lucro"></span></div>
                 <div class="mini-card"><span class="mini-label">Vendas</span><span class="mini-value" data-kpi="vendas">–</span><span class="delta" data-delta="vendas"></span></div>
                 <div class="mini-card"><span class="mini-label">Ticket médio</span><span class="mini-value" data-kpi="ticket_medio">–</span><span class="delta" data-delta="ticket_medio"></span></div>
                 <div class="mini-card"><span class="mini-label">Itens vendidos</span><span class="mini-value" data-kpi="itens">–</span><span class="delta" data-delta="itens"></span></div>
@@ -107,6 +114,7 @@
                         <h2>Vendas por dia</h2>
                         <div class="segmented" data-grupo="metrica-dias" role="group" aria-label="Métrica">
                             <button type="button" data-valor="receita" class="ativo">Receita</button>
+                            <button type="button" data-valor="lucro">Lucro</button>
                             <button type="button" data-valor="vendas">Vendas</button>
                         </div>
                     </div>
@@ -142,10 +150,10 @@
                 <div class="table-scroll">
                     <table class="data-table">
                         <thead>
-                            <tr><th>Hora</th><th>Comprador</th><th>Canal</th><th>Itens</th><th class="num">Valor</th></tr>
+                            <tr><th>Hora</th><th>Comprador</th><th>Canal</th><th>Itens</th><th class="num">Valor</th><th class="num">Lucro</th></tr>
                         </thead>
                         <tbody id="tabela-dia">
-                            <tr><td colspan="5" class="empty-row">Carregando…</td></tr>
+                            <tr><td colspan="6" class="empty-row">Carregando…</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -158,6 +166,7 @@
                 <div class="filtros">
                     <div class="segmented" data-grupo="metrica-padroes" role="group" aria-label="Métrica">
                         <button type="button" data-valor="receita" class="ativo">Receita</button>
+                        <button type="button" data-valor="lucro">Lucro</button>
                         <button type="button" data-valor="vendas">Vendas</button>
                     </div>
                     <div class="segmented" data-grupo="periodo-padroes" role="group" aria-label="Período">

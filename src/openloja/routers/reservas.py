@@ -64,6 +64,8 @@ def criar_reserva(dados: ReservaCreate, user: ActiveUser, session: SessionDep):
 
     session.commit()
     session.refresh(reserva)
+    if not isinstance(user, Vendedor):
+        return reserva.model_dump(exclude={"custo"})  # custo é só do vendedor
     return reserva
 
 

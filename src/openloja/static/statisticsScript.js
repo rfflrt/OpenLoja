@@ -3,7 +3,12 @@
 
 const moeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const numero = new Intl.NumberFormat("pt-BR");
-const NOMES_METRICA = { receita: "Receita", vendas: "Vendas", ticket_medio: "Ticket médio" };
+const NOMES_METRICA = {
+  receita: "Receita",
+  lucro: "Lucro",
+  vendas: "Vendas",
+  ticket_medio: "Ticket médio",
+};
 
 const estado = {
   meses: [],
@@ -214,7 +219,8 @@ async function selecionarMes(chave, { rolar = false } = {}) {
 function textoDelta(atual, anterior, labelAnterior) {
   if (!anterior && !atual) return { texto: `sem vendas em ${labelAnterior}`, classe: "" };
   if (!anterior) return { texto: `novo em relação a ${labelAnterior}`, classe: "sobe" };
-  const variacao = ((atual - anterior) / anterior) * 100;
+  // |anterior|: o lucro pode ser negativo
+  const variacao = ((atual - anterior) / Math.abs(anterior)) * 100;
   const seta = variacao > 0 ? "▲" : variacao < 0 ? "▼" : "•";
   const classe = variacao > 0 ? "sobe" : variacao < 0 ? "desce" : "";
   return {
@@ -227,7 +233,7 @@ function desenharDetalheMes() {
   const d = estado.detalheMes;
   const r = d.resumo;
 
-  for (const chave of ["receita", "vendas", "ticket_medio", "itens", "clientes"]) {
+  for (const chave of ["receita", "lucro", "vendas", "ticket_medio", "itens", "clientes"]) {
     document.querySelector(`[data-kpi="${chave}"]`).textContent = formatar(chave, r[chave]);
     const delta = textoDelta(r[chave], d.anterior[chave], d.anterior.label);
     const alvo = document.querySelector(`[data-delta="${chave}"]`);
@@ -315,7 +321,8 @@ async function selecionarDia(iso, { rolar = false } = {}) {
   const r = dados.resumo;
   document.getElementById("resumo-dia").textContent = r.vendas
     ? `${dataPorExtenso(iso)}: ${numero.format(r.vendas)} venda(s), ${moeda.format(r.receita)} ` +
-      `(ticket médio ${moeda.format(r.ticket_medio)}, ${numero.format(r.itens)} itens)`
+      `(lucro ${moeda.format(r.lucro)}, margem ${numero.format(r.margem)}%, ` +
+      `ticket médio ${moeda.format(r.ticket_medio)}, ${numero.format(r.itens)} itens)`
     : `${dataPorExtenso(iso)}: nenhuma venda concluída.`;
 
   const corpo = document.getElementById("tabela-dia");
@@ -328,10 +335,11 @@ async function selecionarDia(iso, { rolar = false } = {}) {
             <td><span class="canal">${v.presencial ? "Presencial" : "Online"}</span></td>
             <td class="itens-cell">${v.itens.map((i) => `${i.quantidade}× ${escapar(i.nome)}`).join(", ") || "–"}</td>
             <td class="num">${moeda.format(v.valor)}</td>
+            <td class="num">${moeda.format(v.lucro)}</td>
           </tr>`
         )
         .join("")
-    : '<tr><td colspan="5" class="empty-row">Sem vendas neste dia.</td></tr>';
+    : '<tr><td colspan="6" class="empty-row">Sem vendas neste dia.</td></tr>';
 }
 
 function moverDia(delta) {
