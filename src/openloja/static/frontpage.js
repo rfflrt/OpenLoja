@@ -50,50 +50,78 @@ linksProduto.forEach(link => {
 const inputBusca = document.getElementById("js-search-input");
 const mensagem = document.getElementById("no-results");
 
-if (inputBusca) {
+// ---- Busca e filtros de tag ----
+// Os dois valem juntos: aparece o produto que bate com o texto buscado E com
+// pelo menos uma das tags marcadas (nenhuma marcada = "Todos").
 
-    inputBusca.addEventListener("input", function () {
+const tagButtons = document.querySelectorAll(".tag-btn");
+const botaoTodos = document.querySelector('.tag-btn[data-tag="all"]');
+const tagsMarcadas = new Set();
 
-        const texto = this.value.toLowerCase().trim();
+function tagsDoCard(card) {
+    return (card.dataset.tag || "")
+        .toLowerCase()
+        .split(",")
+        .map(tag => tag.trim())
+        .filter(Boolean);
+}
 
-        // buscar com um produto aberto volta para a lista
-        if (produtoAberto()) voltarCatalogo();
+function aplicarFiltros() {
+    const texto = (inputBusca ? inputBusca.value : "").toLowerCase().trim();
+    let encontrados = 0;
 
-        let encontrados = 0;
+    document.querySelectorAll(".product-card").forEach(card => {
+        const tags = tagsDoCard(card);
 
-        document.querySelectorAll(".product-card").forEach(card => {
+        const passaTag =
+            tagsMarcadas.size === 0 || tags.some(tag => tagsMarcadas.has(tag));
 
-            const nome = card.querySelector(".product-title")
-                .textContent
-                .toLowerCase();
+        const nome = card.querySelector(".product-title").textContent.toLowerCase();
+        const categoria = (card.dataset.categoria || "").toLowerCase();
+        const descricao = (card.dataset.descricao || "").toLowerCase();
+        const passaBusca =
+            !texto ||
+            nome.includes(texto) ||
+            categoria.includes(texto) ||
+            descricao.includes(texto) ||
+            tags.some(tag => tag.includes(texto));
 
-            const categoria = (card.dataset.categoria || "").toLowerCase();
-
-            const descricao = (card.dataset.descricao || "").toLowerCase();
-
-            const tags = (card.dataset.tag || "")
-                .toLowerCase()
-                .split(",")
-                .map(tag => tag.trim());
-
-            if (
-                nome.includes(texto) ||
-                categoria.includes(texto) ||
-                descricao.includes(texto) ||
-                tags.some(tag => tag.includes(texto))
-            ) {
-                card.style.display = "";
-                encontrados++;
-            } else {
-                card.style.display = "none";
-            }
-
-        });
-
-        mensagem.style.display = encontrados ? "none" : "block";
-
+        const mostrar = passaTag && passaBusca;
+        card.style.display = mostrar ? "" : "none";
+        if (mostrar) encontrados++;
     });
 
+    mensagem.style.display = encontrados ? "none" : "block";
+}
+
+function atualizarBotoesTag() {
+    tagButtons.forEach(botao => {
+        const ativo = botao === botaoTodos
+            ? tagsMarcadas.size === 0
+            : tagsMarcadas.has(botao.dataset.tag);
+        botao.classList.toggle("active", ativo);
+        botao.setAttribute("aria-pressed", String(ativo));
+    });
+}
+
+tagButtons.forEach(botao => {
+    botao.addEventListener("click", () => {
+        const tag = botao.dataset.tag;
+        if (tag === "all") tagsMarcadas.clear();
+        else if (tagsMarcadas.has(tag)) tagsMarcadas.delete(tag);
+        else tagsMarcadas.add(tag);
+        atualizarBotoesTag();
+        aplicarFiltros();
+    });
+});
+atualizarBotoesTag();
+
+if (inputBusca) {
+    inputBusca.addEventListener("input", () => {
+        // buscar com um produto aberto volta para a lista
+        if (produtoAberto()) voltarCatalogo();
+        aplicarFiltros();
+    });
 }
 
 // ---- Lista <-> produto aberto ----
@@ -374,29 +402,3 @@ async function abrirProduto(id, { historico = true } = {}){
     }
 
 }
-
-// implementação de filtragem por tags
-const tagButtons = document.querySelectorAll(".tag-btn");
-const products = document.querySelectorAll(".product-card");
-
-tagButtons.forEach(button => {
-    button.addEventListener("click", () => {
-
-        tagButtons.forEach(btn => btn.classList.remove("active"));
-        button.classList.add("active");
-
-        const selectedTag = button.dataset.tag;
-
-        products.forEach(product => {
-	    const productTags = product.dataset.tag.split(",").map(tag => tag.trim().toLowerCase());
-	    if (selectedTag === "all" || productTags.includes(selectedTag)) {
-		product.style.display = "";
-	    } else {
-		product.style.display = "none";
-	    }
-
-        });
-
-    });
-
-});
