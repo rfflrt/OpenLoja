@@ -21,21 +21,26 @@
 
 <main class="about-container">
 
-    {% if loja.banner %}
-    <img
-        class="about-banner"
-        src="/static/{{ loja.banner }}"
-        alt="Banner da loja">
-    {% endif %}
-
     <section class="about-card">
 
-        {% if loja.logo %}
-        <img
-            class="about-logo"
-            src="/static/{{ loja.logo }}"
-            alt="Logo da loja">
-        {% endif %}
+        <!-- topo: banner de fundo (ou a cor da loja) com a logo por cima -->
+        <div class="about-hero{% if not loja.banner %} sem-banner{% endif %}">
+            {% if loja.banner %}
+            <img
+                class="about-banner"
+                src="/static/{{ loja.banner }}"
+                alt="">
+            {% endif %}
+
+            {% if loja.logo %}
+            <img
+                class="about-logo"
+                src="/static/{{ loja.logo }}"
+                alt="Logo de {{ loja.nome }}">
+            {% endif %}
+        </div>
+
+        <div class="about-texto{% if not loja.logo %} sem-logo{% endif %}">
 
         <h1>{{ loja.nome }}</h1>
 
@@ -46,6 +51,8 @@
         <p class="descricao">
             {{ loja.descricao }}
         </p>
+
+        </div>
 
     </section>
 

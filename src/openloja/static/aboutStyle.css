@@ -27,15 +27,6 @@
     gap:30px;
 }
 
-.about-banner{
-    width:100%;
-    height:280px;
-    object-fit:cover;
-
-    border-radius:18px;
-    box-shadow:0 8px 24px rgba(0,0,0,.08);
-}
-
 .about-card,
 .contact-card{
     background:#fff;
@@ -49,21 +40,58 @@
 
 .about-card{
     text-align:center;
+    padding:0;
+    overflow:hidden;
 }
 
+/* topo do card: banner de fundo, na mesma proporção do recorte feito nas
+   configurações (PROPORCAO_BANNER em settingsScript.js) */
+.about-hero{
+    position:relative;
+    aspect-ratio:3 / 1;
+    background:var(--cor-primaria, #232978);
+}
+
+.about-hero.sem-banner{
+    aspect-ratio:auto;
+    height:120px;
+    background:linear-gradient(135deg, var(--cor-primaria, #232978), var(--cor-destaque, #0d6efd));
+}
+
+.about-banner{
+    display:block;
+    width:100%;
+    height:100%;
+    object-fit:cover;
+}
+
+/* a logo fica metade sobre o banner, metade sobre o card */
 .about-logo{
+    position:absolute;
+    left:50%;
+    bottom:0;
+    transform:translate(-50%, 50%);
+
     width:140px;
     height:140px;
+    padding:12px;
+    box-sizing:border-box;
 
-    object-fit:cover;
+    /* "contain": logos largas aparecem inteiras dentro do círculo */
+    object-fit:contain;
+    background:#fff;
 
     border-radius:50%;
-
     border:5px solid #fff;
-
     box-shadow:0 4px 18px rgba(0,0,0,.15);
+}
 
-    margin-bottom:20px;
+.about-texto{
+    padding:86px 32px 32px; /* abre espaço para a metade de baixo da logo */
+}
+
+.about-texto.sem-logo{
+    padding-top:28px;
 }
 
 .about-card h1{
@@ -124,18 +152,25 @@
 
 @media (max-width:700px){
 
-    .about-banner{
-        height:180px;
+    .about-container{
+        margin-top:20px;
+        padding:0 14px;
+        gap:20px;
     }
 
-    .about-card,
     .contact-card{
         padding:22px;
     }
 
     .about-logo{
-        width:110px;
-        height:110px;
+        width:104px;
+        height:104px;
+        padding:8px;
+        border-width:4px;
+    }
+
+    .about-texto{
+        padding:66px 20px 24px;
     }
 
     .about-card h1{

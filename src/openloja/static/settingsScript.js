@@ -6,6 +6,9 @@ const bannerInput = document.getElementById("banner");
 const logoPreview = document.getElementById("logo-preview");
 const bannerPreview = document.getElementById("banner-preview");
 
+// mesma proporção do .about-hero em aboutStyle.css
+const PROPORCAO_BANNER = 3;
+
 window.addEventListener("DOMContentLoaded", async () => {
 
     const resposta = await fetch("/loja");
@@ -55,9 +58,28 @@ logoInput.addEventListener("change", () =>
     mostrarPreview(logoInput, logoPreview)
 );
 
-bannerInput.addEventListener("change", () =>
-    mostrarPreview(bannerInput, bannerPreview)
-);
+// o banner é recortado na proporção em que aparece na página "Sobre nós"
+let bannerRecortado = null;
+
+bannerInput.addEventListener("change", async () => {
+    const original = bannerInput.files[0];
+    bannerRecortado = null;
+    bannerPreview.style.display = "none";
+    if (!original) return;
+
+    const recortado = await recortarImagem(original, {
+        proporcao: PROPORCAO_BANNER,
+        largura: 1800,
+        titulo: "Ajustar banner",
+    });
+    if (!recortado) {
+        bannerInput.value = ""; // cancelou: nada a enviar
+        return;
+    }
+    bannerRecortado = recortado;
+    bannerPreview.src = URL.createObjectURL(recortado);
+    bannerPreview.style.display = "block";
+});
 
 form.addEventListener("submit", async (e)=>{
 
@@ -110,10 +132,10 @@ form.addEventListener("submit", async (e)=>{
 
     }
 
-    if(bannerInput.files.length){
+    if(bannerRecortado){
 
         const formBanner = new FormData();
-        formBanner.append("banner",bannerInput.files[0]);
+        formBanner.append("banner",bannerRecortado);
 
         await fetch("/loja/banner",{
             method:"POST",
