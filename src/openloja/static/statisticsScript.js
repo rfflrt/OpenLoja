@@ -86,15 +86,13 @@ function ligarSegmentado(grupo, aoMudar) {
   });
 }
 
-// gráfico de barras de uma série só; destaque opcional de uma barra
-function graficoBarras(id, { labels, valores, metrica, destaque = -1, aoClicar, titulos }) {
+// gráfico de linha de uma série só; destaque opcional de um ponto
+function graficoLinha(id, { labels, valores, metrica, destaque = -1, aoClicar, titulos }) {
   const canvas = document.getElementById(id);
   if (!canvas || typeof Chart === "undefined") return;
 
   const primaria = cssVar("--cor-primaria", "#232978");
-  const cores = valores.map((_, i) =>
-    destaque === -1 || i === destaque ? primaria : comAlpha(primaria, 0.35)
-  );
+  const tamanhoPonto = valores.map((_, i) => (i === destaque ? 7 : 4));
 
   const dados = {
     labels,
@@ -102,11 +100,19 @@ function graficoBarras(id, { labels, valores, metrica, destaque = -1, aoClicar, 
       {
         label: NOMES_METRICA[metrica],
         data: valores,
-        backgroundColor: cores,
-        hoverBackgroundColor: primaria,
-        borderRadius: 4,
-        borderSkipped: "bottom",
-        maxBarThickness: 36,
+        borderColor: primaria,
+        borderWidth: 2,
+        // área suave sob a linha, até o zero (o lucro pode ficar negativo)
+        backgroundColor: comAlpha(primaria, 0.08),
+        fill: "origin",
+        // retas entre os pontos: curvas suavizadas exageram os picos
+        tension: 0,
+        pointRadius: tamanhoPonto,
+        pointHoverRadius: valores.map((_, i) => (i === destaque ? 8 : 6)),
+        pointBackgroundColor: valores.map((_, i) => (i === destaque ? primaria : "#ffffff")),
+        pointBorderColor: primaria,
+        pointBorderWidth: 2,
+        pointHitRadius: 14,
       },
     ],
   };
@@ -119,7 +125,7 @@ function graficoBarras(id, { labels, valores, metrica, destaque = -1, aoClicar, 
   }
 
   graficos[id] = new Chart(canvas, {
-    type: "bar",
+    type: "line",
     data: dados,
     options: {
       responsive: true,
@@ -134,6 +140,7 @@ function graficoBarras(id, { labels, valores, metrica, destaque = -1, aoClicar, 
       plugins: {
         legend: { display: false },
         tooltip: {
+          displayColors: false,
           callbacks: {
             title: (itens) => (titulos ? titulos(itens[0].dataIndex) : itens[0].label),
             label: (item) =>
@@ -172,7 +179,7 @@ function mesesVisiveis() {
 
 function desenharMeses() {
   const meses = mesesVisiveis();
-  graficoBarras("months-chart", {
+  graficoLinha("months-chart", {
     labels: meses.map((m) => m.label),
     valores: meses.map((m) => m[estado.metricaMeses]),
     metrica: estado.metricaMeses,
@@ -278,7 +285,7 @@ function desenharDias() {
   const diaSelecionado = document.getElementById("seletor-dia").value;
   const destaque = diaSelecionado.startsWith(d.chave) ? Number(diaSelecionado.slice(8)) - 1 : -1;
 
-  graficoBarras("days-chart", {
+  graficoLinha("days-chart", {
     labels: d.dias.labels,
     valores: d.dias[estado.metricaDias],
     metrica: estado.metricaDias,
@@ -370,13 +377,13 @@ function desenharPadroes() {
   const p = estado.padroes;
   if (!p) return;
   const metrica = estado.metricaPadroes;
-  graficoBarras("weekday-chart", {
+  graficoLinha("weekday-chart", {
     labels: p.dias_semana.labels,
     valores: p.dias_semana[metrica],
     metrica,
     titulos: (i) => `${p.dias_semana.labels[i]} · ${numero.format(p.dias_semana.vendas[i])} venda(s)`,
   });
-  graficoBarras("hours-chart", {
+  graficoLinha("hours-chart", {
     labels: p.horas.labels,
     valores: p.horas[metrica],
     metrica,
