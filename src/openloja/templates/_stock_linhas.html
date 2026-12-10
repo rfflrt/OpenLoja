@@ -1,0 +1,42 @@
+{# linhas da tabela do Estoque: usadas na página e em /stock/linhas (busca e "carregar mais") #}
+{% for produto in produtos %}
+    <tr
+        data-id="{{ produto.id }}"
+        data-nome="{{ produto.nome|lower }}"
+        data-descricao="{{ produto.descricao }}"
+        data-categoria="{{ produto.categoria }}"
+        data-tag="{{ produto.tag }}"
+        data-quantidade="{{ produto.quantidade_em_estoque }}"
+        data-preco="{{ produto.preco }}"
+        data-custo="{{ produto.preco_custo }}"
+    >
+    <td class="product-cell">
+        <div class="stock-produto">
+            {% if produto.imagem %}
+            <img class="stock-thumb" src="/static/{{ produto.imagem|miniatura }}" alt="" loading="lazy" decoding="async">
+            {% else %}
+            <span class="stock-thumb stock-thumb-vazia" title="Sem foto" aria-hidden="true"></span>
+            {% endif %}
+            <span class="product-name">{{ produto.nome }}</span>
+        </div>
+    </td>
+    <td>{{ produto.quantidade_em_estoque }}</td>
+    <td class="nowrap">{{ produto.preco|moeda }}</td>
+    <td class="nowrap">{{ produto.preco_custo|moeda }}</td>
+    <td class="nowrap">{{ (produto.preco - produto.preco_custo)|moeda }}</td>
+    <td>
+        {% if produto.quantidade_em_estoque == 0 %}
+        <span class="status status-esgotado">Esgotado</span>
+        {% elif produto.quantidade_em_estoque <= ESTOQUE_BAIXO %}
+        <span class="status status-baixo">Estoque baixo</span>
+        {% else %}
+        <span class="status status-ok">Em estoque</span>
+        {% endif %}
+    </td>
+    <td class="actions-cell">
+        <a href="/product/{{ produto.id }}" class="icon-btn" title="View">Ver</a>
+        <button type="button" class="icon-btn edit-btn" data-id="{{ produto.id }}" title="Edit">Editar</button>
+        <button type="button" class="icon-btn danger-btn delete-btn" data-id="{{ produto.id }}" title="Delete">Deletar</button>
+    </td>
+</tr>
+{% endfor %}

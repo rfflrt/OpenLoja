@@ -1,13 +1,54 @@
-// ---- Busca em tempo real ----
-document.getElementById("stock-search").addEventListener("input", (e) => {
-  const termo = e.target.value.toLowerCase();
-  document
-    .querySelectorAll("#stock-table tbody tr[data-nome]")
-    .forEach((linha) => {
-      const nome = linha.dataset.nome;
-      linha.style.display = nome.includes(termo) ? "" : "none";
-    });
+// ---- Lista paginada e busca (no servidor, em todos os produtos) ----
+const corpoTabela = document.getElementById("stock-linhas");
+const campoBusca = document.getElementById("stock-search");
+const botaoMais = document.getElementById("stock-mais");
+const contagem = document.getElementById("stock-contagem");
+const avisoVazio = document.getElementById("stock-vazio");
+
+let carregados = corpoTabela.querySelectorAll("tr[data-id]").length;
+let pedidoAtual = 0; // descarta respostas de buscas antigas
+
+async function carregarLinhas({ substituir }) {
+  const busca = campoBusca.value.trim();
+  const inicio = substituir ? 0 : carregados;
+  const pedido = ++pedidoAtual;
+  botaoMais.disabled = true;
+
+  let dados;
+  try {
+    const resposta = await fetch(
+      `/stock/linhas?busca=${encodeURIComponent(busca)}&inicio=${inicio}`,
+    );
+    if (!resposta.ok) throw new Error(resposta.status);
+    dados = await resposta.json();
+  } catch {
+    if (pedido === pedidoAtual) alert("Erro ao carregar os produtos.");
+    botaoMais.disabled = false;
+    return;
+  }
+  if (pedido !== pedidoAtual) return;
+
+  if (substituir) {
+    corpoTabela.innerHTML = dados.html;
+    carregados = dados.quantidade;
+  } else {
+    corpoTabela.insertAdjacentHTML("beforeend", dados.html);
+    carregados += dados.quantidade;
+  }
+
+  avisoVazio.hidden = carregados > 0;
+  avisoVazio.textContent = busca ? "Nenhum produto encontrado." : "Nenhum produto registrado.";
+  contagem.textContent = `${carregados} de ${dados.total} produtos`;
+  botaoMais.hidden = carregados >= dados.total;
+  botaoMais.disabled = false;
+}
+
+let esperaBusca;
+campoBusca.addEventListener("input", () => {
+  clearTimeout(esperaBusca);
+  esperaBusca = setTimeout(() => carregarLinhas({ substituir: true }), 250);
 });
+botaoMais.addEventListener("click", () => carregarLinhas({ substituir: false }));
 
 // ---- Modal (adicionar / editar) ----
 const modal = document.getElementById("product-modal");
@@ -177,11 +218,14 @@ document
   .addEventListener("click", () => abrirModal());
 document.getElementById("modal-cancel").addEventListener("click", fecharModal);
 
-document.querySelectorAll(".edit-btn").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    const linha = btn.closest("tr");
+// Editar/Deletar por delegação: vale também para as linhas que chegam
+// depois (busca e "Carregar mais")
+corpoTabela.addEventListener("click", (evento) => {
+  const editar = evento.target.closest(".edit-btn");
+  if (editar) {
+    const linha = editar.closest("tr");
     abrirModal({
-      id: btn.dataset.id,
+      id: editar.dataset.id,
       nome: linha.querySelector(".product-name").textContent,
       descricao: linha.dataset.descricao,
       categoria: linha.dataset.categoria,
@@ -190,7 +234,11 @@ document.querySelectorAll(".edit-btn").forEach((btn) => {
       preco: linha.dataset.preco,
       custo: linha.dataset.custo,
     });
-  });
+    return;
+  }
+
+  const deletar = evento.target.closest(".delete-btn");
+  if (deletar) removerProduto(deletar);
 });
 
 document.getElementById("modal-save").addEventListener("click", async () => {
@@ -234,19 +282,20 @@ document.getElementById("modal-save").addEventListener("click", async () => {
 });
 
 // ---- Deletar produto ----
-document.querySelectorAll(".delete-btn").forEach((btn) => {
-  btn.addEventListener("click", async () => {
-    if (!confirm("Tem certeza que deseja remover este produto?")) return;
+async function removerProduto(btn) {
+  if (!confirm("Tem certeza que deseja remover este produto?")) return;
 
-    // ATUALIZAR COM A ROTA DE DELETAR PRODUTO
-    const resposta = await fetch(`/produtos/${btn.dataset.id}`, {
-      method: "DELETE",
-    });
-
-    if (resposta.ok) {
-      btn.closest("tr").remove();
-    } else {
-      alert("Erro ao remover o produto.");
-    }
+  const resposta = await fetch(`/produtos/${btn.dataset.id}`, {
+    method: "DELETE",
   });
-});
+
+  if (resposta.ok) {
+    btn.closest("tr").remove();
+    carregados -= 1;
+    const total = Number(contagem.textContent.split(" de ")[1]?.split(" ")[0]) - 1;
+    contagem.textContent = `${carregados} de ${total} produtos`;
+    avisoVazio.hidden = carregados > 0;
+  } else {
+    alert("Erro ao remover o produto.");
+  }
+}

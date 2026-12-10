@@ -1,8 +1,10 @@
 """Catálogo (vitrine), estoque, CRUD de produtos e avaliações."""
 
+import unicodedata
 from datetime import datetime
+from typing import Annotated
 
-from fastapi import APIRouter, File, HTTPException, Request, UploadFile
+from fastapi import APIRouter, File, HTTPException, Query, Request, UploadFile
 from sqlalchemy.orm import selectinload
 from sqlmodel import Session, col, select
 
@@ -82,12 +84,54 @@ def home_cliente(request: Request, user: OptionalUser, session: SessionDep):
     )
 
 
+POR_PAGINA_ESTOQUE = 30
+
+
+def _sem_acentos(texto: str) -> str:
+    decomposto = unicodedata.normalize("NFD", texto or "")
+    return "".join(c for c in decomposto if not unicodedata.combining(c)).lower()
+
+
+def _pagina_estoque(
+    session: Session, busca: str, inicio: int
+) -> tuple[list[Produto], int]:
+    """Uma página do Estoque, buscando em todos os produtos.
+
+    A busca (nome, categoria ou tag) ignora maiúsculas e acentos, por isso
+    filtra em Python: o lower() do SQLite não trata "É" nem "ç".
+    """
+    produtos = session.exec(select(Produto).order_by(col(Produto.id))).all()
+    termos = _sem_acentos(busca).split()
+    if termos:
+        produtos = [
+            p
+            for p in produtos
+            if all(t in _sem_acentos(f"{p.nome} {p.categoria} {p.tag}") for t in termos)
+        ]
+    return list(produtos[inicio : inicio + POR_PAGINA_ESTOQUE]), len(produtos)
+
+
 @router.get("/stock")
 def stock(request: Request, admin: Admin, session: SessionDep):
-    produtos = session.exec(select(Produto)).all()
+    produtos, total = _pagina_estoque(session, "", 0)
     return templates.TemplateResponse(
-        request=request, name="stock.html", context={"produtos": produtos}
+        request=request,
+        name="stock.html",
+        context={"produtos": produtos, "total": total, "busca": ""},
     )
+
+
+# linhas do Estoque em HTML: busca e botão "Carregar mais"
+@router.get("/stock/linhas")
+def stock_linhas(
+    admin: Admin,
+    session: SessionDep,
+    busca: str = "",
+    inicio: Annotated[int, Query(ge=0)] = 0,
+):
+    produtos, total = _pagina_estoque(session, busca, inicio)
+    html = templates.get_template("_stock_linhas.html").render(produtos=produtos)
+    return {"html": html, "quantidade": len(produtos), "total": total}
 
 
 @router.get("/product/{produto_id}", responses=NOT_FOUND)

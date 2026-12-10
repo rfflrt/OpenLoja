@@ -312,3 +312,57 @@ def test_estoque_mostra_situacao_de_cada_produto(client):
     produtos = {p["nome"]: p["id"] for p in client.get("/produtos").json()}
     assert "Em estoque" in client.get(f"/product/{produtos['A']}").text
     assert "Estoque baixo" in client.get(f"/product/{produtos['B']}").text
+
+
+# ---------------------------------------------------------------------
+# Estoque paginado
+# ---------------------------------------------------------------------
+
+
+def _vendedor_com_produtos(client, quantidade):
+    criar_usuario(client, "dono")
+    login(client, "dono")
+    for i in range(quantidade):
+        criar_produto(client, nome=f"Produto {i:02d}")
+
+
+def test_estoque_mostra_a_primeira_pagina_e_carrega_o_resto(client):
+    _vendedor_com_produtos(client, 35)
+
+    pagina = client.get("/stock").text
+    assert pagina.count("data-custo=") == 30  # um por linha
+    assert "30 de 35 produtos" in pagina
+    assert "Produto 29" in pagina and "Produto 30" not in pagina
+
+    resto = client.get("/stock/linhas", params={"inicio": 30}).json()
+    assert resto["quantidade"] == 5
+    assert resto["total"] == 35
+    assert "Produto 30" in resto["html"] and "Produto 34" in resto["html"]
+
+
+def test_busca_do_estoque_procura_em_todos_os_produtos(client):
+    _vendedor_com_produtos(client, 35)
+    client.post(
+        "/produtos",
+        json={
+            "nome": "Café Especial",
+            "categoria": "Bebidas",
+            "tag": "grão",
+            "preco": 30,
+            "quantidade_em_estoque": 3,
+        },
+    )
+
+    # o café é o 36º produto: fora da primeira página
+    assert "Café Especial" not in client.get("/stock").text
+
+    for busca in ("cafe", "CAFÉ", "bebidas", "grao", "cafe especial"):
+        dados = client.get("/stock/linhas", params={"busca": busca}).json()
+        assert dados["total"] == 1, busca
+        assert "Café Especial" in dados["html"]
+
+    assert client.get("/stock/linhas", params={"busca": "xyz"}).json()["total"] == 0
+
+
+def test_linhas_do_estoque_exigem_vendedor(client):
+    assert client.get("/stock/linhas").status_code == 401

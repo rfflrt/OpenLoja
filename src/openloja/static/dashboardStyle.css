@@ -574,3 +574,17 @@
 .status-esgotado::before {
   background: #dc2626;
 }
+
+/* ---- Paginação do Estoque ---- */
+.paginacao {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 10px 6px;
+  color: #6b7280;
+  font-size: 14px;
+}
+.paginacao .secondary-btn[hidden] {
+  display: none;
+}
