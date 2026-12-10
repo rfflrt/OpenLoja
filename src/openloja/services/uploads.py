@@ -10,8 +10,8 @@ from ..config import settings
 EXTENSOES_PERMITIDAS = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif"}
 
 
-def salvar_imagem(arquivo: UploadFile, prefixo: str) -> str:
-    """Salva o arquivo em UPLOAD_DIR e devolve o caminho relativo a /static."""
+def validar_imagem(arquivo: UploadFile) -> str:
+    """Nome do arquivo enviado; 400 se não for uma extensão de imagem aceita."""
     nome = os.path.basename(arquivo.filename or "")
     extensao = os.path.splitext(nome)[1].lower()
 
@@ -21,6 +21,12 @@ def salvar_imagem(arquivo: UploadFile, prefixo: str) -> str:
             "Formato de imagem não suportado. Use: "
             + ", ".join(sorted(EXTENSOES_PERMITIDAS)),
         )
+    return nome
+
+
+def salvar_imagem(arquivo: UploadFile, prefixo: str) -> str:
+    """Salva o arquivo em UPLOAD_DIR e devolve o caminho relativo a /static."""
+    nome = validar_imagem(arquivo)
 
     settings.upload_dir.mkdir(parents=True, exist_ok=True)
     nome_final = f"{prefixo}_{nome}"
@@ -29,3 +35,11 @@ def salvar_imagem(arquivo: UploadFile, prefixo: str) -> str:
         shutil.copyfileobj(arquivo.file, destino)
 
     return f"images/{nome_final}"
+
+
+def apagar_imagem(caminho: str | None) -> None:
+    """Apaga do disco uma imagem salva por salvar_imagem ("images/<arquivo>")."""
+    if not caminho or not caminho.startswith("images/"):
+        return
+    # só o nome do arquivo: um caminho adulterado não sai de UPLOAD_DIR
+    (settings.upload_dir / os.path.basename(caminho)).unlink(missing_ok=True)

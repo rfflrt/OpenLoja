@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="{{ static_url('homeStyle.css') }}">
 <link rel="stylesheet" href="{{ static_url('dashboardStyle.css') }}">
 <link rel="stylesheet" href="{{ static_url('productStyle.css') }}">
+<link rel="stylesheet" href="{{ static_url('galeria.css') }}">
 </head>
 <body>
 
@@ -21,9 +22,11 @@
 </div>
 
 <section class="product-detail">
-<div class="product-detail-image">
-<img src="/static/{{ produto.imagem }}" alt="{{ produto.nome }}">
-</div>
+<div
+    class="product-detail-image"
+    id="galeria-produto"
+    data-fotos='{{ fotos|map(attribute="url")|list|tojson }}'
+    data-nome="{{ produto.nome }}"></div>
 
 <div class="product-detail-info">
 <h1>{{ produto.nome }}</h1>
@@ -114,6 +117,7 @@ data-preco="{{ produto.preco }}"
 </div>
 </div>
 
+<script src="{{ static_url('galeria.js') }}"></script>
 <script src="{{ static_url('productScript.js') }}"></script>
 </body>
 </html>

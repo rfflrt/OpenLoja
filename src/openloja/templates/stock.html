@@ -107,20 +107,13 @@
             <input type="number" id="modal-preco" placeholder="Preço de venda" min="0" step="0.01">
             <label for="modal-custo">Preço de custo (não aparece para os clientes)</label>
             <input type="number" id="modal-custo" placeholder="Preço de custo" min="0" step="0.01">
-            <label for="modal-imagem">Imagem do produto</label>
-            <input
-                type="file"
-                id="modal-imagem"
-                accept="image/*"
-            >
-
-            <img
-                id="modal-preview"
-                class="image-preview"
-                src=""
-                alt="Pré-visualização"
-                style="display:none;"
-            >
+            <div class="fotos-cabecalho">
+                <span>Fotos do produto</span>
+                <small>a primeira é a principal · até 10</small>
+            </div>
+            <div id="modal-fotos" class="fotos-grid" aria-live="polite"></div>
+            <label for="modal-imagem" class="secondary-btn add-fotos-btn">+ Adicionar fotos</label>
+            <input type="file" id="modal-imagem" accept="image/*" multiple hidden>
             <div class="modal-actions">
                 <button type="button" id="modal-cancel" class="secondary-btn">Cancelar</button>
                 <button type="button" id="modal-save" class="primary-btn">Salvar</button>

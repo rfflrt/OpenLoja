@@ -169,14 +169,7 @@ async function abrirProduto(id){
 
         <section class="product-detail">
 
-            <div class="product-detail-image">
-
-                <img 
-                    src="/static/${escapeHtml(produto.imagem)}"
-                    alt="${escapeHtml(produto.nome)}"
-                >
-
-            </div>
+            <div class="product-detail-image" id="galeria-produto"></div>
 
 
             <div class="product-detail-info">
@@ -282,6 +275,13 @@ async function abrirProduto(id){
         </section>
 
     `;
+
+    montarGaleria(
+        document.getElementById("galeria-produto"),
+        produto.imagens || [],
+        produto.nome,
+    );
+
 
 
     document

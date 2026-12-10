@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="/theme.css">
     <link rel="stylesheet" href="{{ static_url('frontpage.css') }}">
     <link rel="stylesheet" href="{{ static_url('modal.css') }}">
+    <link rel="stylesheet" href="{{ static_url('galeria.css') }}">
 </head>
 <body>
 
@@ -187,6 +188,7 @@
         const WHATSAPP_LOJA = "{{ loja.whatsapp if loja else '' }}";
     </script>
 
+    <script src="{{ static_url('galeria.js') }}"></script>
     <script src="{{ static_url('frontpage.js') }}"></script>
     <script src="{{ static_url('modal.js') }}"></script>
     <script>

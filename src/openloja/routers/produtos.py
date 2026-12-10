@@ -20,7 +20,7 @@ from ..models import (
 )
 from ..schemas import AvaliacaoCreate
 from ..services.reservas import recalcular_valor
-from ..services.uploads import salvar_imagem
+from ..services import imagens_produto as fotos
 from ..templating import templates
 
 router = APIRouter()
@@ -94,12 +94,14 @@ def product(request: Request, produto_id: int, user: OptionalUser, session: Sess
     avaliacoes = session.exec(
         select(Avaliacao).where(Avaliacao.produto_id == produto_id)
     ).all()
+    galeria = fotos.visao(fotos.listar(session, produto_id))
 
     return templates.TemplateResponse(
         request=request,
         name="product.html",
         context={
             "produto": produto,
+            "fotos": galeria,
             "avaliacoes": avaliacoes,
             "mostrar_custo": isinstance(user, Vendedor),
         },
@@ -120,6 +122,7 @@ def _validar_custo(preco_custo: float | None) -> None:
 def criar_produto(produto: Produto, admin: Admin, session: SessionDep):
     _validar_custo(produto.preco_custo)
     produto.id = None
+    produto.imagem = None  # fotos entram por /produtos/{id}/imagens
     session.add(produto)
     session.commit()
     session.refresh(produto)
@@ -133,7 +136,11 @@ def listar_produtos(user: OptionalUser, session: SessionDep):
 
 @router.get("/produtos/{produto_id}", responses=NOT_FOUND)
 def buscar_produto(produto_id: int, user: OptionalUser, session: SessionDep):
-    return _visao_produto(_produto_ou_404(session, produto_id), user)
+    produto = _produto_ou_404(session, produto_id)
+    return {
+        **_visao_produto(produto, user),
+        "imagens": [f["url"] for f in fotos.visao(fotos.listar(session, produto_id))],
+    }
 
 
 @router.put("/produtos/{produto_id}", responses=NOT_FOUND)
@@ -141,7 +148,7 @@ def atualizar_produto(
     produto_id: int, dados: Produto, admin: Admin, session: SessionDep
 ):
     produto = _produto_ou_404(session, produto_id)
-    novos = dados.model_dump(exclude_unset=True, exclude={"id"})
+    novos = dados.model_dump(exclude_unset=True, exclude={"id", "imagem"})
     _validar_custo(novos.get("preco_custo"))
     produto.sqlmodel_update(novos)
 
@@ -151,6 +158,34 @@ def atualizar_produto(
     return produto
 
 
+# ---- fotos (várias por produto; a primeira é a principal) ----
+
+FOTO_NOT_FOUND = {404: {"description": "Produto ou foto não encontrado"}}
+
+
+@router.get("/produtos/{produto_id}/imagens", responses=NOT_FOUND)
+def listar_imagens(produto_id: int, session: SessionDep):
+    _produto_ou_404(session, produto_id)
+    return fotos.visao(fotos.listar(session, produto_id))
+
+
+@router.post(
+    "/produtos/{produto_id}/imagens",
+    responses={**NOT_FOUND, 400: {"description": "Formato inválido ou fotos demais"}},
+)
+def enviar_imagens(
+    produto_id: int,
+    admin: Admin,
+    session: SessionDep,
+    imagens: list[UploadFile] = File(...),
+):
+    produto = _produto_ou_404(session, produto_id)
+    fotos.adicionar(session, produto, imagens)
+    session.commit()
+    return fotos.visao(fotos.listar(session, produto_id))
+
+
+# compatibilidade: envia uma foto só (acrescentada às que já existem)
 @router.post("/produtos/{produto_id}/imagem", responses=NOT_FOUND)
 def enviar_imagem(
     produto_id: int,
@@ -158,12 +193,29 @@ def enviar_imagem(
     session: SessionDep,
     imagem: UploadFile = File(...),
 ):
-    produto = _produto_ou_404(session, produto_id)
-    produto.imagem = salvar_imagem(imagem, str(produto_id))
-
-    session.add(produto)
+    fotos.adicionar(session, _produto_ou_404(session, produto_id), [imagem])
     session.commit()
     return {"ok": True}
+
+
+@router.put(
+    "/produtos/{produto_id}/imagens/{imagem_id}/principal", responses=FOTO_NOT_FOUND
+)
+def tornar_principal(
+    produto_id: int, imagem_id: int, admin: Admin, session: SessionDep
+):
+    fotos.tornar_principal(session, _produto_ou_404(session, produto_id), imagem_id)
+    session.commit()
+    return fotos.visao(fotos.listar(session, produto_id))
+
+
+@router.delete("/produtos/{produto_id}/imagens/{imagem_id}", responses=FOTO_NOT_FOUND)
+def remover_imagem(produto_id: int, imagem_id: int, admin: Admin, session: SessionDep):
+    caminho = fotos.remover(session, _produto_ou_404(session, produto_id), imagem_id)
+    session.commit()
+    # o arquivo só sai do disco depois que o banco confirmou a remoção
+    fotos.apagar_arquivos([caminho])
+    return fotos.visao(fotos.listar(session, produto_id))
 
 
 @router.delete("/produtos/{produto_id}", responses=NOT_FOUND)
@@ -185,13 +237,16 @@ def deletar_produto(produto_id: int, admin: Admin, session: SessionDep):
     ).all():
         session.delete(link)
 
-    session.delete(produto)
+    caminhos = [f.caminho for f in fotos.listar(session, produto_id)]
+
+    session.delete(produto)  # as fotos saem junto (cascade)
     session.flush()
 
     for reserva in pendentes:
         recalcular_valor(session, reserva)
 
     session.commit()
+    fotos.apagar_arquivos(caminhos)
     return {"message": "Produto removido"}
 
 

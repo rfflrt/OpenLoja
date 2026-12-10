@@ -53,12 +53,32 @@ class Produto(SQLModel, table=True):
     descricao: str = Field(default="")
     categoria: str = Field(default="")
     tag: str = Field(default="")
+    # foto principal (a primeira de `imagens`), usada na vitrine e no carrinho
     imagem: str | None = Field(default=None)
 
+    imagens: list["ProdutoImagem"] = Relationship(
+        back_populates="produto",
+        sa_relationship_kwargs={
+            "order_by": "ProdutoImagem.ordem",
+            "cascade": "all, delete-orphan",
+        },
+    )
     avaliacoes: list["Avaliacao"] = Relationship(back_populates="produto")
     reservas: list["Reserva"] = Relationship(
         back_populates="produtos", link_model=ReservaProdutoLink
     )
+
+
+class ProdutoImagem(SQLModel, table=True):
+    """Uma das fotos de um produto; a de menor `ordem` é a principal."""
+
+    id: int | None = Field(default=None, primary_key=True)
+
+    produto_id: int = Field(foreign_key=PRODUTO_ID_FK, index=True)
+    caminho: str  # relativo a /static, ex.: images/produto3_ab12cd34_foto.jpg
+    ordem: int = Field(default=0)
+
+    produto: "Produto" = Relationship(back_populates="imagens")
 
 
 class Reserva(SQLModel, table=True):

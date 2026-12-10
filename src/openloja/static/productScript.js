@@ -1,3 +1,7 @@
+// ---- Fotos ----
+const galeria = document.getElementById("galeria-produto");
+montarGaleria(galeria, JSON.parse(galeria.dataset.fotos), galeria.dataset.nome);
+
 // ---- Editar produto ----
 const modal = document.getElementById("product-modal");
 const modalId = document.getElementById("modal-produto-id");

@@ -6,10 +6,10 @@ from typing import Annotated
 from fastapi import Depends
 from sqlalchemy import Engine, inspect, text
 from sqlalchemy.schema import CreateTable
-from sqlmodel import Session, SQLModel, create_engine, select
+from sqlmodel import Session, SQLModel, col, create_engine, select
 
 from .config import settings
-from .models import Loja, Reserva
+from .models import Loja, Produto, ProdutoImagem, Reserva
 
 engine: Engine = create_engine(settings.database_url)
 
@@ -40,7 +40,21 @@ def init_db() -> None:
     with new_session() as session:
         if session.exec(select(Loja)).first() is None:
             session.add(Loja())
-            session.commit()
+        _migrar_fotos(session)
+        session.commit()
+
+
+def _migrar_fotos(session: Session) -> None:
+    """Produtos de antes das várias fotos: a foto única vira a primeira."""
+    com_fotos = select(ProdutoImagem.produto_id)
+    for produto in session.exec(
+        select(Produto)
+        .where(col(Produto.imagem).is_not(None))
+        .where(col(Produto.id).not_in(com_fotos))
+    ).all():
+        session.add(
+            ProdutoImagem(produto_id=produto.id, caminho=produto.imagem, ordem=0)
+        )
 
 
 # ---------------------------------------------------------------------
