@@ -611,15 +611,17 @@ body {
     grid-area: acoes;
   }
 
-  /* o nome da loja encolhe com reticências em vez de sair da tela */
+  /* nome da loja comprido quebra em mais linhas em vez de sair da tela */
   .logo a {
     font-size: 20px;
     min-width: 0;
+    white-space: normal;
+    line-height: 1.15;
   }
 
   .logo a span {
-    overflow: hidden;
-    text-overflow: ellipsis;
+    min-width: 0;
+    overflow-wrap: anywhere; /* até uma palavra sozinha muito longa */
   }
 
   .logo-img {
@@ -726,11 +728,6 @@ body {
 
   .product-detail-info .buy-btn {
     width: 100%;
-  }
-
-  .avaliacoes {
-    margin-left: 0;
-    margin-top: 36px;
   }
 }
 
@@ -869,4 +866,27 @@ body {
     padding: 20px 0;
     max-width: 600px;
     text-align: left;
+}
+
+/* avaliações no celular: sem o recuo à esquerda e com menos espaço interno
+   (fica depois das regras acima para valer sobre elas) */
+@media (max-width: 900px) {
+  .avaliacoes {
+    margin-left: 0;
+    margin-top: 36px;
+  }
+
+  .avaliacao {
+    padding: 12px 0;
+    margin-bottom: 12px;
+  }
+
+  .nova-avaliacao {
+    margin-top: 24px;
+    max-width: none;
+  }
+
+  .nova-avaliacao textarea {
+    padding: 10px;
+  }
 }
