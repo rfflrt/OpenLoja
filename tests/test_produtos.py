@@ -300,11 +300,15 @@ def test_pagina_do_produto_esgotado_mostra_descricao(client):
 def test_estoque_mostra_situacao_de_cada_produto(client):
     criar_usuario(client, "dono")
     login(client, "dono")
-    criar_produto(client, nome="A", estoque=20)
-    criar_produto(client, nome="B", estoque=3)
-    criar_produto(client, nome="C", estoque=0)
+    # estoque baixo = 2 unidades ou menos
+    for nome, estoque in (("A", 3), ("B", 2), ("C", 1), ("D", 0)):
+        criar_produto(client, nome=nome, estoque=estoque)
 
     pagina = client.get("/stock").text
-    assert 'class="status status-ok">Em estoque' in pagina
-    assert 'class="status status-baixo">Estoque baixo' in pagina
-    assert 'class="status status-esgotado">Esgotado' in pagina
+    assert pagina.count('class="status status-ok">Em estoque') == 1
+    assert pagina.count('class="status status-baixo">Estoque baixo') == 2
+    assert pagina.count('class="status status-esgotado">Esgotado') == 1
+
+    produtos = {p["nome"]: p["id"] for p in client.get("/produtos").json()}
+    assert "Em estoque" in client.get(f"/product/{produtos['A']}").text
+    assert "Estoque baixo" in client.get(f"/product/{produtos['B']}").text

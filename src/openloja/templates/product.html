@@ -33,8 +33,9 @@
     {% if produto.quantidade_em_estoque == 0 %}
     <span class="status status-esgotado">Esgotado</span>
     {% else %}
-    <span class="status {{ 'status-baixo' if produto.quantidade_em_estoque < 10 else 'status-ok' }}">
-        {{ "Estoque baixo" if produto.quantidade_em_estoque < 10 else "Em estoque" }}
+    {% set baixo = produto.quantidade_em_estoque <= ESTOQUE_BAIXO %}
+    <span class="status {{ 'status-baixo' if baixo else 'status-ok' }}">
+        {{ "Estoque baixo" if baixo else "Em estoque" }}
     </span>
     <span class="estoque-qtd">· {{ produto.quantidade_em_estoque }} {{ "unidade" if produto.quantidade_em_estoque == 1 else "unidades" }}</span>
     {% endif %}

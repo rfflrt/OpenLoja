@@ -75,7 +75,7 @@
                         <td>
                             {% if produto.quantidade_em_estoque == 0 %}
                             <span class="status status-esgotado">Esgotado</span>
-                            {% elif produto.quantidade_em_estoque < 10 %}
+                            {% elif produto.quantidade_em_estoque <= ESTOQUE_BAIXO %}
                             <span class="status status-baixo">Estoque baixo</span>
                             {% else %}
                             <span class="status status-ok">Em estoque</span>

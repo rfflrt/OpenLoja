@@ -74,7 +74,11 @@ def static_url(caminho: str) -> str:
     return f"/static/{caminho}?v={versao}"
 
 
+# a partir de quantas unidades (ou menos) o produto aparece como "Estoque baixo"
+ESTOQUE_BAIXO = 2
+
 templates.env.globals["static_url"] = static_url
+templates.env.globals["ESTOQUE_BAIXO"] = ESTOQUE_BAIXO
 templates.env.globals["loja_atual"] = obter_loja_atual
 templates.env.filters["moeda"] = formatar_moeda
 templates.env.filters["telefone"] = formatar_telefone
