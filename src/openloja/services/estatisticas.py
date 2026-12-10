@@ -72,6 +72,19 @@ def _margem(lucro: float, receita: float) -> float:
     return round(lucro / receita * 100, 1) if receita else 0
 
 
+def resumo_estoque(produtos) -> dict:
+    """Quanto o estoque atual vale a preço de venda e a preço de custo."""
+    valor = sum(p.preco * p.quantidade_em_estoque for p in produtos)
+    custo = sum(p.preco_custo * p.quantidade_em_estoque for p in produtos)
+    return {
+        "itens": sum(p.quantidade_em_estoque for p in produtos),
+        "valor": valor,
+        "custo": custo,
+        "lucro_potencial": valor - custo,
+        "margem_potencial": _margem(valor - custo, valor),
+    }
+
+
 def resumo_home(session: Session, agora: datetime | None = None) -> dict:
     agora = agora or datetime.now()
 
@@ -98,8 +111,7 @@ def resumo_home(session: Session, agora: datetime | None = None) -> dict:
         "receita_hoje": sum(r.valor_final for r in vendas_hoje),
         "lucro_hoje": _lucro(vendas_hoje, custos),
         "vendas_hoje": len(vendas_hoje),
-        "itens_em_estoque": sum(p.quantidade_em_estoque for p in produtos),
-        "valor_em_estoque": sum(p.preco * p.quantidade_em_estoque for p in produtos),
+        "estoque": resumo_estoque(produtos),
         "novos_clientes": sum(
             1 for data in primeira_compra.values() if _mesmo_mes(data, agora)
         ),
@@ -162,6 +174,7 @@ def painel_estatisticas(session: Session) -> dict:
     )[:5]
 
     return {
+        "estoque": resumo_estoque(produtos),
         "nota_media": nota_media,
         "top_produtos": top_produtos,
         "avaliacoes_recentes": avaliacoes_recentes,

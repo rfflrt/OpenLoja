@@ -51,12 +51,14 @@
                 <small>Receita do mês menos o custo dos produtos</small>
             </a>
             <a class="card card-link" href="/stock">
-                <h2>Itens em Estoque</h2>
-                <div class="value">{{ itens_em_estoque }}</div>
+                <h2>Valor do Estoque</h2>
+                <div class="value">{{ estoque.valor|moeda }}</div>
+                <small>{{ estoque.itens }} ite{{ "ns" if estoque.itens != 1 else "m" }} a preço de venda</small>
             </a>
             <a class="card card-link" href="/stock">
-                <h2>Valor do Estoque</h2>
-                <div class="value">{{ valor_em_estoque_fmt }}</div>
+                <h2>Custo do Estoque</h2>
+                <div class="value">{{ estoque.custo|moeda }}</div>
+                <small>Lucro potencial de {{ estoque.lucro_potencial|moeda }}</small>
             </a>
         </div>
 
