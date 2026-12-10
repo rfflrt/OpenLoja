@@ -516,3 +516,34 @@
   text-align: center;
   cursor: pointer;
 }
+
+/* ---- Foto principal na lista do Estoque ---- */
+
+.stock-produto {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.stock-thumb {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: #f3f4f6;
+}
+.stock-thumb-vazia {
+  display: inline-block;
+  border: 1px dashed #d1d5db;
+}
+
+.data-table .nowrap,
+.data-table .tag {
+  white-space: nowrap;
+}
+/* célula comum de tabela (com flex a linha divisória desalinha) e
+   botões lado a lado */
+#stock-table .actions-cell {
+  display: table-cell;
+  white-space: nowrap;
+}

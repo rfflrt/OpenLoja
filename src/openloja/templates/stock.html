@@ -37,7 +37,7 @@
                 <thead>
                     <tr>
                         <th>Produto</th>
-                        <th>Quantidade em estoque</th>
+                        <th>Estoque</th>
                         <th>Preço</th>
                         <th>Custo</th>
                         <th>Lucro unitário</th>
@@ -59,12 +59,19 @@
                             data-custo="{{ produto.preco_custo }}"
                         >
                         <td class="product-cell">
-                            <span class="product-name">{{ produto.nome }}</span>
+                            <div class="stock-produto">
+                                {% if produto.imagem %}
+                                <img class="stock-thumb" src="/static/{{ produto.imagem }}" alt="" loading="lazy">
+                                {% else %}
+                                <span class="stock-thumb stock-thumb-vazia" title="Sem foto" aria-hidden="true"></span>
+                                {% endif %}
+                                <span class="product-name">{{ produto.nome }}</span>
+                            </div>
                         </td>
                         <td>{{ produto.quantidade_em_estoque }}</td>
-                        <td>{{ produto.preco|moeda }}</td>
-                        <td>{{ produto.preco_custo|moeda }}</td>
-                        <td>{{ (produto.preco - produto.preco_custo)|moeda }}</td>
+                        <td class="nowrap">{{ produto.preco|moeda }}</td>
+                        <td class="nowrap">{{ produto.preco_custo|moeda }}</td>
+                        <td class="nowrap">{{ (produto.preco - produto.preco_custo)|moeda }}</td>
                         <td>
                             {% if produto.quantidade_em_estoque == 0 %}
                             <span class="tag tag-danger">Fora de estoque</span>

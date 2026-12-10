@@ -195,3 +195,14 @@ def test_banco_antigo_a_foto_unica_vira_a_primeira(tmp_path):
         engine.dispose()
     finally:
         database.engine = original
+
+
+def test_estoque_mostra_a_foto_principal(client):
+    vendedor_logado(client)
+    com_foto = criar_produto(client, nome="Com foto")
+    criar_produto(client, nome="Sem foto")
+    a, _ = enviar(client, com_foto, "a.png", "b.png").json()
+
+    pagina = client.get("/stock").text
+    assert f'class="stock-thumb" src="{a["url"]}"' in pagina
+    assert "stock-thumb-vazia" in pagina
