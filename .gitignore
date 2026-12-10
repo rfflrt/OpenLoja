@@ -3,5 +3,6 @@ venv
 __pycache__
 *~
 database.db
+backups/
 node_modules
 src/openloja/static/images/

@@ -65,6 +65,22 @@ docker compose down          # para (os dados ficam no volume)
 No Docker, o banco SQLite e as imagens enviadas ficam no volume `data`
 (montado em `/data`), então sobrevivem a rebuilds. `docker compose down -v` apaga o volume.
 
+A porta só é publicada em `127.0.0.1`: o site é acessado pelo próprio PC ou
+por um túnel (ex.: Cloudflare Tunnel apontando para `http://localhost:8000`).
+Atrás de HTTPS, defina `COOKIE_SECURE=true` no `.env`.
+
+### Atualizando em produção
+
+```sh
+scripts/atualizar.sh            # git pull, rebuild, backup de /data e sobe a versão nova
+scripts/atualizar.sh --sem-pull # mesmo processo, sem baixar código novo
+```
+
+As migrações do banco rodam sozinhas quando o app inicia. Antes de subir a
+versão nova, o script copia o banco e as imagens para `backups/` (guarda os 10
+mais recentes); se o app não responder, ele mostra como voltar à versão
+anterior com esses dados.
+
 ### Variáveis de ambiente
 
 | Variável        | Padrão                         | Uso                                             |

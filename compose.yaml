@@ -4,7 +4,9 @@ services:
     image: openloja:latest
     restart: unless-stopped
     ports:
-      - "${PORT:-8000}:8000"
+      # só este PC acessa a porta (o Cloudflare Tunnel roda aqui mesmo);
+      # para liberar na rede local, troque por "${PORT:-8000}:8000"
+      - "127.0.0.1:${PORT:-8000}:8000"
     env_file:
       - path: .env
         required: false
@@ -23,6 +25,7 @@ services:
       timeout: 5s
       retries: 3
       start_period: 10s
+      start_interval: 2s
     # `docker compose watch`: sincroniza o código e reinicia o app ao editar
     develop:
       watch:
