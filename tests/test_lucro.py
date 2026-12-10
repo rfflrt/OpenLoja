@@ -116,7 +116,8 @@ def test_lucro_usa_o_valor_efetivo_e_o_custo(vendedor):
     mes = vendedor.get(f"/estatisticas/mes/{agora.year}/{agora.month}").json()
     assert mes["resumo"]["receita"] == 290
     assert mes["resumo"]["lucro"] == 110
-    assert mes["resumo"]["margem"] == pytest.approx(37.9)
+    # lucro sobre o custo: 110 / (60 * 3) = 61,1%
+    assert mes["resumo"]["margem"] == pytest.approx(61.1)
     assert mes["dias"]["lucro"][agora.day - 1] == 110
 
     meses = vendedor.get("/estatisticas/meses").json()
@@ -265,4 +266,16 @@ def test_custo_do_estoque_na_home_e_nas_estatisticas(vendedor):
     assert "Custo do estoque" in estatisticas
     assert "R$ 401,00" in estatisticas
     assert "R$ 220,50" in estatisticas
-    assert "R$ 180,50 · 45%" in estatisticas
+    # lucro sobre o custo: 180,50 / 220,50 = 81,9%
+    assert "R$ 180,50 · 81,9% sobre o custo" in estatisticas
+
+
+def test_sem_custo_cadastrado_nao_ha_porcentagem(vendedor):
+    produto_id = criar_produto_com_custo(vendedor, preco=100, custo=0, estoque=5)
+    vender(vendedor, produto_id)
+
+    agora = datetime.now()
+    mes = vendedor.get(f"/estatisticas/mes/{agora.year}/{agora.month}").json()
+    assert mes["resumo"]["lucro"] == 100
+    assert mes["resumo"]["margem"] is None
+    assert "sobre o custo" not in vendedor.get("/statistics").text

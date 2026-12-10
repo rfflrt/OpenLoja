@@ -67,9 +67,13 @@ def _lucro(vendas: list[Reserva], custos: dict[int, float]) -> float:
     return sum(r.valor_final - custos.get(r.id, 0.0) for r in vendas)
 
 
-def _margem(lucro: float, receita: float) -> float:
-    """Lucro como porcentagem da receita."""
-    return round(lucro / receita * 100, 1) if receita else 0
+def _margem(lucro: float, custo: float) -> float | None:
+    """Lucro como porcentagem do custo (lucro / custo * 100).
+
+    None quando não há custo (nada vendido ou custo não cadastrado): a
+    porcentagem não existe, e a tela a omite.
+    """
+    return round(lucro / custo * 100, 1) if custo else None
 
 
 def resumo_estoque(produtos) -> dict:
@@ -81,7 +85,7 @@ def resumo_estoque(produtos) -> dict:
         "valor": valor,
         "custo": custo,
         "lucro_potencial": valor - custo,
-        "margem_potencial": _margem(valor - custo, valor),
+        "margem_potencial": _margem(valor - custo, custo),
     }
 
 
@@ -228,7 +232,7 @@ def _resumo(
     return {
         "receita": round(receita, 2),
         "lucro": round(lucro, 2),
-        "margem": _margem(lucro, receita),
+        "margem": _margem(lucro, receita - lucro),
         "vendas": len(vendas),
         "ticket_medio": round(receita / len(vendas), 2) if vendas else 0,
         "itens": sum(i["quantidade"] for r in vendas for i in itens.get(r.id, [])),

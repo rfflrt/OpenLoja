@@ -170,7 +170,7 @@
                 <div class="stat-row"><span>Custo do estoque</span><span>{{ estoque.custo|moeda }}</span></div>
                 <div class="stat-row">
                     <span>Lucro potencial</span>
-                    <span>{{ estoque.lucro_potencial|moeda }}{% if estoque.valor %} · {{ "{:g}".format(estoque.margem_potencial)|replace(".", ",") }}%{% endif %}</span>
+                    <span>{{ estoque.lucro_potencial|moeda }}{% if estoque.margem_potencial is not none %} · {{ "{:g}".format(estoque.margem_potencial)|replace(".", ",") }}% sobre o custo{% endif %}</span>
                 </div>
                 <p class="chart-hint">Se todo o estoque fosse vendido pelo preço cheio.</p>
             </div>

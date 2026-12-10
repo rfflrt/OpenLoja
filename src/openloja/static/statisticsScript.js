@@ -328,7 +328,8 @@ async function selecionarDia(iso, { rolar = false } = {}) {
   const r = dados.resumo;
   document.getElementById("resumo-dia").textContent = r.vendas
     ? `${dataPorExtenso(iso)}: ${numero.format(r.vendas)} venda(s), ${moeda.format(r.receita)} ` +
-      `(lucro ${moeda.format(r.lucro)}, margem ${numero.format(r.margem)}%, ` +
+      `(lucro ${moeda.format(r.lucro)}` +
+      (r.margem == null ? ", " : `, ${numero.format(r.margem)}% sobre o custo, `) +
       `ticket médio ${moeda.format(r.ticket_medio)}, ${numero.format(r.itens)} itens)`
     : `${dataPorExtenso(iso)}: nenhuma venda concluída.`;
 
