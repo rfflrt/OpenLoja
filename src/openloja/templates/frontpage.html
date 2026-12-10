@@ -62,21 +62,33 @@
 
                 <!-- Filtros por atributo (Cor, Material...) -->
                 {% if filtros %}
+                <!-- um botão por atributo; os valores abrem numa lista -->
                 <div class="tag-filters">
-                    <button class="tag-btn active" data-filtro="all">
-                        Todos
-                    </button>
-
                     {% for atributo in filtros %}
-                    <div class="filtro-grupo" role="group" aria-label="{{ atributo.nome }}">
-                        <span class="filtro-nome">{{ atributo.nome }}</span>
-                        {% for chave, rotulo in atributo.valores %}
-                        <button class="tag-btn" data-atributo="{{ atributo.id }}" data-filtro="{{ chave }}">
-                            {{ rotulo }}
+                    <div class="filtro-dropdown">
+                        <button
+                            type="button"
+                            class="tag-btn filtro-toggle"
+                            aria-expanded="false"
+                            aria-controls="filtro-{{ atributo.id }}">
+                            {{ atributo.nome }}
+                            <span class="filtro-contagem" hidden></span>
+                            <i class="fas fa-chevron-down" aria-hidden="true"></i>
                         </button>
-                        {% endfor %}
+                        <div class="filtro-opcoes" id="filtro-{{ atributo.id }}" role="group" aria-label="{{ atributo.nome }}" hidden>
+                            {% for chave, rotulo in atributo.valores %}
+                            <label class="filtro-opcao">
+                                <input type="checkbox" data-atributo="{{ atributo.id }}" value="{{ chave }}">
+                                {{ rotulo }}
+                            </label>
+                            {% endfor %}
+                        </div>
                     </div>
                     {% endfor %}
+
+                    <button type="button" class="filtro-limpar" hidden>
+                        Limpar filtros
+                    </button>
                 </div>
                 {% endif %}
             </div>

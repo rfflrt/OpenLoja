@@ -53,26 +53,33 @@ const mensagem = document.getElementById("no-results");
 // ---- Busca e filtros por atributo ----
 // Tudo vale junto: aparece o produto que bate com o texto buscado e, em cada
 // atributo com algum valor marcado, tem ao menos um dos valores marcados
-// (Cor: Azul ou Vermelho; e Material: Algodão). Nada marcado = "Todos".
+// (Cor: Azul ou Vermelho; e Material: Algodão). Nada marcado = todos.
+// Cada atributo é um botão que abre a lista dos seus valores.
 
-const botoesFiltro = document.querySelectorAll(".tag-btn");
-const botaoTodos = document.querySelector('.tag-btn[data-filtro="all"]');
+const caixasFiltro = document.querySelectorAll(".filtro-opcao input");
+const dropdownsFiltro = document.querySelectorAll(".filtro-dropdown");
+const botaoLimpar = document.querySelector(".filtro-limpar");
+
 // id do atributo -> chaves marcadas ("3:azul")
-const filtrosMarcados = new Map();
-
-function filtrosDoCard(card) {
-    return new Set(JSON.parse(card.dataset.filtros || "[]"));
+function filtrosMarcados() {
+    const marcados = new Map();
+    caixasFiltro.forEach(caixa => {
+        if (!caixa.checked) return;
+        const { atributo } = caixa.dataset;
+        if (!marcados.has(atributo)) marcados.set(atributo, []);
+        marcados.get(atributo).push(caixa.value);
+    });
+    return marcados;
 }
 
 function aplicarFiltros() {
     const texto = (inputBusca ? inputBusca.value : "").toLowerCase().trim();
+    const marcados = [...filtrosMarcados().values()];
     let encontrados = 0;
 
     document.querySelectorAll(".product-card").forEach(card => {
-        const doCard = filtrosDoCard(card);
-        const passaFiltro = [...filtrosMarcados.values()].every(marcadas =>
-            [...marcadas].some(chave => doCard.has(chave))
-        );
+        const doCard = new Set(JSON.parse(card.dataset.filtros || "[]"));
+        const passaFiltro = marcados.every(chaves => chaves.some(c => doCard.has(c)));
 
         const nome = card.querySelector(".product-title").textContent.toLowerCase();
         const categoria = (card.dataset.categoria || "").toLowerCase();
@@ -93,33 +100,68 @@ function aplicarFiltros() {
     mensagem.style.display = encontrados ? "none" : "block";
 }
 
+// o botão de cada atributo mostra quantos valores estão marcados
 function atualizarBotoesFiltro() {
-    botoesFiltro.forEach(botao => {
-        const ativo = botao === botaoTodos
-            ? filtrosMarcados.size === 0
-            : Boolean(filtrosMarcados.get(botao.dataset.atributo)?.has(botao.dataset.filtro));
-        botao.classList.toggle("active", ativo);
-        botao.setAttribute("aria-pressed", String(ativo));
+    let total = 0;
+    dropdownsFiltro.forEach(dropdown => {
+        const quantos = dropdown.querySelectorAll("input:checked").length;
+        total += quantos;
+        const contagem = dropdown.querySelector(".filtro-contagem");
+        contagem.textContent = quantos;
+        contagem.hidden = quantos === 0;
+        dropdown.querySelector(".filtro-toggle").classList.toggle("active", quantos > 0);
+    });
+    if (botaoLimpar) botaoLimpar.hidden = total === 0;
+}
+
+function fecharDropdowns(exceto) {
+    dropdownsFiltro.forEach(dropdown => {
+        if (dropdown === exceto) return;
+        dropdown.querySelector(".filtro-opcoes").hidden = true;
+        dropdown.querySelector(".filtro-toggle").setAttribute("aria-expanded", "false");
     });
 }
 
-botoesFiltro.forEach(botao => {
+dropdownsFiltro.forEach(dropdown => {
+    const botao = dropdown.querySelector(".filtro-toggle");
+    const opcoes = dropdown.querySelector(".filtro-opcoes");
     botao.addEventListener("click", () => {
-        const { atributo, filtro } = botao.dataset;
-        if (filtro === "all") {
-            filtrosMarcados.clear();
-        } else {
-            const marcadas = filtrosMarcados.get(atributo) || new Set();
-            if (marcadas.has(filtro)) marcadas.delete(filtro);
-            else marcadas.add(filtro);
-            if (marcadas.size) filtrosMarcados.set(atributo, marcadas);
-            else filtrosMarcados.delete(atributo);
-        }
+        fecharDropdowns(dropdown);
+        opcoes.hidden = !opcoes.hidden;
+        botao.setAttribute("aria-expanded", String(!opcoes.hidden));
+    });
+});
+
+// clicar fora ou apertar Esc fecha a lista aberta
+document.addEventListener("click", evento => {
+    if (!evento.target.closest(".filtro-dropdown")) fecharDropdowns();
+});
+document.addEventListener("keydown", evento => {
+    if (evento.key !== "Escape") return;
+    const aberto = document.querySelector('.filtro-toggle[aria-expanded="true"]');
+    fecharDropdowns();
+    if (aberto) aberto.focus();
+});
+
+caixasFiltro.forEach(caixa => {
+    caixa.addEventListener("change", () => {
         atualizarBotoesFiltro();
         aplicarFiltros();
     });
 });
+
+if (botaoLimpar) {
+    botaoLimpar.addEventListener("click", () => {
+        caixasFiltro.forEach(caixa => { caixa.checked = false; });
+        fecharDropdowns();
+        atualizarBotoesFiltro();
+        aplicarFiltros();
+    });
+}
+
+// o navegador pode restaurar caixas marcadas ao voltar para a página
 atualizarBotoesFiltro();
+aplicarFiltros();
 
 if (inputBusca) {
     inputBusca.addEventListener("input", () => {

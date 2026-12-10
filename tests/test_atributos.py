@@ -113,13 +113,13 @@ def test_vitrine_filtra_por_atributo_e_nao_mostra_tags(client):
 
     pagina = client.get("/homeCliente").text
 
-    grupos = re.findall(r'class="filtro-nome">([^<]+)<', pagina)
-    assert grupos == ["Cor", "Material"]
-    botoes = re.findall(
-        r'class="tag-btn" data-atributo="(\d+)" data-filtro="([^"]+)">\s*([^<]+?)\s*<',
+    botoes = re.findall(r'aria-controls="filtro-(\d+)">\s*([^<]+?)\s*<', pagina)
+    assert botoes == [("1", "Cor"), ("2", "Material")]
+    opcoes = re.findall(
+        r'<input type="checkbox" data-atributo="(\d+)" value="([^"]+)">\s*([^<]+?)\s*<',
         pagina,
     )
-    assert botoes == [
+    assert opcoes == [
         ("1", "1:azul", "Azul"),
         ("1", "1:azul claro", "Azul claro"),
         ("1", "1:vermelho", "Vermelho"),
