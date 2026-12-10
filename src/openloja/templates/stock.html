@@ -74,11 +74,11 @@
                         <td class="nowrap">{{ (produto.preco - produto.preco_custo)|moeda }}</td>
                         <td>
                             {% if produto.quantidade_em_estoque == 0 %}
-                            <span class="tag tag-danger">Fora de estoque</span>
+                            <span class="status status-esgotado">Esgotado</span>
                             {% elif produto.quantidade_em_estoque < 10 %}
-                            <span class="tag tag-warning">Pouco em estoque</span>
+                            <span class="status status-baixo">Estoque baixo</span>
                             {% else %}
-                            <span class="tag tag-ok">Em estoque</span>
+                            <span class="status status-ok">Em estoque</span>
                             {% endif %}
                         </td>
                         <td class="actions-cell">

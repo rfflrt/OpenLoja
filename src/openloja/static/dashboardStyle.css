@@ -537,8 +537,7 @@
   border: 1px dashed #d1d5db;
 }
 
-.data-table .nowrap,
-.data-table .tag {
+.data-table .nowrap {
   white-space: nowrap;
 }
 /* célula comum de tabela (com flex a linha divisória desalinha) e
@@ -546,4 +545,32 @@
 #stock-table .actions-cell {
   display: table-cell;
   white-space: nowrap;
+}
+
+/* ---- Situação do estoque: ponto colorido + texto neutro ---- */
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  color: #374151;
+  white-space: nowrap;
+}
+.status::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.status-ok::before {
+  background: #16a34a;
+}
+.status-baixo::before {
+  background: #d97706;
+}
+.status-esgotado::before {
+  background: #dc2626;
 }

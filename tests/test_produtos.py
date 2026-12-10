@@ -279,3 +279,32 @@ def test_preco_aceita_centavos(client):
         },
     )
     assert resposta.json()["valor"] == 0.3  # sem 0.30000000000000004
+
+
+def test_pagina_do_produto_esgotado_mostra_descricao(client):
+    criar_usuario(client, "dono")
+    login(client, "dono")
+    produto_id = criar_produto(client, nome="Camiseta", estoque=0)
+    client.put(
+        f"/produtos/{produto_id}",
+        json={"categoria": "Roupas", "descricao": "Algodão", "tag": "verão, praia"},
+    )
+
+    pagina = client.get(f"/product/{produto_id}").text
+    assert "Esgotado" in pagina
+    assert "Algodão" in pagina
+    assert "Roupas" in pagina
+    assert '<span class="product-detail-tag">praia</span>' in pagina
+
+
+def test_estoque_mostra_situacao_de_cada_produto(client):
+    criar_usuario(client, "dono")
+    login(client, "dono")
+    criar_produto(client, nome="A", estoque=20)
+    criar_produto(client, nome="B", estoque=3)
+    criar_produto(client, nome="C", estoque=0)
+
+    pagina = client.get("/stock").text
+    assert 'class="status status-ok">Em estoque' in pagina
+    assert 'class="status status-baixo">Estoque baixo' in pagina
+    assert 'class="status status-esgotado">Esgotado' in pagina

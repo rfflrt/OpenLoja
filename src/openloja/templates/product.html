@@ -12,10 +12,6 @@
 </head>
 <body>
 
-<header class="product-topbar">
-<a href="/stock" class="back-link">Estoque</a>
-</header>
-
 <main class="product-page">
 <div class="breadcrumb">
 <a href="/home">Home</a> / <a href="/stock">Estoque</a> / <span>{{ produto.nome }}</span>
@@ -33,25 +29,37 @@
 
 <p class="product-detail-price">{{ produto.preco|moeda }}</p>
 
-                {% if produto.quantidade_em_estoque > 0 %}
+<p class="product-detail-estoque">
+    {% if produto.quantidade_em_estoque == 0 %}
+    <span class="status status-esgotado">Esgotado</span>
+    {% else %}
+    <span class="status {{ 'status-baixo' if produto.quantidade_em_estoque < 10 else 'status-ok' }}">
+        {{ "Estoque baixo" if produto.quantidade_em_estoque < 10 else "Em estoque" }}
+    </span>
+    <span class="estoque-qtd">· {{ produto.quantidade_em_estoque }} {{ "unidade" if produto.quantidade_em_estoque == 1 else "unidades" }}</span>
+    {% endif %}
+</p>
 
+{% if produto.categoria %}
 <p class="product-detail-category">
     <strong>Categoria:</strong> {{ produto.categoria }}
 </p>
+{% endif %}
 
-<span class="product-detail-tag">
-    {{ produto.tag }}
-</span>
+{% set tags = produto.tag.split(",")|map("trim")|select|list %}
+{% if tags %}
+<div class="product-detail-tags">
+    {% for tag in tags %}<span class="product-detail-tag">{{ tag }}</span>{% endfor %}
+</div>
+{% endif %}
 
+{% if produto.descricao %}
 <div class="product-detail-description">
     <h3>Descrição</h3>
     <p>{{ produto.descricao }}</p>
 </div>
+{% endif %}
 
-<p class="stock-info in-stock">Disponível ({{ produto.quantidade_em_estoque }}{{ produto.unidade_medida }})</p>
-                {% else %}
-<p class="stock-info out-of-stock">Fora de estoque</p>
-                {% endif %}
 
 <div class="owner-actions">
 <button
