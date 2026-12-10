@@ -1,8 +1,9 @@
 // Galeria de fotos de um produto: foto grande, setas e miniaturas.
-// Uso: montarGaleria(elemento, ["/static/images/a.jpg", ...], "Nome do produto")
+// Uso: montarGaleria(elemento, ["/static/images/a.jpg", ...], "Nome do produto",
+//                    ["/static/images/miniaturas/a.webp", ...])  // opcional
 // Teclado: ← → com a galeria em foco. Celular: arrastar a foto para o lado.
 
-function montarGaleria(raiz, urls, alt) {
+function montarGaleria(raiz, urls, alt, miniaturasUrls = urls) {
   raiz.classList.add("galeria");
   raiz.innerHTML = "";
 
@@ -53,7 +54,7 @@ function montarGaleria(raiz, urls, alt) {
       botao.type = "button";
       botao.setAttribute("aria-label", `Foto ${i + 1} de ${urls.length}`);
       const img = document.createElement("img");
-      img.src = url;
+      img.src = miniaturasUrls[i] || url;
       img.alt = "";
       img.loading = "lazy";
       botao.appendChild(img);

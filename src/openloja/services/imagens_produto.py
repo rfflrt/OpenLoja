@@ -7,6 +7,7 @@ from fastapi import HTTPException, UploadFile
 from sqlmodel import Session, col, select
 
 from ..models import Produto, ProdutoImagem
+from .miniaturas import miniatura, otimizar
 from .uploads import apagar_imagem, salvar_imagem, validar_imagem
 
 MAX_FOTOS = 10
@@ -50,9 +51,9 @@ def adicionar(
         # sufixo aleatório: fotos com o mesmo nome (ex.: "image.jpg" do
         # celular) não se sobrescrevem
         prefixo = f"produto{produto.id}_{secrets.token_hex(4)}"
-        foto = ProdutoImagem(
-            produto_id=produto.id, caminho=salvar_imagem(arquivo, prefixo)
-        )
+        caminho = salvar_imagem(arquivo, prefixo)
+        otimizar(caminho)
+        foto = ProdutoImagem(produto_id=produto.id, caminho=caminho)
         session.add(foto)
         novas.append(foto)
 
@@ -89,6 +90,11 @@ def apagar_arquivos(caminhos: list[str]) -> None:
 
 def visao(fotos: Sequence[ProdutoImagem]) -> list[dict]:
     return [
-        {"id": f.id, "url": f"/static/{f.caminho}", "principal": i == 0}
+        {
+            "id": f.id,
+            "url": f"/static/{f.caminho}",
+            "miniatura": f"/static/{miniatura(f.caminho)}",
+            "principal": i == 0,
+        }
         for i, f in enumerate(fotos)
     ]

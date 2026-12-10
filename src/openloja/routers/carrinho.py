@@ -7,6 +7,7 @@ from ..database import SessionDep
 from ..dependencies import ClienteLogado
 from ..models import Carrinho, CarrinhoProdutoLink, Produto, Reserva
 from ..schemas import CarrinhoItem, ReservaItemInput
+from ..services.miniaturas import miniatura
 from ..services.reservas import definir_itens, verificar_estoque
 
 router = APIRouter()
@@ -83,7 +84,7 @@ def get_carrinho(user: ClienteLogado, session: SessionDep):
                 "id": produto.id,
                 "nome": produto.nome,
                 "preco": produto.preco,
-                "imagem": produto.imagem,
+                "imagem": miniatura(produto.imagem),
                 "quantidade": quantidade,
             }
             for produto, quantidade in itens

@@ -6,6 +6,7 @@ from sqlmodel import select
 from . import database
 from .config import STATIC_DIR, TEMPLATES_DIR
 from .models import Loja
+from .services.miniaturas import miniatura
 
 templates = Jinja2Templates(directory=TEMPLATES_DIR)
 
@@ -81,6 +82,7 @@ templates.env.globals["static_url"] = static_url
 templates.env.globals["ESTOQUE_BAIXO"] = ESTOQUE_BAIXO
 templates.env.globals["loja_atual"] = obter_loja_atual
 templates.env.filters["moeda"] = formatar_moeda
+templates.env.filters["miniatura"] = miniatura
 templates.env.filters["telefone"] = formatar_telefone
 templates.env.filters["link_whatsapp"] = link_whatsapp
 templates.env.filters["link_telefone"] = link_telefone

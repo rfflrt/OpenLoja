@@ -314,6 +314,9 @@ body {
     box-shadow 0.3s ease;
   display: flex;
   flex-direction: column;
+  /* cards fora da tela não são desenhados (ajuda com muitos produtos) */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 430px;
 }
 
 .product-card:hover {

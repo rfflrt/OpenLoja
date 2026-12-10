@@ -263,7 +263,7 @@ async function abrirProduto(id, { historico = true } = {}){
                     data-id="${produto.id}"
                     data-nome="${escapeHtml(produto.nome)}"
                     data-preco="${produto.preco}"
-                    data-imagem="${escapeHtml(produto.imagem)}">
+                    data-imagem="${escapeHtml(produto.imagem_miniatura || produto.imagem)}">
                     
                     Adicionar ao Carrinho
 
@@ -323,6 +323,7 @@ async function abrirProduto(id, { historico = true } = {}){
         document.getElementById("galeria-produto"),
         produto.imagens || [],
         produto.nome,
+        produto.imagens_miniaturas,
     );
 
 

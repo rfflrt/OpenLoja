@@ -22,6 +22,7 @@
     class="product-detail-image"
     id="galeria-produto"
     data-fotos='{{ fotos|map(attribute="url")|list|tojson }}'
+    data-miniaturas='{{ fotos|map(attribute="miniatura")|list|tojson }}'
     data-nome="{{ produto.nome }}"></div>
 
 <div class="product-detail-info">

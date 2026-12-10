@@ -93,7 +93,7 @@
 		    <span class="card-badge new-badge">Novo</span>
 
 		    {% if produto.imagem %}
-		    <img src="/static/{{ produto.imagem }}" alt="{{ produto.nome }}">
+		    <img src="/static/{{ produto.imagem|miniatura }}" alt="{{ produto.nome }}" loading="lazy" decoding="async">
 		    {% endif %}
 		  </a>
                   <div class="product-info">
@@ -111,7 +111,7 @@
                         data-id="{{ produto.id }}"
                         data-nome="{{ produto.nome }}"
                         data-preco="{{ produto.preco }}"
-                        data-imagem="/static/{{ produto.imagem }}">
+                        data-imagem="/static/{{ produto.imagem|miniatura }}">
                         Adicionar ao Carrinho
                     </button>
                   </div>

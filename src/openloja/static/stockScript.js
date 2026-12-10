@@ -85,7 +85,7 @@ async function carregarFotos(produtoId) {
   if (!resposta.ok) return;
   // o modal pode ter sido reaberto para outro produto enquanto carregava
   if (modalId.value !== String(produtoId)) return;
-  fotos = (await resposta.json()).map((f) => ({ id: f.id, url: f.url }));
+  fotos = (await resposta.json()).map((f) => ({ id: f.id, url: f.miniatura || f.url }));
   renderizarFotos();
 }
 

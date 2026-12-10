@@ -21,6 +21,7 @@ from ..models import (
 from ..schemas import AvaliacaoCreate
 from ..services.reservas import recalcular_valor
 from ..services import imagens_produto as fotos
+from ..services.miniaturas import miniatura
 from ..templating import templates
 
 router = APIRouter()
@@ -138,9 +139,12 @@ def listar_produtos(user: OptionalUser, session: SessionDep):
 @router.get("/produtos/{produto_id}", responses=NOT_FOUND)
 def buscar_produto(produto_id: int, user: OptionalUser, session: SessionDep):
     produto = _produto_ou_404(session, produto_id)
+    galeria = fotos.visao(fotos.listar(session, produto_id))
     return {
         **_visao_produto(produto, user),
-        "imagens": [f["url"] for f in fotos.visao(fotos.listar(session, produto_id))],
+        "imagens": [f["url"] for f in galeria],
+        "imagens_miniaturas": [f["miniatura"] for f in galeria],
+        "imagem_miniatura": miniatura(produto.imagem),
     }
 
 

@@ -10,13 +10,20 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
 from .config import STATIC_DIR, settings
-from .database import init_db
+from sqlmodel import select
+
+from .database import init_db, new_session
+from .models import ProdutoImagem
 from .routers import auth, carrinho, clientes, loja, painel, produtos, reservas
+from .services import miniaturas
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     init_db()
+    # fotos enviadas antes das miniaturas existirem
+    with new_session() as session:
+        miniaturas.gerar_faltando(session.exec(select(ProdutoImagem.caminho)).all())
     yield
 
 

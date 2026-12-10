@@ -61,7 +61,7 @@
                         <td class="product-cell">
                             <div class="stock-produto">
                                 {% if produto.imagem %}
-                                <img class="stock-thumb" src="/static/{{ produto.imagem }}" alt="" loading="lazy">
+                                <img class="stock-thumb" src="/static/{{ produto.imagem|miniatura }}" alt="" loading="lazy" decoding="async">
                                 {% else %}
                                 <span class="stock-thumb stock-thumb-vazia" title="Sem foto" aria-hidden="true"></span>
                                 {% endif %}

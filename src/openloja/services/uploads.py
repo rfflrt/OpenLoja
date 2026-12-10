@@ -6,6 +6,7 @@ import shutil
 from fastapi import HTTPException, UploadFile
 
 from ..config import settings
+from .miniaturas import apagar_miniatura
 
 EXTENSOES_PERMITIDAS = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif"}
 
@@ -43,3 +44,4 @@ def apagar_imagem(caminho: str | None) -> None:
         return
     # só o nome do arquivo: um caminho adulterado não sai de UPLOAD_DIR
     (settings.upload_dir / os.path.basename(caminho)).unlink(missing_ok=True)
+    apagar_miniatura(caminho)
