@@ -43,7 +43,7 @@ const campoValorSemItens = document.getElementById("campo-valor-sem-itens");
 const modalValorSemItens = document.getElementById("modal-valor-sem-itens");
 const totalRow = document.getElementById("order-total-row");
 
-// [{id, nome, preco, categoria, tag, estoque}], ordenados por nome
+// [{id, nome, preco, categoria, tag, atributos, estoque}], ordenados por nome
 const PRODUTOS = JSON.parse(document.getElementById("produtos-data").textContent);
 
 function tipoComprador() {
@@ -131,7 +131,7 @@ function normalizar(texto) {
     .toLowerCase();
 }
 
-const indiceBusca = PRODUTOS.map((p) => normalizar(`${p.nome} ${p.categoria} ${p.tag}`));
+const indiceBusca = PRODUTOS.map((p) => normalizar(`${p.nome} ${p.categoria} ${p.tag} ${p.atributos}`));
 
 function buscarProdutos(consulta) {
   const termos = normalizar(consulta).split(/\s+/).filter(Boolean);

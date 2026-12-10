@@ -8,6 +8,7 @@ from ..dependencies import ActiveUser, Admin
 from ..models import Cliente, Produto, Reserva, Vendedor
 from ..schemas import ReservaCreate, ReservaUpdate, ValorEfetivoUpdate
 from ..services import reservas as svc
+from ..services.atributos import carregar_atributos
 from ..templating import templates
 
 router = APIRouter()
@@ -32,9 +33,12 @@ def orders(request: Request, admin: Admin, session: SessionDep):
                     "preco": p.preco,
                     "categoria": p.categoria,
                     "tag": p.tag,
+                    "atributos": " ".join(pa.valor for pa in p.atributos),
                     "estoque": p.quantidade_em_estoque,
                 }
-                for p in session.exec(select(Produto).order_by(Produto.nome)).all()
+                for p in session.exec(
+                    select(Produto).order_by(Produto.nome).options(carregar_atributos())
+                ).all()
             ],
         },
     )

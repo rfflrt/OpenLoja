@@ -29,7 +29,7 @@
         </header>
 
         <div class="toolbar">
-            <input type="search" id="stock-search" placeholder="Procurar por nome, categoria ou tag..." autocomplete="off">
+            <input type="search" id="stock-search" placeholder="Procurar por nome, categoria, tag ou atributo..." autocomplete="off">
             <button type="button" id="add-product-btn" class="primary-btn">+ Adicionar Produto</button>
         </div>
 
@@ -68,6 +68,12 @@
             <input type="text" id="modal-nome" placeholder="Nome do produto">
             <textarea id="modal-descricao" placeholder="Descrição do produto"></textarea>
             <input type="text" id="modal-categoria" placeholder="Categoria">
+            <div class="atributos-cabecalho">
+                <span>Atributos</span>
+                <small>usados nos filtros da vitrine</small>
+            </div>
+            <div id="modal-atributos" class="atributos-editor"></div>
+            <label for="modal-tag">Tags antigas (só no painel: passe-as para atributos)</label>
             <input
                 type="text"
                 id="modal-tag"
@@ -92,6 +98,7 @@
     </div>
 
     <script src="{{ static_url('recorte.js') }}"></script>
+    <script src="{{ static_url('atributos.js') }}"></script>
     <script src="{{ static_url('stockScript.js') }}"></script>
 </body>
 </html>

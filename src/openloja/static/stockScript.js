@@ -58,6 +58,7 @@ const modalNome = document.getElementById("modal-nome");
 const modalDescricao = document.getElementById("modal-descricao");
 const modalCategoria = document.getElementById("modal-categoria");
 const modalTag = document.getElementById("modal-tag");
+const editorAtributos = criarEditorAtributos(document.getElementById("modal-atributos"));
 const modalQuantidade = document.getElementById("modal-quantidade");
 const modalPreco = document.getElementById("modal-preco");
 const modalCusto = document.getElementById("modal-custo");
@@ -248,6 +249,7 @@ function abrirModal({
   descricao = "",
   categoria = "",
   tag = "",
+  atributos = [],
   quantidade = "",
   preco = "",
   custo = "",
@@ -262,6 +264,7 @@ function abrirModal({
   modalDescricao.value = descricao;
   modalCategoria.value = categoria;
   modalTag.value = tag;
+  editorAtributos.definir(atributos);
 
   inputImagem.value = "";
   fotos.forEach((f) => f.arquivo && URL.revokeObjectURL(f.url));
@@ -294,6 +297,7 @@ corpoTabela.addEventListener("click", (evento) => {
       descricao: linha.dataset.descricao,
       categoria: linha.dataset.categoria,
       tag: linha.dataset.tag,
+      atributos: JSON.parse(linha.dataset.atributos || "[]"),
       quantidade: linha.dataset.quantidade,
       preco: linha.dataset.preco,
       custo: linha.dataset.custo,
@@ -306,6 +310,14 @@ corpoTabela.addEventListener("click", (evento) => {
 });
 
 document.getElementById("modal-save").addEventListener("click", async () => {
+  let atributos;
+  try {
+    atributos = editorAtributos.pares();
+  } catch (erro) {
+    alert(erro.message);
+    return;
+  }
+
   const dados = {
     nome: modalNome.value,
     descricao: modalDescricao.value,
@@ -335,6 +347,12 @@ document.getElementById("modal-save").addEventListener("click", async () => {
   const produto = await resposta.json();
 
   const id = modalId.value || produto.id;
+
+  try {
+    await salvarAtributos(id, atributos);
+  } catch (erro) {
+    alert(`O produto foi salvo, mas houve um problema com os atributos: ${erro.message}`);
+  }
 
   try {
     await salvarFotos(id);

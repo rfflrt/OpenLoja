@@ -201,3 +201,26 @@
 .product-detail-tags .product-detail-tag {
   margin: 0;
 }
+
+/* atributos: "Cor: Azul, Branco" */
+.product-detail-atributos {
+  display: grid;
+  gap: 4px;
+  margin: 6px 0 10px;
+  font-size: 15px;
+}
+.product-detail-atributos div {
+  display: flex;
+  gap: 6px;
+}
+.product-detail-atributos dt {
+  font-weight: 700;
+  color: #374151;
+}
+.product-detail-atributos dt::after {
+  content: ":";
+}
+.product-detail-atributos dd {
+  margin: 0;
+  color: #4b5563;
+}

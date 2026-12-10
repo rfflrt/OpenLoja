@@ -1,0 +1,162 @@
+"""Atributos dos produtos (Cor: Azul...) e filtros da vitrine."""
+
+import json
+import re
+
+from helpers import criar_produto, criar_usuario, login, vendedor_logado
+
+
+def _definir(client, produto_id, *pares):
+    return client.put(
+        f"/produtos/{produto_id}/atributos",
+        json=[{"atributo": a, "valor": v} for a, v in pares],
+    )
+
+
+def test_produto_recebe_atributos_com_varios_valores(client):
+    vendedor_logado(client)
+    produto_id = criar_produto(client, nome="Camiseta")
+
+    resposta = _definir(
+        client,
+        produto_id,
+        ("Cor", "Azul"),
+        ("Material", "Algodão"),
+        ("Cor", "Branco"),
+    )
+    assert resposta.status_code == 200
+    esperado = [
+        {"atributo": "Cor", "valor": "Azul"},
+        {"atributo": "Cor", "valor": "Branco"},
+        {"atributo": "Material", "valor": "Algodão"},
+    ]
+    assert resposta.json() == esperado
+    assert client.get(f"/produtos/{produto_id}").json()["atributos"] == esperado
+
+
+def test_atributos_e_valores_existentes_sao_reaproveitados(client):
+    vendedor_logado(client)
+    a = criar_produto(client, nome="A")
+    b = criar_produto(client, nome="B")
+    _definir(client, a, ("Cor", "Azul"))
+
+    # mesma coisa escrita de outro jeito: vira o atributo e o valor já existentes
+    resposta = _definir(
+        client, b, ("  cor ", "AZUL"), ("COR", "azul"), ("Tamanho", "P")
+    )
+    assert resposta.json() == [
+        {"atributo": "Cor", "valor": "Azul"},
+        {"atributo": "Tamanho", "valor": "P"},
+    ]
+
+    assert client.get("/atributos").json() == [
+        {"id": 1, "nome": "Cor", "valores": ["Azul"]},
+        {"id": 2, "nome": "Tamanho", "valores": ["P"]},
+    ]
+
+
+def test_atributo_sem_produtos_some(client):
+    vendedor_logado(client)
+    a = criar_produto(client, nome="A")
+    b = criar_produto(client, nome="B")
+    _definir(client, a, ("Cor", "Azul"), ("Modelo", "Regata"))
+    _definir(client, b, ("Modelo", "Polo"))
+
+    _definir(client, a, ("Cor", "Verde"))
+    assert [x["nome"] for x in client.get("/atributos").json()] == ["Cor", "Modelo"]
+
+    client.delete(f"/produtos/{b}")
+    assert client.get("/atributos").json() == [
+        {"id": 1, "nome": "Cor", "valores": ["Verde"]}
+    ]
+
+
+def test_atributo_ou_valor_vazio_e_recusado(client):
+    vendedor_logado(client)
+    produto_id = criar_produto(client)
+    _definir(client, produto_id, ("Cor", "Azul"))
+
+    assert _definir(client, produto_id, ("Cor", "  ")).status_code == 400
+    assert _definir(client, produto_id, ("", "Azul")).status_code == 400
+    assert _definir(client, produto_id, ("Cor", "x" * 61)).status_code == 400
+    # nada mudou
+    assert client.get(f"/produtos/{produto_id}").json()["atributos"] == [
+        {"atributo": "Cor", "valor": "Azul"}
+    ]
+
+
+def test_so_o_vendedor_edita_atributos(client):
+    vendedor_logado(client)
+    produto_id = criar_produto(client)
+    client.post("/logout")
+
+    assert _definir(client, produto_id, ("Cor", "Azul")).status_code == 401
+    assert client.get("/atributos").status_code == 401
+
+    criar_usuario(client, "cliente")
+    login(client, "cliente")
+    assert _definir(client, produto_id, ("Cor", "Azul")).status_code == 403
+
+
+def test_produto_inexistente(client):
+    vendedor_logado(client)
+    assert _definir(client, 999, ("Cor", "Azul")).status_code == 404
+
+
+def test_vitrine_filtra_por_atributo_e_nao_mostra_tags(client):
+    vendedor_logado(client)
+    a = criar_produto(client, nome="Camiseta Azul")
+    b = criar_produto(client, nome="Camiseta Vermelha")
+    client.put(f"/produtos/{a}", json={"tag": "promoção"})
+    _definir(client, a, ("Cor", "Azul"), ("Material", "Algodão"))
+    _definir(client, b, ("Cor", "Vermelho"), ("Cor", "azul claro"))
+
+    pagina = client.get("/homeCliente").text
+
+    grupos = re.findall(r'class="filtro-nome">([^<]+)<', pagina)
+    assert grupos == ["Cor", "Material"]
+    botoes = re.findall(
+        r'class="tag-btn" data-atributo="(\d+)" data-filtro="([^"]+)">\s*([^<]+?)\s*<',
+        pagina,
+    )
+    assert botoes == [
+        ("1", "1:azul", "Azul"),
+        ("1", "1:azul claro", "Azul claro"),
+        ("1", "1:vermelho", "Vermelho"),
+        ("2", "2:algodão", "Algodão"),
+    ]
+
+    cards = [json.loads(x) for x in re.findall(r"data-filtros='([^']*)'", pagina)]
+    assert cards == [["1:azul", "2:algodão"], ["1:vermelho", "1:azul claro"]]
+
+    # tags antigas não aparecem mais na vitrine
+    assert "promoção" not in pagina
+    assert "data-tag=" not in pagina
+
+
+def test_vitrine_sem_atributos_nao_mostra_filtros(client):
+    vendedor_logado(client)
+    criar_produto(client)
+    assert "tag-filters" not in client.get("/homeCliente").text
+
+
+def test_pagina_do_produto_mostra_atributos_e_tags_antigas(client):
+    vendedor_logado(client)
+    produto_id = criar_produto(client, nome="Camiseta")
+    client.put(f"/produtos/{produto_id}", json={"tag": "verão"})
+    _definir(client, produto_id, ("Cor", "Azul"), ("Cor", "Branco"))
+
+    pagina = client.get(f"/product/{produto_id}").text
+    assert "<dt>Cor</dt><dd>Azul, Branco</dd>" in pagina
+    assert '<span class="product-detail-tag">verão</span>' in pagina
+
+
+def test_busca_do_estoque_acha_valor_de_atributo(client):
+    vendedor_logado(client)
+    produto_id = criar_produto(client, nome="Camiseta")
+    criar_produto(client, nome="Caneca")
+    _definir(client, produto_id, ("Material", "Algodão"))
+
+    dados = client.get("/stock/linhas", params={"busca": "algodao"}).json()
+    assert dados["total"] == 1
+    assert "Camiseta" in dados["html"]

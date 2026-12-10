@@ -48,9 +48,18 @@
 </p>
 {% endif %}
 
+{% set atributos = produto.lista_atributos|groupby("atributo") %}
+{% if atributos %}
+<dl class="product-detail-atributos">
+    {% for nome, pares in atributos %}
+    <div><dt>{{ nome }}</dt><dd>{{ pares|map(attribute="valor")|join(", ") }}</dd></div>
+    {% endfor %}
+</dl>
+{% endif %}
+
 {% set tags = produto.tag.split(",")|map("trim")|select|list %}
 {% if tags %}
-<div class="product-detail-tags">
+<div class="product-detail-tags" title="Tags antigas: não aparecem na vitrine">
     {% for tag in tags %}<span class="product-detail-tag">{{ tag }}</span>{% endfor %}
 </div>
 {% endif %}
@@ -73,6 +82,7 @@ data-nome="{{ produto.nome }}"
 data-descricao="{{ produto.descricao }}"
 data-categoria="{{ produto.categoria }}"
 data-tag="{{ produto.tag }}"
+data-atributos='{{ produto.lista_atributos|tojson }}'
 data-quantidade="{{ produto.quantidade_em_estoque }}"
 data-preco="{{ produto.preco }}"
 {% if mostrar_custo %}data-custo="{{ produto.preco_custo }}"{% endif %}
@@ -110,6 +120,12 @@ data-preco="{{ produto.preco }}"
 <input type="text" id="modal-nome" placeholder="Nome do produto">
 <textarea id="modal-descricao" placeholder="Descrição do produto"></textarea>
 <input type="text" id="modal-categoria" placeholder="Categoria">
+<div class="atributos-cabecalho">
+    <span>Atributos</span>
+    <small>usados nos filtros da vitrine</small>
+</div>
+<div id="modal-atributos" class="atributos-editor"></div>
+<label for="modal-tag">Tags antigas (só no painel: passe-as para atributos)</label>
 <input
     type="text"
     id="modal-tag"
@@ -128,6 +144,7 @@ data-preco="{{ produto.preco }}"
 </div>
 
 <script src="{{ static_url('galeria.js') }}"></script>
+<script src="{{ static_url('atributos.js') }}"></script>
 <script src="{{ static_url('productScript.js') }}"></script>
 </body>
 </html>

@@ -50,3 +50,10 @@ class AvaliacaoCreate(SQLModel):
 class CarrinhoItem(SQLModel):
     produto_id: int
     quantidade: int = Field(default=1, ge=1)
+
+
+class AtributoValor(SQLModel):
+    """Um atributo do produto com um valor (ex.: Cor = Azul)."""
+
+    atributo: str
+    valor: str

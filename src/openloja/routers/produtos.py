@@ -20,7 +20,8 @@ from ..models import (
     ReservaProdutoLink,
     Vendedor,
 )
-from ..schemas import AvaliacaoCreate
+from ..schemas import AtributoValor, AvaliacaoCreate
+from ..services import atributos as svc_atributos
 from ..services.reservas import recalcular_valor
 from ..services import imagens_produto as fotos
 from ..services.miniaturas import miniatura
@@ -58,16 +59,28 @@ def _produto_ou_404(session: Session, produto_id: int) -> Produto:
 # vitrine da loja (acessível sem login)
 @router.get("/homeCliente")
 def home_cliente(request: Request, user: OptionalUser, session: SessionDep):
-    produtos = session.exec(select(Produto)).all()
+    produtos = session.exec(
+        select(Produto).options(svc_atributos.carregar_atributos())
+    ).all()
     loja = session.exec(select(Loja)).first()
 
-    # um botão de filtro por tag, sem repetir "presente" e "Presente"
-    tags: dict[str, str] = {}
-    for produto in produtos:
-        for tag in (produto.tag or "").split(","):
-            tag = tag.strip()
-            if tag:
-                tags.setdefault(tag.lower(), tag[:1].upper() + tag[1:])
+    # Filtros agrupados por atributo. Cada valor vira uma chave
+    # "id do atributo:valor em minúsculas", também listada em cada card.
+    filtros = [
+        {
+            "id": a["id"],
+            "nome": a["nome"],
+            # rótulo com a primeira letra maiúscula, como o vendedor digitou o resto
+            "valores": [
+                (_chave_filtro(a["id"], v), v[:1].upper() + v[1:]) for v in a["valores"]
+            ],
+        }
+        for a in svc_atributos.listar(session)
+    ]
+    filtros_produto = {
+        p.id: [_chave_filtro(pa.atributo_id, pa.valor) for pa in p.atributos]
+        for p in produtos
+    }
 
     return templates.TemplateResponse(
         request=request,
@@ -77,11 +90,15 @@ def home_cliente(request: Request, user: OptionalUser, session: SessionDep):
             # só clientes têm carrinho no servidor; vendedores usam o local
             "usuario_cliente": isinstance(user, Cliente),
             "produtos": produtos,
-            # [(valor do filtro, rótulo com a primeira letra maiúscula)]
-            "tags": sorted(tags.items()),
+            "filtros": filtros,
+            "filtros_produto": filtros_produto,
             "loja": loja,
         },
     )
+
+
+def _chave_filtro(atributo_id: int, valor: str) -> str:
+    return f"{atributo_id}:{svc_atributos.chave(valor)}"
 
 
 POR_PAGINA_ESTOQUE = 30
@@ -97,18 +114,23 @@ def _pagina_estoque(
 ) -> tuple[list[Produto], int]:
     """Uma página do Estoque, buscando em todos os produtos.
 
-    A busca (nome, categoria ou tag) ignora maiúsculas e acentos, por isso
+    A busca (nome, categoria, tag ou valor de atributo) ignora maiúsculas e acentos, por isso
     filtra em Python: o lower() do SQLite não trata "É" nem "ç".
     """
-    produtos = session.exec(select(Produto).order_by(col(Produto.id))).all()
+    produtos = session.exec(
+        select(Produto)
+        .order_by(col(Produto.id))
+        .options(svc_atributos.carregar_atributos())
+    ).all()
     termos = _sem_acentos(busca).split()
     if termos:
-        produtos = [
-            p
-            for p in produtos
-            if all(t in _sem_acentos(f"{p.nome} {p.categoria} {p.tag}") for t in termos)
-        ]
+        produtos = [p for p in produtos if all(t in _texto_busca(p) for t in termos)]
     return list(produtos[inicio : inicio + POR_PAGINA_ESTOQUE]), len(produtos)
+
+
+def _texto_busca(produto: Produto) -> str:
+    valores = " ".join(pa.valor for pa in produto.atributos)
+    return _sem_acentos(f"{produto.nome} {produto.categoria} {produto.tag} {valores}")
 
 
 @router.get("/stock")
@@ -189,6 +211,7 @@ def buscar_produto(produto_id: int, user: OptionalUser, session: SessionDep):
         "imagens": [f["url"] for f in galeria],
         "imagens_miniaturas": [f["miniatura"] for f in galeria],
         "imagem_miniatura": miniatura(produto.imagem),
+        "atributos": produto.lista_atributos,
     }
 
 
@@ -205,6 +228,30 @@ def atualizar_produto(
     session.commit()
     session.refresh(produto)
     return produto
+
+
+# ---- atributos (Cor: Azul, Material: Algodão...) ----
+
+
+# atributos já usados, com seus valores: sugestões do editor de produto
+@router.get("/atributos")
+def listar_atributos(admin: Admin, session: SessionDep):
+    return svc_atributos.listar(session)
+
+
+# troca todos os atributos do produto pelos enviados
+@router.put(
+    "/produtos/{produto_id}/atributos",
+    responses={**NOT_FOUND, 400: {"description": "Atributo ou valor inválido"}},
+)
+def definir_atributos(
+    produto_id: int, pares: list[AtributoValor], admin: Admin, session: SessionDep
+):
+    produto = _produto_ou_404(session, produto_id)
+    svc_atributos.definir(session, produto, pares)
+    session.commit()
+    session.refresh(produto)
+    return produto.lista_atributos
 
 
 # ---- fotos (várias por produto; a primeira é a principal) ----
@@ -288,8 +335,9 @@ def deletar_produto(produto_id: int, admin: Admin, session: SessionDep):
 
     caminhos = [f.caminho for f in fotos.listar(session, produto_id)]
 
-    session.delete(produto)  # as fotos saem junto (cascade)
+    session.delete(produto)  # as fotos e os atributos saem junto (cascade)
     session.flush()
+    svc_atributos.remover_sem_uso(session)
 
     for reserva in pendentes:
         recalcular_valor(session, reserva)

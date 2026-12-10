@@ -63,10 +63,50 @@ class Produto(SQLModel, table=True):
             "cascade": "all, delete-orphan",
         },
     )
+    # atributos com valor (Cor: Azul, Material: Algodão), usados nos filtros
+    # da vitrine. Um produto pode ter vários valores do mesmo atributo.
+    atributos: list["ProdutoAtributo"] = Relationship(
+        back_populates="produto",
+        sa_relationship_kwargs={
+            "order_by": "ProdutoAtributo.id",
+            "cascade": "all, delete-orphan",
+        },
+    )
     avaliacoes: list["Avaliacao"] = Relationship(back_populates="produto")
     reservas: list["Reserva"] = Relationship(
         back_populates="produtos", link_model=ReservaProdutoLink
     )
+
+    @property
+    def lista_atributos(self) -> list[dict]:
+        """[{"atributo": "Cor", "valor": "Azul"}, ...], por nome do atributo."""
+        pares = sorted(self.atributos, key=lambda pa: pa.atributo.nome.casefold())
+        return [{"atributo": pa.atributo.nome, "valor": pa.valor} for pa in pares]
+
+
+class Atributo(SQLModel, table=True):
+    """Característica reaproveitada entre produtos (Cor, Modelo, Material...).
+
+    O nome não diferencia maiúsculas: "cor" e "Cor" são o mesmo atributo
+    (ver services/atributos.py). Some quando nenhum produto o usa mais.
+    """
+
+    id: int | None = Field(default=None, primary_key=True)
+
+    nome: str = Field(unique=True)
+
+
+class ProdutoAtributo(SQLModel, table=True):
+    """Um valor de um atributo em um produto (ex.: Cor = Azul)."""
+
+    id: int | None = Field(default=None, primary_key=True)
+
+    produto_id: int = Field(foreign_key=PRODUTO_ID_FK, index=True)
+    atributo_id: int = Field(foreign_key="atributo.id", index=True)
+    valor: str
+
+    produto: "Produto" = Relationship(back_populates="atributos")
+    atributo: "Atributo" = Relationship()
 
 
 class ProdutoImagem(SQLModel, table=True):

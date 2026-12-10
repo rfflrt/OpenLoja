@@ -289,6 +289,22 @@ body {
   color: #ffffff;
 }
 
+/* um grupo por atributo: "Cor  [Azul] [Vermelho]" */
+.filtro-grupo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-left: 12px;
+  border-left: 1px solid #e2e8f0;
+}
+
+.filtro-nome {
+  font-size: 13px;
+  font-weight: 700;
+  color: #6b7280;
+}
+
 /* ==========================================================================
    4. Grid de Produtos e Cartões (Cards)
    ========================================================================== */
@@ -521,6 +537,33 @@ body {
 }
 
 
+/* Atributos: "Cor  Azul, Branco" */
+.product-detail-atributos{
+    display: grid;
+    gap: 6px;
+    margin: 0;
+}
+
+.product-detail-atributos div{
+    display: flex;
+    gap: 8px;
+}
+
+.product-detail-atributos dt{
+    font-weight: 700;
+    color: #374151;
+}
+
+.product-detail-atributos dt::after{
+    content: ":";
+}
+
+.product-detail-atributos dd{
+    margin: 0;
+    color: #4b5563;
+}
+
+
 /* Descrição */
 .product-detail-description{
     margin: 10px 0;
@@ -679,6 +722,12 @@ body {
 
   .tag-filters::-webkit-scrollbar {
     display: none;
+  }
+
+  .filtro-grupo {
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+    padding-left: 8px;
   }
 
   .tag-btn {

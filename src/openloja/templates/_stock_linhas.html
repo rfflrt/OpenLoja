@@ -6,6 +6,7 @@
         data-descricao="{{ produto.descricao }}"
         data-categoria="{{ produto.categoria }}"
         data-tag="{{ produto.tag }}"
+        data-atributos='{{ produto.lista_atributos|tojson }}'
         data-quantidade="{{ produto.quantidade_em_estoque }}"
         data-preco="{{ produto.preco }}"
         data-custo="{{ produto.preco_custo }}"

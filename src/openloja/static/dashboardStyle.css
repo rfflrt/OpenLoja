@@ -599,3 +599,48 @@
 .paginacao .secondary-btn[hidden] {
   display: none;
 }
+
+/* ---- Atributos no modal de produto (Estoque e página do produto) ---- */
+
+.atributos-cabecalho {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.atributos-cabecalho small {
+  color: #6b7280;
+  font-size: 12px;
+}
+.atributos-editor,
+.atributos-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.atributos-lista:empty {
+  display: none;
+}
+.atributo-linha {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 6px;
+  align-items: center;
+}
+.atributo-linha input {
+  min-width: 0;
+}
+.atributo-remover {
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 50%;
+  background: #fee2e2;
+  color: #b91c1c;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+.atributos-adicionar {
+  align-self: flex-start;
+}

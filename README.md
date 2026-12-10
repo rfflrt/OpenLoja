@@ -5,7 +5,7 @@ O OpenLoja consiste em um site de vendas e controle de estoque genérico de fác
 
 ## Funcionalidades
 
-- Vitrine pública com filtro por tags, carrinho e avaliações de produtos
+- Vitrine pública com filtros por atributo (Cor, Material...), carrinho e avaliações de produtos
 - Painel do vendedor: estoque, pedidos, clientes, estatísticas e aparência da loja
 - **Vendas presenciais**: em *Pedidos → + Venda Presencial*, o vendedor registra
   uma venda só com o nome do comprador, sem precisar de um cliente cadastrado,

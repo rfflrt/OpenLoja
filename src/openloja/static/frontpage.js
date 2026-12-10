@@ -50,20 +50,18 @@ linksProduto.forEach(link => {
 const inputBusca = document.getElementById("js-search-input");
 const mensagem = document.getElementById("no-results");
 
-// ---- Busca e filtros de tag ----
-// Os dois valem juntos: aparece o produto que bate com o texto buscado E tem
-// todas as tags marcadas (nenhuma marcada = "Todos").
+// ---- Busca e filtros por atributo ----
+// Tudo vale junto: aparece o produto que bate com o texto buscado e, em cada
+// atributo com algum valor marcado, tem ao menos um dos valores marcados
+// (Cor: Azul ou Vermelho; e Material: Algodão). Nada marcado = "Todos".
 
-const tagButtons = document.querySelectorAll(".tag-btn");
-const botaoTodos = document.querySelector('.tag-btn[data-tag="all"]');
-const tagsMarcadas = new Set();
+const botoesFiltro = document.querySelectorAll(".tag-btn");
+const botaoTodos = document.querySelector('.tag-btn[data-filtro="all"]');
+// id do atributo -> chaves marcadas ("3:azul")
+const filtrosMarcados = new Map();
 
-function tagsDoCard(card) {
-    return (card.dataset.tag || "")
-        .toLowerCase()
-        .split(",")
-        .map(tag => tag.trim())
-        .filter(Boolean);
+function filtrosDoCard(card) {
+    return new Set(JSON.parse(card.dataset.filtros || "[]"));
 }
 
 function aplicarFiltros() {
@@ -71,21 +69,23 @@ function aplicarFiltros() {
     let encontrados = 0;
 
     document.querySelectorAll(".product-card").forEach(card => {
-        const tags = tagsDoCard(card);
-
-        const passaTag = [...tagsMarcadas].every(tag => tags.includes(tag));
+        const doCard = filtrosDoCard(card);
+        const passaFiltro = [...filtrosMarcados.values()].every(marcadas =>
+            [...marcadas].some(chave => doCard.has(chave))
+        );
 
         const nome = card.querySelector(".product-title").textContent.toLowerCase();
         const categoria = (card.dataset.categoria || "").toLowerCase();
         const descricao = (card.dataset.descricao || "").toLowerCase();
+        const atributos = (card.dataset.atributos || "").toLowerCase();
         const passaBusca =
             !texto ||
             nome.includes(texto) ||
             categoria.includes(texto) ||
             descricao.includes(texto) ||
-            tags.some(tag => tag.includes(texto));
+            atributos.includes(texto);
 
-        const mostrar = passaTag && passaBusca;
+        const mostrar = passaFiltro && passaBusca;
         card.style.display = mostrar ? "" : "none";
         if (mostrar) encontrados++;
     });
@@ -93,27 +93,33 @@ function aplicarFiltros() {
     mensagem.style.display = encontrados ? "none" : "block";
 }
 
-function atualizarBotoesTag() {
-    tagButtons.forEach(botao => {
+function atualizarBotoesFiltro() {
+    botoesFiltro.forEach(botao => {
         const ativo = botao === botaoTodos
-            ? tagsMarcadas.size === 0
-            : tagsMarcadas.has(botao.dataset.tag);
+            ? filtrosMarcados.size === 0
+            : Boolean(filtrosMarcados.get(botao.dataset.atributo)?.has(botao.dataset.filtro));
         botao.classList.toggle("active", ativo);
         botao.setAttribute("aria-pressed", String(ativo));
     });
 }
 
-tagButtons.forEach(botao => {
+botoesFiltro.forEach(botao => {
     botao.addEventListener("click", () => {
-        const tag = botao.dataset.tag;
-        if (tag === "all") tagsMarcadas.clear();
-        else if (tagsMarcadas.has(tag)) tagsMarcadas.delete(tag);
-        else tagsMarcadas.add(tag);
-        atualizarBotoesTag();
+        const { atributo, filtro } = botao.dataset;
+        if (filtro === "all") {
+            filtrosMarcados.clear();
+        } else {
+            const marcadas = filtrosMarcados.get(atributo) || new Set();
+            if (marcadas.has(filtro)) marcadas.delete(filtro);
+            else marcadas.add(filtro);
+            if (marcadas.size) filtrosMarcados.set(atributo, marcadas);
+            else filtrosMarcados.delete(atributo);
+        }
+        atualizarBotoesFiltro();
         aplicarFiltros();
     });
 });
-atualizarBotoesTag();
+atualizarBotoesFiltro();
 
 if (inputBusca) {
     inputBusca.addEventListener("input", () => {
@@ -169,6 +175,20 @@ if (produtoDaUrl) {
     // a lista fica como a entrada anterior: "voltar" leva até ela
     history.replaceState(null, "", location.pathname + location.search);
     abrirProduto(produtoDaUrl[1]);
+}
+
+// [{atributo, valor}] -> "Cor: Azul, Branco" (uma linha por atributo)
+function atributosHTML(pares) {
+    const grupos = new Map();
+    (pares || []).forEach(({ atributo, valor }) => {
+        if (!grupos.has(atributo)) grupos.set(atributo, []);
+        grupos.get(atributo).push(valor);
+    });
+    if (!grupos.size) return "";
+    const linhas = [...grupos].map(([atributo, valores]) => `
+        <div><dt>${escapeHtml(atributo)}</dt><dd>${escapeHtml(valores.join(", "))}</dd></div>
+    `).join("");
+    return `<dl class="product-detail-atributos">${linhas}</dl>`;
 }
 
 async function abrirProduto(id, { historico = true } = {}){
@@ -227,7 +247,7 @@ async function abrirProduto(id, { historico = true } = {}){
         history.pushState({ produto: String(id) }, "", `#produto-${id}`);
     }
 
-    // a lista e os filtros de tag somem enquanto o produto está aberto
+    // a lista e os filtros somem enquanto o produto está aberto
     secaoCatalogo.style.display = "none";
     idAberto = String(id);
     const view = visaoProduto;
@@ -266,9 +286,7 @@ async function abrirProduto(id, { historico = true } = {}){
                     ${escapeHtml(produto.descricao)}
                 </p>
 
-                <p class="product-detail-tags">
-                    ${escapeHtml(produto.tag)}
-                </p>
+                ${atributosHTML(produto.atributos)}
 
                 <p>
                     Disponível:

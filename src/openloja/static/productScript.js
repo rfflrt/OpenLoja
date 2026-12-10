@@ -14,6 +14,7 @@ const modalNome = document.getElementById("modal-nome");
 const modalDescricao = document.getElementById("modal-descricao");
 const modalCategoria = document.getElementById("modal-categoria");
 const modalTag = document.getElementById("modal-tag");
+const editorAtributos = criarEditorAtributos(document.getElementById("modal-atributos"));
 const modalQuantidade = document.getElementById("modal-quantidade");
 const modalPreco = document.getElementById("modal-preco");
 // só existe para o vendedor logado
@@ -27,6 +28,7 @@ editBtn.addEventListener("click", () => {
   modalDescricao.value = editBtn.dataset.descricao || "";
   modalCategoria.value = editBtn.dataset.categoria || "";
   modalTag.value = editBtn.dataset.tag || "";
+  editorAtributos.definir(JSON.parse(editBtn.dataset.atributos || "[]"));
   modalQuantidade.value = editBtn.dataset.quantidade;
   modalPreco.value = editBtn.dataset.preco;
   if (modalCusto) modalCusto.value = editBtn.dataset.custo || "";
@@ -38,6 +40,14 @@ document.getElementById("modal-cancel").addEventListener("click", () => {
 });
 
 document.getElementById("modal-save").addEventListener("click", async () => {
+  let atributos;
+  try {
+    atributos = editorAtributos.pares();
+  } catch (erro) {
+    alert(erro.message);
+    return;
+  }
+
   const dados = {
     nome: modalNome.value,
     descricao: modalDescricao.value,
@@ -54,11 +64,17 @@ document.getElementById("modal-save").addEventListener("click", async () => {
     body: JSON.stringify(dados),
   });
 
-  if (resposta.ok) {
-    window.location.reload();
-  } else {
+  if (!resposta.ok) {
     alert("Erro ao salvar o produto.");
+    return;
   }
+
+  try {
+    await salvarAtributos(modalId.value, atributos);
+  } catch (erro) {
+    alert(`O produto foi salvo, mas houve um problema com os atributos: ${erro.message}`);
+  }
+  window.location.reload();
 });
 
 // ---- Remover produto ----
