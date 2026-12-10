@@ -216,11 +216,22 @@
 .modal-content h2 {
   margin: 0 0 6px;
 }
-.modal-content input {
+/* quando o conteúdo passa da altura do modal ele rola; sem isto o flex
+   encolhe a descrição (um textarea pode encolher até sumir) */
+.modal-content > * {
+  flex-shrink: 0;
+}
+.modal-content input,
+.modal-content textarea {
   padding: 12px 14px;
   border-radius: 10px;
   border: 1px solid #dde1ec;
   font-size: 14px;
+  font-family: inherit;
+}
+.modal-content textarea {
+  min-height: 90px;
+  resize: vertical;
 }
 .modal-actions {
   display: flex;
