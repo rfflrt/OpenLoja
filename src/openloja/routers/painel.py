@@ -26,7 +26,9 @@ def show_profile(request: Request, admin: Admin, session: SessionDep):
         context={
             "receita_hoje_fmt": formatar_moeda(resumo["receita_hoje"]),
             "vendas_hoje": resumo["vendas_hoje"],
+            "lucro_hoje_fmt": formatar_moeda(resumo["lucro_hoje"]),
             "receita_mensal_fmt": formatar_moeda(resumo["receita_mensal"]),
+            "lucro_mensal_fmt": formatar_moeda(resumo["lucro_mensal"]),
             "itens_em_estoque": resumo["itens_em_estoque"],
             "valor_em_estoque_fmt": formatar_moeda(resumo["valor_em_estoque"]),
             "vendas_mes": resumo["vendas_mes"],

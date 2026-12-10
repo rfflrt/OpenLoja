@@ -36,9 +36,19 @@
                 <small>{{ vendas_hoje }} venda{{ "s" if vendas_hoje != 1 }} concluída{{ "s" if vendas_hoje != 1 }} hoje</small>
             </a>
             <a class="card card-link" href="/statistics">
+                <h2>Lucro de Hoje</h2>
+                <div class="value">{{ lucro_hoje_fmt }}</div>
+                <small>Vendas de hoje menos o custo dos produtos</small>
+            </a>
+            <a class="card card-link" href="/statistics">
                 <h2>Receita Mensal</h2>
                 <div class="value">{{ receita_mensal_fmt }}</div>
                 <small>Receita gerada este mês</small>
+            </a>
+            <a class="card card-link" href="/statistics">
+                <h2>Lucro do Mês</h2>
+                <div class="value">{{ lucro_mensal_fmt }}</div>
+                <small>Receita do mês menos o custo dos produtos</small>
             </a>
             <a class="card card-link" href="/stock">
                 <h2>Itens em Estoque</h2>
