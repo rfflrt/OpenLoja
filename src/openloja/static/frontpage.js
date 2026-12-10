@@ -56,6 +56,9 @@ if (inputBusca) {
 
         const texto = this.value.toLowerCase().trim();
 
+        // buscar com um produto aberto volta para a lista
+        if (produtoAberto()) voltarCatalogo();
+
         let encontrados = 0;
 
         document.querySelectorAll(".product-card").forEach(card => {
@@ -93,20 +96,57 @@ if (inputBusca) {
 
 }
 
-function voltarCatalogo(){
+// ---- Lista <-> produto aberto ----
+// Cada produto aberto vira uma entrada no histórico (#produto-ID), então o
+// "voltar" do navegador/celular volta para a lista em vez de sair do site.
 
-    document.getElementById("product-view")
-        .style.display = "none";
+const secaoCatalogo = document.querySelector(".catalog-section");
+const visaoProduto = document.getElementById("product-view");
+let rolagemDaLista = 0;
 
-
-    document.getElementById("catalog-view")
-        .style.display = "block";
-
+function produtoAberto() {
+    return visaoProduto.style.display !== "none";
 }
 
-async function abrirProduto(id){
+function mostrarCatalogo() {
+    visaoProduto.style.display = "none";
+    visaoProduto.innerHTML = "";
+    secaoCatalogo.style.display = "";
+    window.scrollTo(0, rolagemDaLista);
+}
+
+function voltarCatalogo() {
+    if (history.state && history.state.produto) {
+        history.back(); // o popstate mostra a lista
+    } else {
+        if (location.hash.startsWith("#produto-")) {
+            history.replaceState(null, "", location.pathname + location.search);
+        }
+        mostrarCatalogo();
+    }
+}
+
+window.addEventListener("popstate", (evento) => {
+    const id = evento.state && evento.state.produto;
+    if (id) abrirProduto(id, { historico: false });
+    else if (produtoAberto()) mostrarCatalogo();
+});
+
+// link direto ou recarregar a página com um produto aberto
+const produtoDaUrl = location.hash.match(/^#produto-(\d+)$/);
+if (produtoDaUrl) {
+    // a lista fica como a entrada anterior: "voltar" leva até ela
+    history.replaceState(null, "", location.pathname + location.search);
+    abrirProduto(produtoDaUrl[1]);
+}
+
+async function abrirProduto(id, { historico = true } = {}){
 
     const response = await fetch(`/produtos/${id}`);
+    if (!response.ok) {
+        if (!historico) voltarCatalogo(); // link de um produto que não existe mais
+        return;
+    }
     const produto = await response.json();
 
     const avaliacoesResponse = await fetch( `/produtos/${id}/avaliacoes` );
@@ -151,13 +191,16 @@ async function abrirProduto(id){
 	}).join("");
     }
 
-    document.getElementById("catalog-view")
-        .style.display = "none";
+    if (!produtoAberto()) rolagemDaLista = window.scrollY;
+    if (historico) {
+        history.pushState({ produto: String(id) }, "", `#produto-${id}`);
+    }
 
-
-    const view = document.getElementById("product-view");
-
+    // a lista e os filtros de tag somem enquanto o produto está aberto
+    secaoCatalogo.style.display = "none";
+    const view = visaoProduto;
     view.style.display = "block";
+    window.scrollTo(0, 0);
 
     
     view.innerHTML = `

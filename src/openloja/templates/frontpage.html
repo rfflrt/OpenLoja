@@ -71,9 +71,9 @@
                         Todos
                     </button>
 
-                    {% for tag in tags %}
-                    <button class="tag-btn" data-tag="{{ tag|lower }}">
-                        {{ tag }}
+                    {% for valor, rotulo in tags %}
+                    <button class="tag-btn" data-tag="{{ valor }}">
+                        {{ rotulo }}
                     </button>
                     {% endfor %}
                 </div>

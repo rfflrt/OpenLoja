@@ -1,8 +1,9 @@
 """Configurações e tema da loja."""
 
 import io
+import re
 
-from helpers import criar_usuario, login
+from helpers import criar_usuario, login, vendedor_logado
 
 
 # ---------------------------------------------------------------------
@@ -118,3 +119,16 @@ def test_sobre_nos_mostra_telefone_formatado_com_link(client):
     assert resposta.status_code == 200
     assert 'href="tel:+551133334444"' in resposta.text
     assert "(11) 3333-4444" in resposta.text
+
+
+def test_filtros_da_vitrine_com_primeira_letra_maiuscula_e_sem_repeticao(client):
+    vendedor_logado(client)
+    for tag in ("presente, cozinha", "Presente", "USB"):
+        client.post(
+            "/produtos",
+            json={"nome": "X", "preco": 1, "quantidade_em_estoque": 1, "tag": tag},
+        )
+
+    pagina = client.get("/homeCliente").text
+    botoes = re.findall(r'class="tag-btn" data-tag="([^"]+)">\s*([^<]+?)\s*<', pagina)
+    assert botoes == [("cozinha", "Cozinha"), ("presente", "Presente"), ("usb", "USB")]

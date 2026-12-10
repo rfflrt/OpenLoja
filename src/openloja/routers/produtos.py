@@ -58,13 +58,13 @@ def home_cliente(request: Request, user: OptionalUser, session: SessionDep):
     produtos = session.exec(select(Produto)).all()
     loja = session.exec(select(Loja)).first()
 
-    tags = {
-        tag.strip()
-        for produto in produtos
-        if produto.tag
-        for tag in produto.tag.split(",")
-        if tag.strip()
-    }
+    # um botão de filtro por tag, sem repetir "presente" e "Presente"
+    tags: dict[str, str] = {}
+    for produto in produtos:
+        for tag in (produto.tag or "").split(","):
+            tag = tag.strip()
+            if tag:
+                tags.setdefault(tag.lower(), tag[:1].upper() + tag[1:])
 
     return templates.TemplateResponse(
         request=request,
@@ -74,7 +74,8 @@ def home_cliente(request: Request, user: OptionalUser, session: SessionDep):
             # só clientes têm carrinho no servidor; vendedores usam o local
             "usuario_cliente": isinstance(user, Cliente),
             "produtos": produtos,
-            "tags": sorted(tags),
+            # [(valor do filtro, rótulo com a primeira letra maiúscula)]
+            "tags": sorted(tags.items()),
             "loja": loja,
         },
     )
