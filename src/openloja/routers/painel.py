@@ -40,12 +40,6 @@ def show_profile(request: Request, admin: Admin, session: SessionDep):
 @router.get("/statistics")
 def statistics(request: Request, admin: Admin, session: SessionDep):
     contexto = estatisticas.painel_estatisticas(session)
-    resumo = contexto["estatisticas"]
-    resumo["receita_mensal_fmt"] = formatar_moeda(resumo["receita_mensal"])
-    resumo["lucro_mensal_fmt"] = formatar_moeda(resumo["lucro_mensal"])
-    resumo["ticket_medio_fmt"] = formatar_moeda(
-        resumo["receita_mensal"] / resumo["vendas_mes"] if resumo["vendas_mes"] else 0
-    )
     return templates.TemplateResponse(
         request=request, name="stat.html", context=contexto
     )

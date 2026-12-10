@@ -28,32 +28,6 @@
             </nav>
         </header>
 
-        <div class="dashboard-grid">
-            <div class="card">
-                <h2>Receita Mensal</h2>
-                <div class="value">{{ estatisticas.receita_mensal_fmt }}</div>
-            </div>
-            <div class="card">
-                <h2>Lucro Mensal</h2>
-                <div class="value">{{ estatisticas.lucro_mensal_fmt }}</div>
-                <small>Margem de {{ estatisticas.margem_mensal|string|replace(".", ",") }}% sobre a receita</small>
-            </div>
-            <div class="card">
-                <h2>Vendas este mês</h2>
-                <div class="value">{{ estatisticas.vendas_mes }}</div>
-            </div>
-            <div class="card">
-                <h2>Ticket médio</h2>
-                <div class="value">{{ estatisticas.ticket_medio_fmt }}</div>
-                <small>Valor médio por venda neste mês</small>
-            </div>
-            <div class="card">
-                <h2>Avaliação Média</h2>
-                <div class="value">{{ estatisticas.nota_media }}</div>
-                <small>Média entre todos os produtos</small>
-            </div>
-        </div>
-
         <div class="stats-panel two-col">
             <div class="panel">
                 <div class="panel-header">
@@ -76,7 +50,7 @@
             </div>
 
             <div class="panel">
-                <h2>Produtos Mais Vendidos</h2>
+                <h2>Mais vendidos (desde o início)</h2>
                 <!-- BACKEND LOOP (Jinja2) -->
                 {% for produto in top_produtos %}
                 <div class="stat-row">
@@ -190,7 +164,12 @@
 
         <div class="stats-panel stats-section">
             <div class="panel">
-                <h2>Avaliações Recentes</h2>
+                <div class="panel-header">
+                    <h2>Avaliações Recentes</h2>
+                    {% if avaliacoes_recentes %}
+                    <span class="nota-media">Média geral: <strong>★ {{ nota_media|string|replace(".", ",") }}</strong></span>
+                    {% endif %}
+                </div>
                 <!-- BACKEND LOOP (Jinja2) -->
                 {% for avaliacao in avaliacoes_recentes %}
                 <div class="stat-row review-row">

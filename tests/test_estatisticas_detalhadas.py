@@ -173,13 +173,16 @@ def test_padroes_por_dia_da_semana_e_hora(cenario):
     assert sum(recentes["dias_semana"]["vendas"]) == 0
 
 
-def test_pagina_mostra_ticket_medio_formatado(cenario):
+def test_pagina_nao_repete_os_numeros_do_mes(cenario):
     client, produto_id, _ = cenario
     venda_concluida(client, produto_id, datetime.now(), 3)
 
     pagina = client.get("/statistics")
     assert pagina.status_code == 200
-    assert "R$ 30,00" in pagina.text
+    # receita, vendas e ticket do mês ficam só em "Detalhes do mês"
+    assert "Receita Mensal" not in pagina.text
+    assert "Ticket médio" in pagina.text  # métrica do gráfico e dos detalhes
+    assert "Mais vendidos (desde o início)" in pagina.text
 
 
 def test_mes_em_andamento_compara_com_mesmo_periodo_do_mes_anterior(cenario):

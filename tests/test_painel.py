@@ -270,9 +270,10 @@ def test_statistics_calcula_vendas_e_receita_do_mes_atual(client):
     reserva_id = resposta.json()["id"]
     client.put(f"/reservas/{reserva_id}/completar", json={})
 
-    resposta = client.get("/statistics")
-    assert resposta.status_code == 200
-    assert "40" in resposta.text
+    agora = datetime.now()
+    mes = client.get(f"/estatisticas/mes/{agora.year}/{agora.month}").json()
+    assert mes["resumo"]["vendas"] == 1
+    assert mes["resumo"]["receita"] == 40
 
 
 def test_statistics_ignora_reserva_concluida_em_mes_anterior(client):
@@ -298,11 +299,11 @@ def test_statistics_ignora_reserva_concluida_em_mes_anterior(client):
         session.add(reserva)
         session.commit()
 
-    resposta = client.get("/statistics")
-    assert resposta.status_code == 200
     # a venda de 2020 (R$ 100) não entra na receita deste mês
-    assert "R$ 100" not in resposta.text
-    assert "R$ 0" in resposta.text
+    agora = datetime.now()
+    mes = client.get(f"/estatisticas/mes/{agora.year}/{agora.month}").json()
+    assert mes["resumo"]["receita"] == 0
+    assert mes["resumo"]["vendas"] == 0
 
 
 def test_statistics_top_produtos_ordenado_por_vendas(client):
@@ -382,3 +383,20 @@ def test_home_do_lojista_mostra_vendas_de_hoje(client):
     assert "Vendas de Hoje" in resposta.text
     assert "R$ 1.234,50" in resposta.text
     assert "1 venda concluída hoje" in resposta.text
+
+
+def test_statistics_mostra_nota_media_nas_avaliacoes(client):
+    criar_usuario(client, "dono")
+    login(client, "dono")
+    produto_id = criar_produto(client)
+    client.post("/logout")
+    criar_usuario(client, "joao")
+    login(client, "joao")
+    for nota in (4, 5):
+        client.post(
+            f"/produtos/{produto_id}/avaliacoes", json={"nota": nota, "texto": "ok"}
+        )
+    client.post("/logout")
+    login(client, "dono")
+
+    assert "Média geral: <strong>★ 4,5</strong>" in client.get("/statistics").text

@@ -129,10 +129,6 @@ def test_lucro_usa_o_valor_efetivo_e_o_custo(vendedor):
     assert sum(padroes["dias_semana"]["lucro"]) == 110
     assert sum(padroes["horas"]["lucro"]) == 110
 
-    pagina = vendedor.get("/statistics").text
-    assert "Lucro Mensal" in pagina
-    assert "R$ 110,00" in pagina
-
 
 def test_mudar_o_custo_nao_altera_vendas_passadas(vendedor):
     produto_id = criar_produto_com_custo(vendedor, preco=100, custo=60)

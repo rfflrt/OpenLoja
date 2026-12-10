@@ -119,23 +119,11 @@ def receita_por_mes(session: Session) -> dict:
     }
 
 
-def painel_estatisticas(session: Session, agora: datetime | None = None) -> dict:
-    agora = agora or datetime.now()
+def painel_estatisticas(session: Session) -> dict:
+    """Partes da página de estatísticas renderizadas no servidor.
 
-    vendas_mes = [
-        r for r in vendas_concluidas(session) if _mesmo_mes(r.data_conclusao, agora)
-    ]
-
-    receita = sum(r.valor_final for r in vendas_mes)
-    lucro = _lucro(vendas_mes, custo_por_venda(session, vendas_mes))
-    estatisticas = {
-        "vendas_mes": len(vendas_mes),
-        "receita_mensal": receita,
-        "lucro_mensal": lucro,
-        "margem_mensal": _margem(lucro, receita),
-        "nota_media": 0,
-    }
-
+    Os números do mês (receita, lucro, vendas etc.) vêm de /estatisticas/*.
+    """
     produtos = session.exec(select(Produto)).all()
 
     # só vendas efetivadas contam (reservas pendentes podem nunca ser pagas)
@@ -165,17 +153,16 @@ def painel_estatisticas(session: Session, agora: datetime | None = None) -> dict
         else []
     )
 
-    if avaliacoes:
-        estatisticas["nota_media"] = round(
-            sum(a.nota for a in avaliacoes) / len(avaliacoes), 1
-        )
+    nota_media = (
+        round(sum(a.nota for a in avaliacoes) / len(avaliacoes), 1) if avaliacoes else 0
+    )
 
     avaliacoes_recentes = sorted(
         avaliacoes, key=lambda a: (a.ano, a.mes, a.dia, a.horario), reverse=True
     )[:5]
 
     return {
-        "estatisticas": estatisticas,
+        "nota_media": nota_media,
         "top_produtos": top_produtos,
         "avaliacoes_recentes": avaliacoes_recentes,
     }
