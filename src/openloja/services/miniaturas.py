@@ -49,6 +49,27 @@ def apagar_miniatura(caminho: str | None) -> None:
         _miniatura_no_disco(caminho).unlink(missing_ok=True)
 
 
+def _salvar_atomico(imagem: Image.Image, destino: Path, formato: str, **opcoes):
+    """Grava num temporário e troca: quem abrir a foto nunca a vê pela metade."""
+    temporario = destino.with_name(f".{destino.name}.tmp")
+    try:
+        imagem.save(temporario, format=formato, **opcoes)
+        os.replace(temporario, destino)
+    finally:
+        temporario.unlink(missing_ok=True)
+
+
+def precisa_reduzir(caminho: str) -> bool:
+    """Se a foto é maior que LADO_MAXIMO (False se não der para ler)."""
+    try:
+        with Image.open(_no_disco(caminho)) as imagem:
+            if getattr(imagem, "is_animated", False):
+                return False
+            return max(imagem.size) > LADO_MAXIMO
+    except Exception:
+        return False
+
+
 def otimizar(caminho: str, reduzir_original: bool = True) -> None:
     """Gera a miniatura e (no envio) limita o tamanho do original.
 
@@ -71,7 +92,7 @@ def otimizar(caminho: str, reduzir_original: bool = True) -> None:
             if formato == "JPEG":
                 grande = grande.convert("RGB")
                 opcoes = {"quality": 85, "optimize": True, "progressive": True}
-            grande.save(arquivo, format=formato, **opcoes)
+            _salvar_atomico(grande, arquivo, formato, **opcoes)
 
         mini = imagem.copy()
         mini.thumbnail((LADO_MINIATURA, LADO_MINIATURA), Image.Resampling.LANCZOS)
@@ -79,7 +100,7 @@ def otimizar(caminho: str, reduzir_original: bool = True) -> None:
         mini = mini.convert("RGBA" if transparente else "RGB")
         destino = _miniatura_no_disco(caminho)
         destino.parent.mkdir(parents=True, exist_ok=True)
-        mini.save(destino, "WEBP", quality=80, method=4)
+        _salvar_atomico(mini, destino, "WEBP", quality=80, method=4)
     except Exception:
         log.warning("Não foi possível otimizar a foto %s", caminho, exc_info=True)
 
