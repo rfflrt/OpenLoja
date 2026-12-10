@@ -51,8 +51,8 @@ const inputBusca = document.getElementById("js-search-input");
 const mensagem = document.getElementById("no-results");
 
 // ---- Busca e filtros de tag ----
-// Os dois valem juntos: aparece o produto que bate com o texto buscado E com
-// pelo menos uma das tags marcadas (nenhuma marcada = "Todos").
+// Os dois valem juntos: aparece o produto que bate com o texto buscado E tem
+// todas as tags marcadas (nenhuma marcada = "Todos").
 
 const tagButtons = document.querySelectorAll(".tag-btn");
 const botaoTodos = document.querySelector('.tag-btn[data-tag="all"]');
@@ -73,8 +73,7 @@ function aplicarFiltros() {
     document.querySelectorAll(".product-card").forEach(card => {
         const tags = tagsDoCard(card);
 
-        const passaTag =
-            tagsMarcadas.size === 0 || tags.some(tag => tagsMarcadas.has(tag));
+        const passaTag = [...tagsMarcadas].every(tag => tags.includes(tag));
 
         const nome = card.querySelector(".product-title").textContent.toLowerCase();
         const categoria = (card.dataset.categoria || "").toLowerCase();
