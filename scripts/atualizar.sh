@@ -41,8 +41,14 @@ if [[ -n "$(docker compose ps -a -q web)" ]]; then
   docker compose cp web:/data "$backup/"
   echo "$versao_anterior" > "$backup/versao.txt"
 
-  # apaga os backups mais antigos
-  ls -1d backups/*/ | sort | head -n -"$MANTER_BACKUPS" | xargs -r rm -rf
+  # apaga os backups mais antigos. Só bash puro: `head -n -N` e `xargs -r`
+  # não existem no macOS. O glob vem em ordem alfabética, que para nomes
+  # AAAA-MM-DD_HHMMSS é a ordem cronológica.
+  existentes=(backups/*/)
+  excesso=$((${#existentes[@]} - MANTER_BACKUPS))
+  for ((i = 0; i < excesso; i++)); do
+    rm -rf "${existentes[i]}"
+  done
 else
   echo "==> Primeira instalação: nada para fazer backup"
 fi
