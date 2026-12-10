@@ -26,6 +26,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     DATABASE_URL=sqlite:////data/database.db \
     UPLOAD_DIR=/data/images
 
+# fuso das datas das vendas: sem isto o container usa UTC e, depois das
+# 21h, as vendas caem no dia seguinte. Pode ser trocado no .env.
+ENV TZ=America/Sao_Paulo
+
 # usuário sem privilégios; /data guarda o banco SQLite e as imagens enviadas
 RUN useradd --create-home --uid 1000 app \
     && mkdir -p /data/images \

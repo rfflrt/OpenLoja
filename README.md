@@ -89,6 +89,7 @@ anterior com esses dados.
 | `DATABASE_URL`  | `sqlite:///database.db`        | banco de dados                                  |
 | `UPLOAD_DIR`    | `src/openloja/static/images`   | onde ficam as imagens enviadas                  |
 | `COOKIE_SECURE` | `false`                        | `true` quando o site estiver atrás de HTTPS     |
+| `TZ`            | do sistema (Docker: `America/Sao_Paulo`) | fuso horário das datas das vendas |
 
 Bancos criados por versões anteriores são atualizados automaticamente ao iniciar,
 e senhas antigas (em texto puro) passam a ser guardadas com hash no próximo login.
