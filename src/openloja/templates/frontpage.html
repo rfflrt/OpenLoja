@@ -16,46 +16,41 @@
 
         <!-- Main Navigation Bar -->
         <nav class="navbar">
-            <!-- Search Bar (Busca em tempo real via JS) -->
-            <div class="search-container">
-                <input type="text" id="js-search-input" placeholder="Pesquise por nossos produtos...">
-                <button type="button"><i class="fas fa-search"></i></button>
-            </div>
-
-            <!-- Navigation Links -->
+            <!-- Esquerda: links -->
             <ul class="nav-links">
                 <li><a href="#home">Home</a></li>
-                <a href="/about" class="active">Sobre nós</a>
+                <li><a href="/about">Sobre nós</a></li>
             </ul>
 
-            <!-- Shop Icons / Utilities -->
-            <div class="header-actions">
-
-              <button id="open-login" class="login-btn" onclick="{% if usuario %}window.location.href='/cliente'{% else %}pagina_login(){% endif %}">
-                <i class="far fa-user"></i>
-		{% if usuario %}
-		<span> {{ usuario.nome }} </span>
-		{% else %}
-                <span>Entrar</span>
-		{% endif %}
-              </button>
-
-
-              <a href="#cart" id="open-cart" class="header-action">
-                <i class="fas fa-shopping-cart"></i>
-                <span>Carrinho</span>
-                <span class="badge" id="cart-count" style="display: none;">0</span>
-              </a>
-
+            <!-- Centro: busca em tempo real (frontpage.js) -->
+            <div class="search-container">
+                <input type="text" id="js-search-input" placeholder="Pesquise por nossos produtos...">
+                <button type="button" aria-label="Pesquisar"><i class="fas fa-search"></i></button>
             </div>
 
-            <div class="logo">
-                <a href="#home">
-                    {% if loja and loja.logo %}
-                    <img src="/static/{{ loja.logo }}" alt="{{ loja.nome }}" class="logo-img">
-                    {% endif %}
-                    <span>{{ loja.nome if loja else "Minha Loja" }}</span>
-                </a>
+            <!-- Direita: conta, carrinho e logo -->
+            <div class="navbar-direita">
+                <div class="header-actions">
+                    <button id="open-login" class="login-btn" onclick="{% if usuario %}window.location.href='/cliente'{% else %}pagina_login(){% endif %}">
+                        <i class="far fa-user"></i>
+                        <span>{{ usuario.nome if usuario else "Entrar" }}</span>
+                    </button>
+
+                    <a href="#cart" id="open-cart" class="header-action">
+                        <i class="fas fa-shopping-cart"></i>
+                        <span>Carrinho</span>
+                        <span class="badge" id="cart-count" style="display: none;">0</span>
+                    </a>
+                </div>
+
+                <div class="logo">
+                    <a href="#home">
+                        {% if loja and loja.logo %}
+                        <img src="/static/{{ loja.logo }}" alt="{{ loja.nome }}" class="logo-img">
+                        {% endif %}
+                        <span>{{ loja.nome if loja else "Minha Loja" }}</span>
+                    </a>
+                </div>
             </div>
         </nav>
     </header>
