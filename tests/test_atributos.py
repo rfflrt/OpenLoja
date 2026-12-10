@@ -2,6 +2,12 @@
 
 import json
 import re
+import threading
+
+from sqlmodel import select
+
+from openloja import database
+from openloja.models import Atributo, ProdutoAtributo
 
 from helpers import criar_produto, criar_usuario, login, vendedor_logado
 
@@ -160,3 +166,59 @@ def test_busca_do_estoque_acha_valor_de_atributo(client):
     dados = client.get("/stock/linhas", params={"busca": "algodao"}).json()
     assert dados["total"] == 1
     assert "Camiseta" in dados["html"]
+
+
+def test_salvamentos_simultaneos_nao_duplicam_atributos(client):
+    """Duplo clique em "Salvar": vários PUTs iguais ao mesmo tempo."""
+    vendedor_logado(client)
+    produto_id = criar_produto(client)
+    _definir(client, produto_id, ("Cor", "Azul"))
+
+    pares = [{"atributo": "Cor", "valor": "Azul"}, {"atributo": "Estilo", "valor": "X"}]
+    respostas = []
+
+    def salvar():
+        respostas.append(
+            client.put(f"/produtos/{produto_id}/atributos", json=pares).status_code
+        )
+
+    for _ in range(5):
+        threads = [threading.Thread(target=salvar) for _ in range(4)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+
+    assert set(respostas) == {200}
+    with database.new_session() as session:
+        assert len(session.exec(select(ProdutoAtributo)).all()) == 2
+        assert len(session.exec(select(Atributo)).all()) == 2
+
+
+def test_duplicados_antigos_sao_juntados_ao_iniciar(client):
+    vendedor_logado(client)
+    a = criar_produto(client, nome="A")
+    b = criar_produto(client, nome="B")
+    with database.new_session() as session:
+        cor, cor2 = Atributo(nome="Cor"), Atributo(nome="cor")
+        session.add_all([cor, cor2])
+        session.flush()
+        session.add_all(
+            [
+                ProdutoAtributo(produto_id=a, atributo_id=cor.id, valor="Azul"),
+                ProdutoAtributo(produto_id=a, atributo_id=cor.id, valor="Azul"),
+                ProdutoAtributo(produto_id=a, atributo_id=cor2.id, valor="azul"),
+                ProdutoAtributo(produto_id=b, atributo_id=cor2.id, valor="Verde"),
+            ]
+        )
+        session.commit()
+
+    database.init_db()
+
+    assert client.get(f"/produtos/{a}").json()["atributos"] == [
+        {"atributo": "Cor", "valor": "Azul"}
+    ]
+    assert client.get(f"/produtos/{b}").json()["atributos"] == [
+        {"atributo": "Cor", "valor": "Verde"}
+    ]
+    assert [x["nome"] for x in client.get("/atributos").json()] == ["Cor"]

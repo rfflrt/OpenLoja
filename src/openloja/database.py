@@ -10,6 +10,7 @@ from sqlmodel import Session, SQLModel, col, create_engine, select
 
 from .config import settings
 from .models import Loja, Produto, ProdutoImagem, Reserva
+from .services.atributos import juntar_duplicados
 
 engine: Engine = create_engine(settings.database_url)
 
@@ -41,6 +42,7 @@ def init_db() -> None:
         if session.exec(select(Loja)).first() is None:
             session.add(Loja())
         _migrar_fotos(session)
+        juntar_duplicados(session)
         session.commit()
 
 

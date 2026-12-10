@@ -39,7 +39,22 @@ document.getElementById("modal-cancel").addEventListener("click", () => {
   modal.classList.add("hidden");
 });
 
-document.getElementById("modal-save").addEventListener("click", async () => {
+// travado enquanto salva: um segundo clique gravaria tudo duas vezes
+const botaoSalvar = document.getElementById("modal-save");
+
+botaoSalvar.addEventListener("click", async () => {
+  if (botaoSalvar.disabled) return;
+  botaoSalvar.disabled = true;
+  botaoSalvar.textContent = "Salvando…";
+  try {
+    await salvarProduto();
+  } finally {
+    botaoSalvar.disabled = false;
+    botaoSalvar.textContent = "Salvar";
+  }
+});
+
+async function salvarProduto() {
   let atributos;
   try {
     atributos = editorAtributos.pares();
@@ -75,7 +90,7 @@ document.getElementById("modal-save").addEventListener("click", async () => {
     alert(`O produto foi salvo, mas houve um problema com os atributos: ${erro.message}`);
   }
   window.location.reload();
-});
+}
 
 // ---- Remover produto ----
 document

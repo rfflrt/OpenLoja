@@ -655,3 +655,10 @@
 .atributos-adicionar {
   align-self: flex-start;
 }
+
+/* botão travado enquanto algo é salvo ("Salvando…") */
+.primary-btn:disabled,
+.secondary-btn:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}

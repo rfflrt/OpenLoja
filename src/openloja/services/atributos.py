@@ -7,6 +7,7 @@ Nomes e valores não diferenciam maiúsculas nem espaços sobrando: "cor" e
 """
 
 from fastapi import HTTPException
+from sqlalchemy import delete
 from sqlalchemy.orm import selectinload
 from sqlmodel import Session, col, select
 
@@ -57,13 +58,8 @@ def definir(session: Session, produto: Produto, pares: list[AtributoValor]) -> N
 
     Atributos novos são criados; os que ficarem sem nenhum produto somem.
     """
-    atributos = {chave(a.nome): a for a in session.exec(select(Atributo)).all()}
-    grafias = _grafias_em_outros_produtos(session, produto.id)
-
-    novos: list[ProdutoAtributo] = []
-    vistos: set[tuple[str, str]] = set()
-    for par in pares:
-        nome, valor = limpar(par.atributo), limpar(par.valor)
+    limpos = [(limpar(p.atributo), limpar(p.valor)) for p in pares]
+    for nome, valor in limpos:
         if not nome or not valor:
             raise HTTPException(400, "Preencha o nome e o valor de cada atributo.")
         if len(nome) > TAMANHO_MAXIMO or len(valor) > TAMANHO_MAXIMO:
@@ -71,6 +67,21 @@ def definir(session: Session, produto: Produto, pares: list[AtributoValor]) -> N
                 400, f"Atributos e valores têm no máximo {TAMANHO_MAXIMO} letras."
             )
 
+    # Apagar primeiro: no SQLite a primeira escrita trava o banco para as
+    # outras escritas até o commit. Dois salvamentos ao mesmo tempo (duplo
+    # clique) passam a ser um depois do outro, e o segundo já enxerga o que o
+    # primeiro gravou; antes, os dois liam o estado antigo e os atributos
+    # ficavam duplicados (ou o segundo falhava ao criar o mesmo atributo).
+    session.execute(
+        delete(ProdutoAtributo).where(col(ProdutoAtributo.produto_id) == produto.id)
+    )
+    session.expire(produto, ["atributos"])
+
+    atributos = {chave(a.nome): a for a in session.exec(select(Atributo)).all()}
+    grafias = _grafias_em_outros_produtos(session, produto.id)
+
+    vistos: set[tuple[str, str]] = set()
+    for nome, valor in limpos:
         par_chave = (chave(nome), chave(valor))
         if par_chave in vistos:
             continue
@@ -82,12 +93,14 @@ def definir(session: Session, produto: Produto, pares: list[AtributoValor]) -> N
             session.add(atributo)
             atributos[par_chave[0]] = atributo
 
-        uso = ProdutoAtributo(valor=grafias.get(par_chave, valor))
+        uso = ProdutoAtributo(
+            produto_id=produto.id, valor=grafias.get(par_chave, valor)
+        )
         uso.atributo = atributo
-        novos.append(uso)
+        session.add(uso)
 
-    produto.atributos = novos
     session.flush()
+    session.expire(produto, ["atributos"])
     remover_sem_uso(session)
 
 
@@ -103,6 +116,34 @@ def _grafias_em_outros_produtos(
     for uso in usos:
         grafias.setdefault((chave(uso.atributo.nome), chave(uso.valor)), uso.valor)
     return grafias
+
+
+def juntar_duplicados(session: Session) -> None:
+    """Junta atributos e valores repetidos (gravados por salvamentos simultâneos
+    antes da correção): "Cor" e "cor" viram um atributo só, e o mesmo valor
+    não se repete no mesmo produto."""
+    principais: dict[str, Atributo] = {}
+    for atributo in session.exec(select(Atributo).order_by(col(Atributo.id))).all():
+        principal = principais.setdefault(chave(atributo.nome), atributo)
+        if principal is atributo:
+            continue
+        for uso in session.exec(
+            select(ProdutoAtributo).where(ProdutoAtributo.atributo_id == atributo.id)
+        ).all():
+            uso.atributo_id = principal.id
+            session.add(uso)
+        session.flush()
+        session.delete(atributo)
+
+    vistos: set[tuple[int, int, str]] = set()
+    for uso in session.exec(
+        select(ProdutoAtributo).order_by(col(ProdutoAtributo.id))
+    ).all():
+        par = (uso.produto_id, uso.atributo_id, chave(uso.valor))
+        if par in vistos:
+            session.delete(uso)
+        vistos.add(par)
+    session.flush()
 
 
 def remover_sem_uso(session: Session) -> None:

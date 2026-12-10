@@ -73,6 +73,7 @@ const MAX_FOTOS = 10;
 // A primeira da lista é a principal.
 let fotos = [];
 let fotosRemovidas = []; // ids de fotos salvas que o usuário tirou
+let idsSalvos = []; // ids das fotos no servidor, na ordem de lá
 
 function renderizarFotos() {
   gradeFotos.innerHTML = "";
@@ -140,7 +141,9 @@ async function carregarFotos(produtoId) {
   if (!resposta.ok) return;
   // o modal pode ter sido reaberto para outro produto enquanto carregava
   if (modalId.value !== String(produtoId)) return;
-  fotos = (await resposta.json()).map((f) => ({
+  const salvas = await resposta.json();
+  idsSalvos = salvas.map((f) => f.id);
+  fotos = salvas.map((f) => ({
     id: f.id,
     url: f.miniatura || f.url,
     original: f.url,
@@ -211,9 +214,12 @@ async function recortarDeNovo(foto) {
 
 // envia as mudanças de fotos depois que o produto foi salvo
 async function salvarFotos(produtoId) {
-  for (const id of fotosRemovidas) {
-    await fetch(`/produtos/${produtoId}/imagens/${id}`, { method: "DELETE" });
-  }
+  // remoções juntas, mas antes do envio (o limite de fotos conta as antigas)
+  await Promise.all(
+    fotosRemovidas.map((id) =>
+      fetch(`/produtos/${produtoId}/imagens/${id}`, { method: "DELETE" }),
+    ),
+  );
 
   const novas = fotos.filter((f) => f.arquivo);
   let enviadas = [];
@@ -236,7 +242,11 @@ async function salvarFotos(produtoId) {
   const primeira = fotos[0];
   if (!primeira) return;
   const idPrincipal = primeira.id ?? enviadas[novas.indexOf(primeira)]?.id;
-  if (idPrincipal) {
+  // no servidor as fotos ficam na ordem antiga, sem as removidas, e as novas
+  // no fim: só precisa avisar se a primeira de lá não for a escolhida
+  const primeiraNoServidor =
+    idsSalvos.find((id) => !fotosRemovidas.includes(id)) ?? enviadas[0]?.id;
+  if (idPrincipal && idPrincipal !== primeiraNoServidor) {
     await fetch(`/produtos/${produtoId}/imagens/${idPrincipal}/principal`, {
       method: "PUT",
     });
@@ -270,6 +280,7 @@ function abrirModal({
   fotos.forEach((f) => f.arquivo && URL.revokeObjectURL(f.url));
   fotos = [];
   fotosRemovidas = [];
+  idsSalvos = [];
   renderizarFotos();
   carregarFotos(id);
 
@@ -309,7 +320,23 @@ corpoTabela.addEventListener("click", (evento) => {
   if (deletar) removerProduto(deletar);
 });
 
-document.getElementById("modal-save").addEventListener("click", async () => {
+// enquanto salva, o botão fica travado: um segundo clique criaria o produto
+// de novo ou gravaria os atributos duas vezes
+const botaoSalvar = document.getElementById("modal-save");
+
+botaoSalvar.addEventListener("click", async () => {
+  if (botaoSalvar.disabled) return;
+  botaoSalvar.disabled = true;
+  botaoSalvar.textContent = "Salvando…";
+  try {
+    await salvarProduto();
+  } finally {
+    botaoSalvar.disabled = false;
+    botaoSalvar.textContent = "Salvar";
+  }
+});
+
+async function salvarProduto() {
   let atributos;
   try {
     atributos = editorAtributos.pares();
@@ -347,21 +374,24 @@ document.getElementById("modal-save").addEventListener("click", async () => {
   const produto = await resposta.json();
 
   const id = modalId.value || produto.id;
+  // produto novo já criado: se algo abaixo falhar, salvar de novo edita este
+  // em vez de criar outro
+  modalId.value = id;
 
-  try {
-    await salvarAtributos(id, atributos);
-  } catch (erro) {
-    alert(`O produto foi salvo, mas houve um problema com os atributos: ${erro.message}`);
+  // atributos e fotos não dependem um do outro: vão ao mesmo tempo
+  const [erroAtributos, erroFotos] = await Promise.all([
+    salvarAtributos(id, atributos).then(() => null, (erro) => erro),
+    salvarFotos(id).then(() => null, (erro) => erro),
+  ]);
+  if (erroAtributos) {
+    alert(`O produto foi salvo, mas houve um problema com os atributos: ${erroAtributos.message}`);
   }
-
-  try {
-    await salvarFotos(id);
-  } catch (erro) {
-    alert(`O produto foi salvo, mas houve um problema com as fotos: ${erro.message}`);
+  if (erroFotos) {
+    alert(`O produto foi salvo, mas houve um problema com as fotos: ${erroFotos.message}`);
   }
 
   window.location.reload();
-});
+}
 
 // ---- Deletar produto ----
 async function removerProduto(btn) {
