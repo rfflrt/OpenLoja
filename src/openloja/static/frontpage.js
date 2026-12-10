@@ -103,6 +103,7 @@ if (inputBusca) {
 const secaoCatalogo = document.querySelector(".catalog-section");
 const visaoProduto = document.getElementById("product-view");
 let rolagemDaLista = 0;
+let idAberto = null;
 
 function produtoAberto() {
     return visaoProduto.style.display !== "none";
@@ -111,6 +112,7 @@ function produtoAberto() {
 function mostrarCatalogo() {
     visaoProduto.style.display = "none";
     visaoProduto.innerHTML = "";
+    idAberto = null;
     secaoCatalogo.style.display = "";
     window.scrollTo(0, rolagemDaLista);
 }
@@ -128,6 +130,8 @@ function voltarCatalogo() {
 
 window.addEventListener("popstate", (evento) => {
     const id = evento.state && evento.state.produto;
+    // fechar a foto em tela cheia com o "voltar" cai no mesmo produto
+    if (id && id === idAberto && produtoAberto()) return;
     if (id) abrirProduto(id, { historico: false });
     else if (produtoAberto()) mostrarCatalogo();
 });
@@ -198,6 +202,7 @@ async function abrirProduto(id, { historico = true } = {}){
 
     // a lista e os filtros de tag somem enquanto o produto está aberto
     secaoCatalogo.style.display = "none";
+    idAberto = String(id);
     const view = visaoProduto;
     view.style.display = "block";
     window.scrollTo(0, 0);
