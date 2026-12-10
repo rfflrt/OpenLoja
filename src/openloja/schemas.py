@@ -26,12 +26,16 @@ class ReservaCreate(SQLModel):
     # efetiva a venda na hora (desconta estoque), comum em vendas presenciais
     concluir: bool = False
     valor_efetivo: float | None = None
+    # valor da venda quando não há itens (só vendedor); ignorado com itens
+    valor: float | None = None
 
 
 class ReservaUpdate(SQLModel):
     cliente_id: int | None = None
     nome_comprador: str | None = None
     itens: list[ReservaItemInput] | None = None
+    # obrigatório ao deixar a reserva sem itens; ignorado com itens
+    valor: float | None = None
 
 
 class ValorEfetivoUpdate(SQLModel):

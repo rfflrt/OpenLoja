@@ -24,7 +24,18 @@ def orders(request: Request, admin: Admin, session: SessionDep):
         context={
             "reservas": svc.listar_visoes(session),
             "clientes": session.exec(select(Cliente)).all(),
-            "produtos": session.exec(select(Produto)).all(),
+            # para a busca de produtos do modal de venda (sem o preço de custo)
+            "produtos_busca": [
+                {
+                    "id": p.id,
+                    "nome": p.nome,
+                    "preco": p.preco,
+                    "categoria": p.categoria,
+                    "tag": p.tag,
+                    "estoque": p.quantidade_em_estoque,
+                }
+                for p in session.exec(select(Produto).order_by(Produto.nome)).all()
+            ],
         },
     )
 
@@ -43,9 +54,6 @@ def orders(request: Request, admin: Admin, session: SessionDep):
     },
 )
 def criar_reserva(dados: ReservaCreate, user: ActiveUser, session: SessionDep):
-    if not dados.itens:
-        raise HTTPException(400, "A reserva precisa ter ao menos um produto.")
-
     reserva = Reserva()
 
     if isinstance(user, Vendedor):
@@ -53,11 +61,17 @@ def criar_reserva(dados: ReservaCreate, user: ActiveUser, session: SessionDep):
             session, reserva, dados.cliente_id, dados.nome_comprador, obrigatorio=True
         )
     else:
+        if not dados.itens:
+            raise HTTPException(400, "A reserva precisa ter ao menos um produto.")
         if dados.concluir:
             raise HTTPException(403, "Apenas vendedores podem efetivar vendas.")
         reserva.cliente_id = user.id
 
-    svc.definir_itens(session, reserva, dados.itens)
+    # o vendedor pode registrar uma venda sem itens, informando só o valor
+    if dados.itens:
+        svc.definir_itens(session, reserva, dados.itens)
+    else:
+        svc.definir_sem_itens(session, reserva, dados.valor)
 
     if dados.concluir:
         svc.efetivar(session, reserva, dados.valor_efetivo)
@@ -97,8 +111,10 @@ def editar_reserva(
 
     svc.definir_comprador(session, reserva, dados.cliente_id, dados.nome_comprador)
 
-    if dados.itens is not None:
+    if dados.itens:
         svc.definir_itens(session, reserva, dados.itens)
+    elif dados.itens is not None:
+        svc.definir_sem_itens(session, reserva, dados.valor)
 
     session.add(reserva)
     session.commit()

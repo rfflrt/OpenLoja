@@ -25,7 +25,8 @@ const modal = document.getElementById("order-modal");
 const modalTitle = document.getElementById("order-modal-title");
 const modalReservaId = document.getElementById("modal-reserva-id");
 const modalCliente = document.getElementById("modal-cliente");
-const modalProduto = document.getElementById("modal-produto");
+const buscaProduto = document.getElementById("modal-produto-busca");
+const resultadosBusca = document.getElementById("modal-produto-resultados");
 const modalQuantidade = document.getElementById("modal-quantidade");
 const itemsList = document.getElementById("order-items-list");
 const itemsEmpty = document.getElementById("order-items-empty");
@@ -38,6 +39,12 @@ const modalEfetivar = document.getElementById("modal-efetivar");
 const campoValorEfetivo = document.getElementById("campo-valor-efetivo");
 const modalValorEfetivo = document.getElementById("modal-valor-efetivo");
 const radiosTipo = document.querySelectorAll('input[name="tipo-comprador"]');
+const campoValorSemItens = document.getElementById("campo-valor-sem-itens");
+const modalValorSemItens = document.getElementById("modal-valor-sem-itens");
+const totalRow = document.getElementById("order-total-row");
+
+// [{id, nome, preco, categoria, tag, estoque}], ordenados por nome
+const PRODUTOS = JSON.parse(document.getElementById("produtos-data").textContent);
 
 function tipoComprador() {
   return document.querySelector('input[name="tipo-comprador"]:checked').value;
@@ -51,7 +58,8 @@ function atualizarTipoComprador() {
 }
 
 function atualizarCampoValor() {
-  campoValorEfetivo.hidden = !modalEfetivar.checked;
+  // sem itens, o "valor da venda" já é o valor cobrado
+  campoValorEfetivo.hidden = !modalEfetivar.checked || itensReserva.length === 0;
 }
 
 radiosTipo.forEach((radio) =>
@@ -69,18 +77,19 @@ modalEfetivar.addEventListener("change", atualizarCampoValor);
 
 let itensReserva = []; // [{produto_id, nome, preco, quantidade}]
 
+const moeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 function formatarMoeda(valor) {
-  return `R$ ${valor.toFixed(2)}`;
+  return moeda.format(valor);
 }
 
 function renderizarItens() {
   itemsList.querySelectorAll(".order-item-row").forEach((el) => el.remove());
 
-  if (itensReserva.length === 0) {
-    itemsEmpty.style.display = "block";
-  } else {
-    itemsEmpty.style.display = "none";
-  }
+  const semItens = itensReserva.length === 0;
+  itemsEmpty.style.display = semItens ? "block" : "none";
+  campoValorSemItens.hidden = !semItens;
+  totalRow.hidden = semItens;
+  atualizarCampoValor();
 
   itensReserva.forEach((item, indice) => {
     const linha = document.createElement("div");
@@ -108,37 +117,146 @@ itemsList.addEventListener("click", (evento) => {
   }
 });
 
-document.getElementById("add-item-btn").addEventListener("click", () => {
-  const opcao = modalProduto.selectedOptions[0];
-  const quantidade = Number(modalQuantidade.value);
+// ---- Busca de produtos ----
 
-  if (!opcao || !opcao.value) {
-    alert("Selecione um produto.");
+const MAX_RESULTADOS = 8;
+let resultados = []; // produtos mostrados na lista
+let indiceAtivo = -1;
+
+// minúsculas e sem acentos, para "cafe" achar "Café"
+function normalizar(texto) {
+  return String(texto ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
+const indiceBusca = PRODUTOS.map((p) => normalizar(`${p.nome} ${p.categoria} ${p.tag}`));
+
+function buscarProdutos(consulta) {
+  const termos = normalizar(consulta).split(/\s+/).filter(Boolean);
+  if (!termos.length) return [];
+  return PRODUTOS.filter((_, i) => termos.every((t) => indiceBusca[i].includes(t)))
+    .sort((a, b) => {
+      // quem começa com o termo vem primeiro
+      const inicioA = normalizar(a.nome).startsWith(termos[0]) ? 0 : 1;
+      const inicioB = normalizar(b.nome).startsWith(termos[0]) ? 0 : 1;
+      return inicioA - inicioB;
+    })
+    .slice(0, MAX_RESULTADOS);
+}
+
+function fecharResultados() {
+  resultadosBusca.hidden = true;
+  buscaProduto.setAttribute("aria-expanded", "false");
+  indiceAtivo = -1;
+}
+
+function renderizarResultados() {
+  resultados = buscarProdutos(buscaProduto.value);
+
+  if (!buscaProduto.value.trim()) {
+    fecharResultados();
     return;
   }
 
+  if (!resultados.length) {
+    resultadosBusca.innerHTML = '<li class="resultado-vazio">Nenhum produto encontrado.</li>';
+  } else {
+    resultadosBusca.innerHTML = resultados
+      .map((p, i) => {
+        const detalhe = [p.categoria, p.estoque > 0 ? `${p.estoque} em estoque` : "sem estoque"]
+          .filter(Boolean)
+          .join(" · ");
+        return `<li role="option" id="resultado-${i}" data-indice="${i}"
+                    aria-disabled="${p.estoque <= 0}" class="${i === indiceAtivo ? "ativo" : ""}">
+          <span class="resultado-info">
+            <span class="resultado-nome">${escapeHtml(p.nome)}</span>
+            <span class="resultado-detalhe">${escapeHtml(detalhe)}</span>
+          </span>
+          <span class="resultado-preco">${formatarMoeda(p.preco)}</span>
+        </li>`;
+      })
+      .join("");
+  }
+
+  resultadosBusca.hidden = false;
+  buscaProduto.setAttribute("aria-expanded", "true");
+  if (indiceAtivo >= 0) {
+    buscaProduto.setAttribute("aria-activedescendant", `resultado-${indiceAtivo}`);
+    document.getElementById(`resultado-${indiceAtivo}`)?.scrollIntoView({ block: "nearest" });
+  } else {
+    buscaProduto.removeAttribute("aria-activedescendant");
+  }
+}
+
+function adicionarProduto(produto) {
+  if (produto.estoque <= 0) {
+    alert(`"${produto.nome}" está sem estoque.`);
+    return;
+  }
+
+  const quantidade = Number(modalQuantidade.value);
   if (!quantidade || quantidade < 1) {
     alert("Informe uma quantidade válida.");
     return;
   }
 
-  const produtoId = Number(opcao.value);
-  const existente = itensReserva.find((item) => item.produto_id === produtoId);
-
+  const existente = itensReserva.find((item) => item.produto_id === produto.id);
   if (existente) {
     existente.quantidade += quantidade;
   } else {
     itensReserva.push({
-      produto_id: produtoId,
-      nome: opcao.dataset.nome,
-      preco: Number(opcao.dataset.preco),
-      quantidade: quantidade,
+      produto_id: produto.id,
+      nome: produto.nome,
+      preco: produto.preco,
+      quantidade,
     });
   }
 
-  modalProduto.value = "";
+  // pronto para o próximo item
+  buscaProduto.value = "";
   modalQuantidade.value = 1;
+  fecharResultados();
   renderizarItens();
+  buscaProduto.focus();
+}
+
+buscaProduto.addEventListener("input", () => {
+  indiceAtivo = buscaProduto.value.trim() ? 0 : -1;
+  renderizarResultados();
+});
+
+buscaProduto.addEventListener("keydown", (evento) => {
+  if (evento.key === "ArrowDown" || evento.key === "ArrowUp") {
+    evento.preventDefault();
+    if (resultadosBusca.hidden) {
+      renderizarResultados();
+      return;
+    }
+    if (!resultados.length) return;
+    const passo = evento.key === "ArrowDown" ? 1 : -1;
+    indiceAtivo = (indiceAtivo + passo + resultados.length) % resultados.length;
+    renderizarResultados();
+  } else if (evento.key === "Enter") {
+    evento.preventDefault();
+    if (resultados[indiceAtivo]) adicionarProduto(resultados[indiceAtivo]);
+  } else if (evento.key === "Escape" && !resultadosBusca.hidden) {
+    evento.preventDefault();
+    fecharResultados();
+  }
+});
+
+// mousedown + preventDefault: o clique não tira o foco da busca
+resultadosBusca.addEventListener("mousedown", (evento) => evento.preventDefault());
+resultadosBusca.addEventListener("click", (evento) => {
+  const item = evento.target.closest("li[data-indice]");
+  if (item) adicionarProduto(resultados[Number(item.dataset.indice)]);
+});
+
+buscaProduto.addEventListener("blur", fecharResultados);
+buscaProduto.addEventListener("focus", () => {
+  if (buscaProduto.value.trim()) renderizarResultados();
 });
 
 function abrirModal({
@@ -147,6 +265,7 @@ function abrirModal({
   itens = [],
   presencial = false,
   nomeComprador = "",
+  valor = "",
 } = {}) {
   modalTitle.textContent = id ? "Editar Reserva" : "Nova Venda";
   modalReservaId.value = id;
@@ -162,7 +281,6 @@ function abrirModal({
   campoEfetivar.hidden = Boolean(id);
   modalEfetivar.checked = !id && presencial;
   modalValorEfetivo.value = "";
-  atualizarCampoValor();
 
   itensReserva = itens.map((item) => ({
     produto_id: item.produto_id,
@@ -171,8 +289,12 @@ function abrirModal({
     quantidade: item.quantidade,
   }));
 
-  modalProduto.value = "";
+  // reserva existente sem itens: o valor dela vai para o campo de valor
+  modalValorSemItens.value = id && itens.length === 0 ? valor : "";
+
+  buscaProduto.value = "";
   modalQuantidade.value = 1;
+  fecharResultados();
   renderizarItens();
 
   modal.classList.remove("hidden");
@@ -197,6 +319,7 @@ document.querySelectorAll(".edit-btn").forEach((btn) => {
       itens: itens,
       presencial: linha.dataset.presencial === "true",
       nomeComprador: linha.dataset.nomeComprador,
+      valor: linha.dataset.valor,
     });
   });
 });
@@ -215,11 +338,6 @@ document.getElementById("modal-save").addEventListener("click", async () => {
     return;
   }
 
-  if (itensReserva.length === 0) {
-    alert("Adicione ao menos um produto à reserva.");
-    return;
-  }
-
   const reservaId = modalReservaId.value;
 
   const dados = {
@@ -228,6 +346,17 @@ document.getElementById("modal-save").addEventListener("click", async () => {
       quantidade: item.quantidade,
     })),
   };
+
+  // venda sem itens: registrada só com o valor informado
+  if (itensReserva.length === 0) {
+    const valor = Number(modalValorSemItens.value.trim().replace(",", "."));
+    if (!modalValorSemItens.value.trim() || Number.isNaN(valor) || valor <= 0) {
+      alert("Adicione um produto ou informe o valor da venda.");
+      modalValorSemItens.focus();
+      return;
+    }
+    dados.valor = valor;
+  }
 
   if (presencial) {
     dados.nome_comprador = nomeComprador;
@@ -239,7 +368,7 @@ document.getElementById("modal-save").addEventListener("click", async () => {
     dados.concluir = true;
 
     const entrada = modalValorEfetivo.value.trim();
-    if (entrada !== "") {
+    if (entrada !== "" && itensReserva.length > 0) {
       const numero = Number(entrada.replace(",", "."));
       if (Number.isNaN(numero) || numero < 0) {
         alert("Valor cobrado inválido.");

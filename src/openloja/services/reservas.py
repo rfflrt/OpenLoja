@@ -84,6 +84,29 @@ def definir_itens(
     )
 
 
+def definir_sem_itens(session: Session, reserva: Reserva, valor: float | None) -> None:
+    """Venda sem produtos do catálogo: só o valor, informado pelo vendedor.
+
+    Itens que a reserva tinha voltam para o estoque. Sem produtos não há
+    custo conhecido, então o lucro dessa venda é o valor inteiro.
+    """
+    if valor is None or valor <= 0:
+        raise HTTPException(400, "Informe o valor da venda sem itens.")
+
+    if reserva.id is None:
+        session.add(reserva)
+        session.flush()
+    else:
+        devolver_estoque(session, reserva)
+        for link in links_da_reserva(session, reserva.id):
+            session.delete(link)
+        session.flush()
+
+    reserva.estoque_baixado = True  # nada a baixar
+    reserva.valor = round(valor, 2)
+    session.add(reserva)
+
+
 def devolver_estoque(session: Session, reserva: Reserva) -> None:
     """Devolve ao estoque os itens da reserva, se já tinham saído dele."""
     if not reserva.estoque_baixado:

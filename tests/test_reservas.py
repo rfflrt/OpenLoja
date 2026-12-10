@@ -450,3 +450,102 @@ def test_orders_mostra_traco_quando_cliente_foi_removido(client):
     resposta = client.get("/orders")
     assert resposta.status_code == 200
     assert "—" in resposta.text
+
+
+# ---------------------------------------------------------------------
+# Venda sem itens
+# ---------------------------------------------------------------------
+
+
+def test_vendedor_registra_venda_sem_itens(client):
+    criar_usuario(client, "dono")
+    login(client, "dono")
+
+    resposta = client.post(
+        "/reservas",
+        json={"nome_comprador": "Ana", "itens": [], "valor": 25.5, "concluir": True},
+    )
+    assert resposta.status_code == 200
+    dados = resposta.json()
+    assert dados["valor"] == 25.5
+    assert dados["valor_efetivo"] == 25.5
+    assert dados["concluida"] is True
+
+    # sem custo conhecido, o lucro é o valor inteiro
+    dia = client.get(f"/estatisticas/dia/{dados['data_conclusao'][:10]}").json()
+    assert dia["vendas"][0]["itens"] == []
+    assert dia["vendas"][0]["lucro"] == 25.5
+
+
+def test_venda_sem_itens_pendente_e_efetivada_depois(client):
+    criar_usuario(client, "dono")
+    login(client, "dono")
+
+    reserva_id = client.post(
+        "/reservas", json={"nome_comprador": "Ana", "valor": 40}
+    ).json()["id"]
+    resposta = client.put(f"/reservas/{reserva_id}/completar", json={})
+    assert resposta.status_code == 200
+    assert resposta.json()["valor_efetivo"] == 40
+
+
+def test_venda_sem_itens_exige_valor(client):
+    criar_usuario(client, "dono")
+    login(client, "dono")
+
+    for corpo in (
+        {"nome_comprador": "Ana", "itens": []},
+        {"nome_comprador": "Ana", "itens": [], "valor": 0},
+        {"nome_comprador": "Ana", "itens": [], "valor": -5},
+    ):
+        assert client.post("/reservas", json=corpo).status_code == 400
+
+
+def test_cliente_nao_cria_reserva_sem_itens_mesmo_com_valor(client):
+    criar_usuario(client, "dono")
+    criar_usuario(client, "joao")
+    login(client, "joao")
+
+    resposta = client.post("/reservas", json={"itens": [], "valor": 10})
+    assert resposta.status_code == 400
+
+
+def test_editar_reserva_para_sem_itens_devolve_estoque(client):
+    criar_usuario(client, "dono")
+    login(client, "dono")
+    produto_id = criar_produto(client, nome="Caneca", preco=20, estoque=10)
+
+    reserva_id = client.post(
+        "/reservas",
+        json={
+            "nome_comprador": "Ana",
+            "itens": [{"produto_id": produto_id, "quantidade": 3}],
+        },
+    ).json()["id"]
+    assert client.get(f"/produtos/{produto_id}").json()["quantidade_em_estoque"] == 7
+
+    resposta = client.put(f"/reservas/{reserva_id}", json={"itens": [], "valor": 15})
+    assert resposta.status_code == 200
+    assert resposta.json()["valor"] == 15
+    assert client.get(f"/produtos/{produto_id}").json()["quantidade_em_estoque"] == 10
+
+
+def test_pagina_de_pedidos_tem_busca_de_produtos_sem_custo(client):
+    criar_usuario(client, "dono")
+    login(client, "dono")
+    client.post(
+        "/produtos",
+        json={
+            "nome": "Café </script>",
+            "preco": 12,
+            "preco_custo": 7,
+            "quantidade_em_estoque": 4,
+        },
+    )
+
+    pagina = client.get("/orders").text
+    assert 'id="modal-produto-busca"' in pagina
+    assert 'id="produtos-data"' in pagina
+    assert "preco_custo" not in pagina
+    # nome com </script> não fecha a tag do JSON
+    assert "Café </script>" not in pagina
