@@ -586,27 +586,104 @@ body {
    5. Consultas de Mídia (Responsividade)
    ========================================================================== */
 @media (max-width: 900px) {
-  /* celular/tablet: links e ações em cima, busca embaixo */
+  /* celular/tablet: nome da loja, links e ações em cima, busca embaixo.
+     "display: contents" solta o logo e as ações da .navbar-direita para
+     que cada um ocupe sua própria célula do grid */
   .navbar {
-    grid-template-columns: auto 1fr;
+    grid-template-columns: minmax(0, 1fr) auto auto;
     grid-template-areas:
-      "links direita"
-      "busca busca";
-    padding: 15px;
-    gap: 14px 16px;
+      "logo links acoes"
+      "busca busca busca";
+    padding: 12px 15px;
+    gap: 12px 16px;
+  }
+
+  .navbar-direita {
+    display: contents;
+  }
+
+  .navbar .logo {
+    grid-area: logo;
+    min-width: 0;
+  }
+
+  .navbar .header-actions {
+    grid-area: acoes;
+  }
+
+  /* o nome da loja encolhe com reticências em vez de sair da tela */
+  .logo a {
+    font-size: 20px;
+    min-width: 0;
+  }
+
+  .logo a span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .logo-img {
+    height: 30px;
+    flex-shrink: 0;
   }
 
   .nav-links {
     gap: 15px;
   }
 
-  .navbar-direita {
-    gap: 16px;
+  /* o logo já leva para o início */
+  .nav-links li:first-child {
+    display: none;
+  }
+
+  /* a busca não pode ser mais larga que a tela */
+  .search-container {
+    min-width: 0;
+  }
+
+  .search-container input {
+    min-width: 0;
+    flex: 1;
+    font-size: 16px; /* abaixo de 16px o iPhone dá zoom ao focar */
+  }
+
+  .frontpage-content {
+    margin: 20px auto;
   }
 
   .catalog-header {
-    flex-direction: column;
-    align-items: flex-start;
+    margin-bottom: 20px;
+  }
+
+  /* filtros numa única linha rolável na horizontal, em vez de várias
+     linhas de botões empurrando os produtos para baixo */
+  .catalog-header,
+  .tag-filters {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .tag-filters {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 8px;
+    /* encosta nas bordas da tela para indicar que dá para rolar */
+    margin: 0 -20px;
+    padding: 2px 20px;
+    width: calc(100% + 40px);
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .tag-filters::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tag-btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+    padding: 6px 14px;
+    font-size: 13px;
   }
 }
 
@@ -617,8 +694,21 @@ body {
     display: none;
   }
 
+  .header-actions {
+    gap: 16px;
+  }
+
   .logo a {
-    font-size: 18px;
+    font-size: 17px;
+    gap: 8px;
+  }
+
+  .nav-links a {
+    font-size: 14px;
+  }
+
+  .product-grid {
+    gap: 16px;
   }
 }
 
