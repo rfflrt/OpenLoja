@@ -67,7 +67,8 @@ const gradeFotos = document.getElementById("modal-fotos");
 const MAX_FOTOS = 10;
 
 // Fotos mostradas no modal. As mudanças só valem ao salvar:
-// {id, url} = já salva; {arquivo, url} = nova, ainda não enviada.
+// {id, url, original} = já salva; {arquivo, url, original} = nova, ainda não
+// enviada. "original" é a foto inteira, de onde sai um novo recorte (✂).
 // A primeira da lista é a principal.
 let fotos = [];
 let fotosRemovidas = []; // ids de fotos salvas que o usuário tirou
@@ -86,7 +87,10 @@ function renderizarFotos() {
     if (i === 0) {
       const selo = document.createElement("span");
       selo.className = "foto-selo";
-      selo.textContent = "Principal";
+      selo.textContent = "★";
+      selo.title = "Foto principal";
+      selo.setAttribute("role", "img");
+      selo.setAttribute("aria-label", "Foto principal");
       item.appendChild(selo);
     } else {
       const principal = document.createElement("button");
@@ -101,6 +105,15 @@ function renderizarFotos() {
       });
       item.appendChild(principal);
     }
+
+    const ajustar = document.createElement("button");
+    ajustar.type = "button";
+    ajustar.className = "foto-acao foto-ajustar";
+    ajustar.title = "Ajustar recorte";
+    ajustar.setAttribute("aria-label", `Ajustar o recorte da foto ${i + 1}`);
+    ajustar.textContent = "✂";
+    ajustar.addEventListener("click", () => recortarDeNovo(foto));
+    item.appendChild(ajustar);
 
     const remover = document.createElement("button");
     remover.type = "button";
@@ -126,11 +139,23 @@ async function carregarFotos(produtoId) {
   if (!resposta.ok) return;
   // o modal pode ter sido reaberto para outro produto enquanto carregava
   if (modalId.value !== String(produtoId)) return;
-  fotos = (await resposta.json()).map((f) => ({ id: f.id, url: f.miniatura || f.url }));
+  fotos = (await resposta.json()).map((f) => ({
+    id: f.id,
+    url: f.miniatura || f.url,
+    original: f.url,
+  }));
   renderizarFotos();
 }
 
-inputImagem.addEventListener("change", () => {
+// formatos da moldura de recorte: os cards da vitrine são quadrados
+const FORMATOS_FOTO = [
+  FORMATO_QUADRADO,
+  { rotulo: "3:4", proporcao: 3 / 4 },
+  { rotulo: "4:3", proporcao: 4 / 3 },
+  FORMATO_ORIGINAL,
+];
+
+inputImagem.addEventListener("change", async () => {
   const novos = [...inputImagem.files];
   inputImagem.value = ""; // permite escolher o mesmo arquivo de novo
 
@@ -138,11 +163,50 @@ inputImagem.addEventListener("change", () => {
   if (novos.length > espaco) {
     alert(`Cada produto pode ter até ${MAX_FOTOS} fotos.`);
   }
-  for (const arquivo of novos.slice(0, Math.max(espaco, 0))) {
-    fotos.push({ arquivo, url: URL.createObjectURL(arquivo) });
+  const escolhidos = novos.slice(0, Math.max(espaco, 0));
+
+  // uma foto de cada vez passa pelo recorte; "pular" deixa a foto de fora
+  for (const [i, original] of escolhidos.entries()) {
+    const varias = escolhidos.length > 1;
+    const arquivo = await recortarImagem(original, {
+      formatos: FORMATOS_FOTO,
+      titulo: varias ? `Ajustar foto ${i + 1} de ${escolhidos.length}` : "Ajustar foto",
+      cancelar: varias ? "Pular esta foto" : "Cancelar",
+    });
+    // o modal pode ter sido fechado/reaberto enquanto recortava
+    if (modal.classList.contains("hidden")) return;
+    if (!arquivo) continue;
+    fotos.push({ arquivo, url: URL.createObjectURL(arquivo), original });
+    renderizarFotos();
   }
-  renderizarFotos();
 });
+
+// novo recorte a partir da foto inteira; numa foto já salva, a versão
+// recortada a substitui quando o produto for salvo
+async function recortarDeNovo(foto) {
+  let original = foto.original;
+  if (typeof original === "string") {
+    const resposta = await fetch(original);
+    if (!resposta.ok) {
+      alert("Não foi possível abrir essa foto.");
+      return;
+    }
+    const blob = await resposta.blob();
+    original = new File([blob], "foto", { type: blob.type });
+  }
+
+  const arquivo = await recortarImagem(original, {
+    formatos: FORMATOS_FOTO,
+    titulo: "Ajustar foto",
+  });
+  const posicao = fotos.indexOf(foto);
+  if (!arquivo || posicao === -1) return;
+
+  if (foto.id) fotosRemovidas.push(foto.id);
+  else URL.revokeObjectURL(foto.url);
+  fotos[posicao] = { arquivo, url: URL.createObjectURL(arquivo), original };
+  renderizarFotos();
+}
 
 // envia as mudanças de fotos depois que o produto foi salvo
 async function salvarFotos(produtoId) {

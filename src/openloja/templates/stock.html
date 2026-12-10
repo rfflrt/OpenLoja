@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="/theme.css">
     <link rel="stylesheet" href="{{ static_url('homeStyle.css') }}">
     <link rel="stylesheet" href="{{ static_url('dashboardStyle.css') }}">
+    <link rel="stylesheet" href="{{ static_url('recorte.css') }}">
 </head>
 <body>
 {% set loja = loja_atual() %}
@@ -78,7 +79,7 @@
             <input type="number" id="modal-custo" placeholder="Preço de custo" min="0" step="0.01">
             <div class="fotos-cabecalho">
                 <span>Fotos do produto</span>
-                <small>a primeira é a principal · até 10</small>
+                <small>★ marca a principal · até 10 · ✂ ajusta o recorte</small>
             </div>
             <div id="modal-fotos" class="fotos-grid" aria-live="polite"></div>
             <label for="modal-imagem" class="secondary-btn add-fotos-btn">+ Adicionar fotos</label>
@@ -90,6 +91,7 @@
         </div>
     </div>
 
+    <script src="{{ static_url('recorte.js') }}"></script>
     <script src="{{ static_url('stockScript.js') }}"></script>
 </body>
 </html>

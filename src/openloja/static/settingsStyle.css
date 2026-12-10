@@ -1,6 +1,7 @@
 .settings-grid{
     display:grid;
-    grid-template-columns:repeat(auto-fit,minmax(420px,1fr));
+    /* min(): em telas menores que 420px a coluna encolhe em vez de vazar */
+    grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));
     gap:28px;
     margin-top:30px;
 }
@@ -145,99 +146,4 @@
     margin:2px 0 6px;
     font-size:.85rem;
     color:#6b7280;
-}
-
-/* ===== Recorte de imagem (recorte.js) ===== */
-
-.recorte-fundo{
-    position:fixed;
-    inset:0;
-    z-index:5000;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    padding:16px;
-    background:rgba(15,23,42,.6);
-}
-
-.recorte-janela{
-    width:min(720px, 100%);
-    max-height:100%;
-    overflow:auto;
-    background:#fff;
-    border-radius:16px;
-    padding:20px;
-    box-shadow:0 20px 50px rgba(0,0,0,.25);
-}
-
-.recorte-janela h3{
-    margin:0 0 4px;
-    color:var(--cor-primaria, #232978);
-}
-
-.recorte-dica{
-    margin:0 0 14px;
-    font-size:.88rem;
-    color:#6b7280;
-}
-
-.recorte-moldura{
-    position:relative;
-    width:100%;
-    overflow:hidden;
-    border-radius:10px;
-    background:#e5e7eb;
-    cursor:grab;
-    touch-action:none; /* arrastar e pinça ficam com o recorte.js */
-    user-select:none;
-}
-
-.recorte-moldura:active{
-    cursor:grabbing;
-}
-
-.recorte-moldura.recorte-redondo{
-    border-radius:50%;
-}
-
-.recorte-moldura img{
-    position:absolute;
-    max-width:none;
-    pointer-events:none;
-}
-
-.recorte-zoom{
-    display:flex;
-    align-items:center;
-    gap:10px;
-    margin:16px 0 0;
-    font-size:1.2rem;
-    color:#6b7280;
-}
-
-.recorte-zoom input{
-    flex:1;
-    margin:0;
-}
-
-.recorte-botoes{
-    display:flex;
-    justify-content:flex-end;
-    gap:10px;
-    margin-top:18px;
-}
-
-.recorte-botoes button{
-    padding:10px 18px;
-    border-radius:8px;
-    border:1px solid #d1d5db;
-    background:#fff;
-    font-weight:600;
-    cursor:pointer;
-}
-
-.recorte-botoes .recorte-ok{
-    border-color:var(--cor-primaria, #232978);
-    background:var(--cor-primaria, #232978);
-    color:#fff;
 }

@@ -480,16 +480,21 @@
   height: 100%;
   object-fit: cover;
 }
+/* a principal: estrela cheia no lugar do botão "tornar principal" */
 .foto-selo {
   position: absolute;
   left: 4px;
-  bottom: 4px;
-  padding: 1px 6px;
-  border-radius: 999px;
+  top: 4px;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
   background: var(--cor-primaria, #232978);
   color: white;
-  font-size: 10px;
-  font-weight: 600;
+  font-size: 13px;
+  line-height: 1;
 }
 .foto-acao {
   position: absolute;
@@ -511,6 +516,12 @@
 .foto-principal {
   left: 4px;
   color: #b45309;
+}
+.foto-ajustar {
+  top: auto;
+  bottom: 4px;
+  right: 4px;
+  color: #374151;
 }
 .add-fotos-btn {
   text-align: center;

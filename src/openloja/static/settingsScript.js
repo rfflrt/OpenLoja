@@ -39,46 +39,40 @@ window.addEventListener("DOMContentLoaded", async () => {
 
 });
 
-function mostrarPreview(input, preview){
+// logo e banner passam pelo recorte antes de serem enviados
+const recortes = { logo: null, banner: null };
 
-    const arquivo = input.files[0];
-
-    if(!arquivo){
+function escolherComRecorte(input, preview, chave, opcoes) {
+    input.addEventListener("change", async () => {
+        const original = input.files[0];
+        recortes[chave] = null;
         preview.style.display = "none";
-        preview.src = "";
-        return;
-    }
+        if (!original) return;
 
-    preview.src = URL.createObjectURL(arquivo);
-    preview.style.display = "block";
-
+        const recortado = await recortarImagem(original, opcoes);
+        if (!recortado) {
+            input.value = ""; // cancelou: nada a enviar
+            return;
+        }
+        recortes[chave] = recortado;
+        preview.src = URL.createObjectURL(recortado);
+        preview.style.display = "block";
+    });
 }
 
-logoInput.addEventListener("change", () =>
-    mostrarPreview(logoInput, logoPreview)
-);
+// na página "Sobre nós" a logo fica num círculo; no cabeçalho da loja, no
+// formato que tiver
+escolherComRecorte(logoInput, logoPreview, "logo", {
+    formatos: [FORMATO_QUADRADO, FORMATO_ORIGINAL],
+    maximo: 800,
+    titulo: "Ajustar logo",
+});
 
 // o banner é recortado na proporção em que aparece na página "Sobre nós"
-let bannerRecortado = null;
-
-bannerInput.addEventListener("change", async () => {
-    const original = bannerInput.files[0];
-    bannerRecortado = null;
-    bannerPreview.style.display = "none";
-    if (!original) return;
-
-    const recortado = await recortarImagem(original, {
-        proporcao: PROPORCAO_BANNER,
-        largura: 1800,
-        titulo: "Ajustar banner",
-    });
-    if (!recortado) {
-        bannerInput.value = ""; // cancelou: nada a enviar
-        return;
-    }
-    bannerRecortado = recortado;
-    bannerPreview.src = URL.createObjectURL(recortado);
-    bannerPreview.style.display = "block";
+escolherComRecorte(bannerInput, bannerPreview, "banner", {
+    formatos: [{ rotulo: "Banner", proporcao: PROPORCAO_BANNER }],
+    maximo: 1800,
+    titulo: "Ajustar banner",
 });
 
 form.addEventListener("submit", async (e)=>{
@@ -120,10 +114,10 @@ form.addEventListener("submit", async (e)=>{
         return;
     }
 
-    if(logoInput.files.length){
+    if(recortes.logo){
 
         const formLogo = new FormData();
-        formLogo.append("logo",logoInput.files[0]);
+        formLogo.append("logo",recortes.logo);
 
         await fetch("/loja/logo",{
             method:"POST",
@@ -132,10 +126,10 @@ form.addEventListener("submit", async (e)=>{
 
     }
 
-    if(bannerRecortado){
+    if(recortes.banner){
 
         const formBanner = new FormData();
-        formBanner.append("banner",bannerRecortado);
+        formBanner.append("banner",recortes.banner);
 
         await fetch("/loja/banner",{
             method:"POST",

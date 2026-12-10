@@ -1,24 +1,34 @@
 // Recorte de imagem antes do envio: a pessoa arrasta a foto e dá zoom dentro
-// de uma moldura com a proporção desejada; o que está na moldura vira o
-// arquivo enviado.
+// de uma moldura; o que está na moldura vira o arquivo enviado.
 //
 // Uso: const arquivo = await recortarImagem(arquivoOriginal, {
-//          proporcao: 3,          // largura / altura da moldura
-//          largura: 1800,         // largura do arquivo gerado, em pixels
-//          redondo: false,        // mostra a moldura como círculo (logo)
-//          titulo: "Ajustar banner",
+//          formatos: [                      // a moldura; o primeiro é o padrão
+//              { rotulo: "Quadrada", proporcao: 1 },
+//              { rotulo: "Original", proporcao: null },  // a da própria foto
+//          ],
+//          maximo: 1600,                    // maior lado do arquivo gerado
+//          titulo: "Ajustar foto",
+//          cancelar: "Cancelar",            // texto do botão que desiste
 //      });
-// Devolve um File, ou null se a pessoa cancelar.
+// Devolve um File, ou null se a pessoa desistir.
 
-function recortarImagem(arquivo, opcoes) {
-  const { proporcao, largura, redondo = false, titulo = "Ajustar imagem" } = opcoes;
+const FORMATO_QUADRADO = { rotulo: "Quadrada", proporcao: 1 };
+const FORMATO_ORIGINAL = { rotulo: "Original", proporcao: null };
+
+function recortarImagem(arquivo, opcoes = {}) {
+  const {
+    formatos = [FORMATO_ORIGINAL],
+    maximo = 1600,
+    titulo = "Ajustar imagem",
+    cancelar = "Cancelar",
+  } = opcoes;
 
   return new Promise((resolver) => {
     const url = URL.createObjectURL(arquivo);
     const img = new Image();
     img.onerror = () => {
       URL.revokeObjectURL(url);
-      alert("Não foi possível abrir essa imagem.");
+      alert(`Não foi possível abrir a imagem "${arquivo.name}".`);
       resolver(null);
     };
     img.onload = () => abrir(img);
@@ -27,29 +37,64 @@ function recortarImagem(arquivo, opcoes) {
     function abrir(img) {
       const fundo = document.createElement("div");
       fundo.className = "recorte-fundo";
-      fundo.innerHTML = `
-        <div class="recorte-janela" role="dialog" aria-modal="true" aria-label="${titulo}">
-          <h3>${titulo}</h3>
-          <p class="recorte-dica">Arraste para posicionar. Use o controle (ou a roda do mouse / pinça) para aproximar.</p>
-          <div class="recorte-moldura${redondo ? " recorte-redondo" : ""}">
-            <img alt="" draggable="false">
-          </div>
-          <label class="recorte-zoom">
-            <span aria-hidden="true">−</span>
-            <input type="range" min="1" max="4" step="0.01" value="1" aria-label="Zoom">
-            <span aria-hidden="true">+</span>
-          </label>
-          <div class="recorte-botoes">
-            <button type="button" class="recorte-cancelar">Cancelar</button>
-            <button type="button" class="recorte-ok">Usar imagem</button>
-          </div>
-        </div>`;
 
-      const moldura = fundo.querySelector(".recorte-moldura");
+      const janela = document.createElement("div");
+      janela.className = "recorte-janela";
+      janela.setAttribute("role", "dialog");
+      janela.setAttribute("aria-modal", "true");
+      janela.setAttribute("aria-label", titulo);
+      janela.innerHTML = `
+        <h3></h3>
+        <p class="recorte-dica">Arraste para posicionar. Use o controle (ou a roda do mouse / pinça) para aproximar.</p>
+        <div class="recorte-formatos" role="group" aria-label="Formato"></div>
+        <div class="recorte-moldura"><img alt="" draggable="false"></div>
+        <label class="recorte-zoom">
+          <span aria-hidden="true">−</span>
+          <input type="range" min="1" max="4" step="0.01" value="1" aria-label="Zoom">
+          <span aria-hidden="true">+</span>
+        </label>
+        <div class="recorte-botoes">
+          <button type="button" class="recorte-cancelar"></button>
+          <button type="button" class="recorte-ok">Usar imagem</button>
+        </div>`;
+      janela.querySelector("h3").textContent = titulo;
+      janela.querySelector(".recorte-cancelar").textContent = cancelar;
+      fundo.appendChild(janela);
+
+      const moldura = janela.querySelector(".recorte-moldura");
       const foto = moldura.querySelector("img");
-      const controle = fundo.querySelector('input[type="range"]');
+      const controle = janela.querySelector('input[type="range"]');
       foto.src = img.src;
-      moldura.style.aspectRatio = String(proporcao);
+
+      // proporção (largura / altura) da moldura escolhida
+      let proporcao;
+      const grupoFormatos = janela.querySelector(".recorte-formatos");
+      const botoesFormato = formatos.map((formato) => {
+        const botao = document.createElement("button");
+        botao.type = "button";
+        botao.textContent = formato.rotulo;
+        botao.addEventListener("click", () => escolherFormato(formato));
+        grupoFormatos.appendChild(botao);
+        return { botao, formato };
+      });
+      if (formatos.length < 2) grupoFormatos.remove();
+
+      function escolherFormato(formato) {
+        proporcao = formato.proporcao || img.naturalWidth / img.naturalHeight;
+        botoesFormato.forEach(({ botao, formato: f }) => {
+          botao.classList.toggle("ativo", f === formato);
+          botao.setAttribute("aria-pressed", String(f === formato));
+        });
+        // moldura cabe na janela: larga ocupa a largura, alta é limitada
+        // pela altura da tela
+        moldura.style.aspectRatio = String(proporcao);
+        moldura.style.width = `min(100%, calc(55vh * ${proporcao}))`;
+        zoom = 1;
+        dx = 0;
+        dy = 0;
+        controle.value = "1";
+        desenhar();
+      }
 
       document.body.appendChild(fundo);
       const rolagemAnterior = document.body.style.overflow;
@@ -163,34 +208,38 @@ function recortarImagem(arquivo, opcoes) {
       }
       document.addEventListener("keydown", aoTeclar);
 
-      fundo.querySelector(".recorte-cancelar").addEventListener("click", () => fechar(null));
+      janela.querySelector(".recorte-cancelar").addEventListener("click", () => fechar(null));
 
-      fundo.querySelector(".recorte-ok").addEventListener("click", () => {
+      janela.querySelector(".recorte-ok").addEventListener("click", () => {
         const { W, H, escala } = medidas();
         // área da imagem original que está dentro da moldura
-        const sx = (img.naturalWidth * escala - W) / 2 - dx;
-        const sy = (img.naturalHeight * escala - H) / 2 - dy;
         const recorte = {
-          x: sx / escala,
-          y: sy / escala,
+          x: ((img.naturalWidth * escala - W) / 2 - dx) / escala,
+          y: ((img.naturalHeight * escala - H) / 2 - dy) / escala,
           w: W / escala,
           h: H / escala,
         };
 
-        // não aumenta além da resolução que a foto tem
-        const saidaL = Math.round(Math.min(largura, recorte.w));
-        const saidaA = Math.round(saidaL / proporcao);
+        // maior lado limitado a "maximo", sem aumentar além da resolução da foto
+        const reducao = Math.min(1, maximo / Math.max(recorte.w, recorte.h));
         const canvas = document.createElement("canvas");
-        canvas.width = saidaL;
-        canvas.height = saidaA;
+        canvas.width = Math.max(1, Math.round(recorte.w * reducao));
+        canvas.height = Math.max(1, Math.round(recorte.h * reducao));
         const ctx = canvas.getContext("2d");
         ctx.imageSmoothingQuality = "high";
-        ctx.drawImage(img, recorte.x, recorte.y, recorte.w, recorte.h, 0, 0, saidaL, saidaA);
+        ctx.drawImage(
+          img, recorte.x, recorte.y, recorte.w, recorte.h,
+          0, 0, canvas.width, canvas.height,
+        );
 
-        // PNG mantém o fundo transparente de logos; fotos vão em JPEG
-        const tipo = arquivo.type === "image/png" ? "image/png" : "image/jpeg";
+        // formatos que podem ter transparência (logos) viram PNG; fotos, JPEG
+        const transparente = ["image/png", "image/webp", "image/gif", "image/avif"];
+        const tipo = transparente.includes(arquivo.type) ? "image/png" : "image/jpeg";
         const extensao = tipo === "image/png" ? "png" : "jpg";
-        const base = (arquivo.name || "imagem").replace(/\.[^.]+$/, "");
+        // sem extensão nem o carimbo de um recorte anterior
+        const base = (arquivo.name || "imagem")
+          .replace(/\.[^.]+$/, "")
+          .replace(/-\d{13}$/, "");
         canvas.toBlob(
           (blob) => {
             if (!blob) {
@@ -206,8 +255,8 @@ function recortarImagem(arquivo, opcoes) {
         );
       });
 
-      desenhar();
-      fundo.querySelector(".recorte-ok").focus();
+      escolherFormato(formatos[0]);
+      janela.querySelector(".recorte-ok").focus();
     }
   });
 }
