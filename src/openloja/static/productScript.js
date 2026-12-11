@@ -13,7 +13,6 @@ const modalId = document.getElementById("modal-produto-id");
 const modalNome = document.getElementById("modal-nome");
 const modalDescricao = document.getElementById("modal-descricao");
 const modalCategoria = document.getElementById("modal-categoria");
-const modalTag = document.getElementById("modal-tag");
 const editorAtributos = criarEditorAtributos(document.getElementById("modal-atributos"));
 const modalQuantidade = document.getElementById("modal-quantidade");
 const modalPreco = document.getElementById("modal-preco");
@@ -27,7 +26,6 @@ editBtn.addEventListener("click", () => {
   modalNome.value = editBtn.dataset.nome;
   modalDescricao.value = editBtn.dataset.descricao || "";
   modalCategoria.value = editBtn.dataset.categoria || "";
-  modalTag.value = editBtn.dataset.tag || "";
   editorAtributos.definir(JSON.parse(editBtn.dataset.atributos || "[]"));
   modalQuantidade.value = editBtn.dataset.quantidade;
   modalPreco.value = editBtn.dataset.preco;
@@ -67,7 +65,6 @@ async function salvarProduto() {
     nome: modalNome.value,
     descricao: modalDescricao.value,
     categoria: modalCategoria.value,
-    tag: modalTag.value,
     quantidade_em_estoque: Number(modalQuantidade.value),
     preco: Number(modalPreco.value),
   };

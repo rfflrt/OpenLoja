@@ -36,6 +36,7 @@ SessionDep = Annotated[Session, Depends(get_session)]
 
 def init_db() -> None:
     _migrate_sqlite()
+    _remover_tags()
     SQLModel.metadata.create_all(engine)
 
     with new_session() as session:
@@ -57,6 +58,17 @@ def _migrar_fotos(session: Session) -> None:
         session.add(
             ProdutoImagem(produto_id=produto.id, caminho=produto.imagem, ordem=0)
         )
+
+
+def _remover_tags() -> None:
+    """As tags foram substituídas pelos atributos: a coluna antiga sai."""
+    inspector = inspect(engine)
+    if not inspector.has_table("produto"):
+        return
+    if "tag" not in {c["name"] for c in inspector.get_columns("produto")}:
+        return
+    with engine.begin() as conn:
+        conn.execute(text("ALTER TABLE produto DROP COLUMN tag"))
 
 
 # ---------------------------------------------------------------------

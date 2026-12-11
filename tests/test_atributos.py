@@ -109,11 +109,10 @@ def test_produto_inexistente(client):
     assert _definir(client, 999, ("Cor", "Azul")).status_code == 404
 
 
-def test_vitrine_filtra_por_atributo_e_nao_mostra_tags(client):
+def test_vitrine_filtra_por_atributo(client):
     vendedor_logado(client)
     a = criar_produto(client, nome="Camiseta Azul")
     b = criar_produto(client, nome="Camiseta Vermelha")
-    client.put(f"/produtos/{a}", json={"tag": "promoção"})
     _definir(client, a, ("Cor", "Azul"), ("Material", "Algodão"))
     _definir(client, b, ("Cor", "Vermelho"), ("Cor", "azul claro"))
 
@@ -135,10 +134,6 @@ def test_vitrine_filtra_por_atributo_e_nao_mostra_tags(client):
     cards = [json.loads(x) for x in re.findall(r"data-filtros='([^']*)'", pagina)]
     assert cards == [["1:azul", "2:algodão"], ["1:vermelho", "1:azul claro"]]
 
-    # tags antigas não aparecem mais na vitrine
-    assert "promoção" not in pagina
-    assert "data-tag=" not in pagina
-
 
 def test_vitrine_sem_atributos_nao_mostra_filtros(client):
     vendedor_logado(client)
@@ -146,15 +141,13 @@ def test_vitrine_sem_atributos_nao_mostra_filtros(client):
     assert "tag-filters" not in client.get("/homeCliente").text
 
 
-def test_pagina_do_produto_mostra_atributos_e_tags_antigas(client):
+def test_pagina_do_produto_mostra_atributos(client):
     vendedor_logado(client)
     produto_id = criar_produto(client, nome="Camiseta")
-    client.put(f"/produtos/{produto_id}", json={"tag": "verão"})
     _definir(client, produto_id, ("Cor", "Azul"), ("Cor", "Branco"))
 
     pagina = client.get(f"/product/{produto_id}").text
     assert "<dt>Cor</dt><dd>Azul, Branco</dd>" in pagina
-    assert '<span class="product-detail-tag">verão</span>' in pagina
 
 
 def test_busca_do_estoque_acha_valor_de_atributo(client):

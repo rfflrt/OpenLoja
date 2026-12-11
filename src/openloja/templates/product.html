@@ -57,13 +57,6 @@
 </dl>
 {% endif %}
 
-{% set tags = produto.tag.split(",")|map("trim")|select|list %}
-{% if tags %}
-<div class="product-detail-tags" title="Tags antigas: não aparecem na vitrine">
-    {% for tag in tags %}<span class="product-detail-tag">{{ tag }}</span>{% endfor %}
-</div>
-{% endif %}
-
 {% if produto.descricao %}
 <div class="product-detail-description">
     <h3>Descrição</h3>
@@ -81,7 +74,6 @@ data-id="{{ produto.id }}"
 data-nome="{{ produto.nome }}"
 data-descricao="{{ produto.descricao }}"
 data-categoria="{{ produto.categoria }}"
-data-tag="{{ produto.tag }}"
 data-atributos='{{ produto.lista_atributos|tojson }}'
 data-quantidade="{{ produto.quantidade_em_estoque }}"
 data-preco="{{ produto.preco }}"
@@ -125,11 +117,6 @@ data-preco="{{ produto.preco }}"
     <small>usados nos filtros da vitrine</small>
 </div>
 <div id="modal-atributos" class="atributos-editor"></div>
-<label for="modal-tag">Tags antigas (só no painel: passe-as para atributos)</label>
-<input
-    type="text"
-    id="modal-tag"
-    placeholder="Tags (separadas por vírgula)">
 <input type="number" id="modal-quantidade" placeholder="Quantidade em estoque" min="0">
 <input type="number" id="modal-preco" placeholder="Preço" min="0" step="0.01">
 {% if mostrar_custo %}

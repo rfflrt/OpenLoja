@@ -114,7 +114,7 @@ def _pagina_estoque(
 ) -> tuple[list[Produto], int]:
     """Uma página do Estoque, buscando em todos os produtos.
 
-    A busca (nome, categoria, tag ou valor de atributo) ignora maiúsculas e acentos, por isso
+    A busca (nome, categoria ou valor de atributo) ignora maiúsculas e acentos, por isso
     filtra em Python: o lower() do SQLite não trata "É" nem "ç".
     """
     produtos = session.exec(
@@ -130,7 +130,7 @@ def _pagina_estoque(
 
 def _texto_busca(produto: Produto) -> str:
     valores = " ".join(pa.valor for pa in produto.atributos)
-    return _sem_acentos(f"{produto.nome} {produto.categoria} {produto.tag} {valores}")
+    return _sem_acentos(f"{produto.nome} {produto.categoria} {valores}")
 
 
 @router.get("/stock")

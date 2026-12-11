@@ -463,6 +463,11 @@ body {
   letter-spacing: 0.5px;
 }
 
+.product-title-link {
+  color: inherit;
+  text-decoration: none;
+}
+
 .product-title {
   font-size: 16px;
   color: #111111;
@@ -583,9 +588,8 @@ body {
 }
 
 
-/* Categoria e tags */
-.product-detail-category,
-.product-detail-tag{
+/* Categoria */
+.product-detail-category{
     width: fit-content;
 
     font-size: 0.9rem;
@@ -601,12 +605,6 @@ body {
 .product-detail-category{
     color: #374151;
     background: #f3f4f6;
-}
-
-
-.product-detail-tag{
-    color: var(--cor-secundaria, #1d4ed8);
-    background: #dbeafe;
 }
 
 

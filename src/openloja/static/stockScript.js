@@ -57,7 +57,6 @@ const modalId = document.getElementById("modal-produto-id");
 const modalNome = document.getElementById("modal-nome");
 const modalDescricao = document.getElementById("modal-descricao");
 const modalCategoria = document.getElementById("modal-categoria");
-const modalTag = document.getElementById("modal-tag");
 const editorAtributos = criarEditorAtributos(document.getElementById("modal-atributos"));
 const modalQuantidade = document.getElementById("modal-quantidade");
 const modalPreco = document.getElementById("modal-preco");
@@ -258,7 +257,6 @@ function abrirModal({
   nome = "",
   descricao = "",
   categoria = "",
-  tag = "",
   atributos = [],
   quantidade = "",
   preco = "",
@@ -273,7 +271,6 @@ function abrirModal({
   modalCusto.value = custo;
   modalDescricao.value = descricao;
   modalCategoria.value = categoria;
-  modalTag.value = tag;
   editorAtributos.definir(atributos);
 
   inputImagem.value = "";
@@ -307,7 +304,6 @@ corpoTabela.addEventListener("click", (evento) => {
       nome: linha.querySelector(".product-name").textContent,
       descricao: linha.dataset.descricao,
       categoria: linha.dataset.categoria,
-      tag: linha.dataset.tag,
       atributos: JSON.parse(linha.dataset.atributos || "[]"),
       quantidade: linha.dataset.quantidade,
       preco: linha.dataset.preco,
@@ -349,7 +345,6 @@ async function salvarProduto() {
     nome: modalNome.value,
     descricao: modalDescricao.value,
     categoria: modalCategoria.value,
-    tag: modalTag.value,
     quantidade_em_estoque: Number(modalQuantidade.value),
     preco: Number(modalPreco.value),
     preco_custo: Number(modalCusto.value),

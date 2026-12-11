@@ -52,7 +52,6 @@ class Produto(SQLModel, table=True):
 
     descricao: str = Field(default="")
     categoria: str = Field(default="")
-    tag: str = Field(default="")
     # foto principal (a primeira de `imagens`), usada na vitrine e no carrinho
     imagem: str | None = Field(default=None)
 

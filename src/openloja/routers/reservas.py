@@ -32,7 +32,6 @@ def orders(request: Request, admin: Admin, session: SessionDep):
                     "nome": p.nome,
                     "preco": p.preco,
                     "categoria": p.categoria,
-                    "tag": p.tag,
                     "atributos": " ".join(pa.valor for pa in p.atributos),
                     "estoque": p.quantidade_em_estoque,
                 }

@@ -287,14 +287,13 @@ def test_pagina_do_produto_esgotado_mostra_descricao(client):
     produto_id = criar_produto(client, nome="Camiseta", estoque=0)
     client.put(
         f"/produtos/{produto_id}",
-        json={"categoria": "Roupas", "descricao": "Algodão", "tag": "verão, praia"},
+        json={"categoria": "Roupas", "descricao": "Algodão"},
     )
 
     pagina = client.get(f"/product/{produto_id}").text
     assert "Esgotado" in pagina
     assert "Algodão" in pagina
     assert "Roupas" in pagina
-    assert '<span class="product-detail-tag">praia</span>' in pagina
 
 
 def test_estoque_mostra_situacao_de_cada_produto(client):
@@ -347,7 +346,6 @@ def test_busca_do_estoque_procura_em_todos_os_produtos(client):
         json={
             "nome": "Café Especial",
             "categoria": "Bebidas",
-            "tag": "grão",
             "preco": 30,
             "quantidade_em_estoque": 3,
         },
@@ -356,7 +354,7 @@ def test_busca_do_estoque_procura_em_todos_os_produtos(client):
     # o café é o 36º produto: fora da primeira página
     assert "Café Especial" not in client.get("/stock").text
 
-    for busca in ("cafe", "CAFÉ", "bebidas", "grao", "cafe especial"):
+    for busca in ("cafe", "CAFÉ", "bebidas", "cafe especial"):
         dados = client.get("/stock/linhas", params={"busca": busca}).json()
         assert dados["total"] == 1, busca
         assert "Café Especial" in dados["html"]

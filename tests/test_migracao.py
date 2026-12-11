@@ -68,7 +68,7 @@ def test_banco_antigo_com_preco_inteiro_aceita_centavos(tmp_path):
                 descricao VARCHAR NOT NULL, categoria VARCHAR NOT NULL,
                 tag VARCHAR NOT NULL, imagem VARCHAR
             );
-            INSERT INTO produto VALUES (1, 3, 'Caneca', 20, '', '', '', NULL);
+            INSERT INTO produto VALUES (1, 3, 'Caneca', 20, '', '', 'promo', NULL);
             """
         )
 
@@ -90,6 +90,12 @@ def test_banco_antigo_com_preco_inteiro_aceita_centavos(tmp_path):
 
         with Session(engine) as session:
             assert session.get(Produto, 1).preco == 19.9
+
+        # a coluna das tags antigas sai, e produtos novos são aceitos
+        assert "tag" not in {c["name"] for c in inspect(engine).get_columns("produto")}
+        with Session(engine) as session:
+            session.add(Produto(nome="Copo", preco=5, quantidade_em_estoque=1))
+            session.commit()
         engine.dispose()
     finally:
         database.engine = original
