@@ -662,3 +662,99 @@
   opacity: 0.6;
   cursor: progress;
 }
+
+/* ---- Ações do Estoque: botões de ícone (cabem sem rolar a tabela) ---- */
+
+.acoes-icones {
+  display: flex;
+  gap: 6px;
+}
+.icone-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+}
+.icone-btn svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.icone-btn:disabled {
+  opacity: 0.5;
+  cursor: progress;
+}
+#stock-table .actions-cell {
+  width: 1%; /* só o necessário para os botões */
+}
+#stock-table a.product-name:hover {
+  text-decoration: underline;
+}
+
+/* ---- Modal de produto do Estoque: duas colunas no desktop ---- */
+
+.produto-form,
+.produto-form-coluna {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.produto-form-coluna > * {
+  flex-shrink: 0;
+}
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.campo > span {
+  font-size: 13px;
+  font-weight: 600;
+  color: #4b5563;
+}
+.campo input {
+  width: 100%;
+  box-sizing: border-box;
+}
+.campos-numeros {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  align-items: end; /* rótulo que quebra a linha não desalinha os campos */
+}
+/* títulos de Atributos e Fotos no mesmo estilo dos rótulos dos campos */
+.produto-form .atributos-cabecalho > span,
+.produto-form .fotos-cabecalho > span {
+  font-size: 13px;
+  font-weight: 600;
+  color: #4b5563;
+}
+.produto-form .fotos-cabecalho {
+  margin-top: 8px;
+}
+
+@media (min-width: 900px) {
+  #product-modal .modal-content {
+    max-width: 880px;
+  }
+  .produto-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+  }
+  .produto-form-coluna + .produto-form-coluna {
+    padding-left: 24px;
+    border-left: 1px solid #eceef6;
+  }
+  #product-modal #modal-descricao {
+    min-height: 150px;
+  }
+}
