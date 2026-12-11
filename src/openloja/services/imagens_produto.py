@@ -1,13 +1,16 @@
 """Fotos dos produtos: várias por produto, a primeira é a principal."""
 
+import os
 import secrets
+import shutil
 from collections.abc import Sequence
 
 from fastapi import HTTPException, UploadFile
 from sqlmodel import Session, col, select
 
 from ..models import Produto, ProdutoImagem
-from .miniaturas import miniatura, otimizar
+from ..config import settings
+from .miniaturas import PASTA, miniatura, otimizar
 from .uploads import apagar_imagem, salvar_imagem, validar_imagem
 
 MAX_FOTOS = 10
@@ -81,6 +84,39 @@ def tornar_principal(session: Session, produto: Produto, imagem_id: int) -> None
     foto = _foto_ou_404(session, produto, imagem_id)
     outras = [f for f in listar(session, produto.id) if f.id != foto.id]
     _renumerar(session, produto, [foto, *outras])
+
+
+def copiar(session: Session, origem: Produto, destino: Produto) -> list[str]:
+    """Copia as fotos de `origem` para `destino`, cada uma num arquivo próprio.
+
+    Arquivos separados: apagar a foto de um produto não pode tirar a do
+    outro. Devolve os caminhos criados (para apagar se o commit falhar).
+    """
+    copias = []
+    novas = []
+    for foto in listar(session, origem.id):
+        caminho = foto.caminho
+        if caminho.startswith("images/"):
+            nome = os.path.basename(caminho)
+            original = settings.upload_dir / nome
+            if not original.exists():
+                continue
+            extensao = os.path.splitext(nome)[1]
+            novo_nome = f"produto{destino.id}_{secrets.token_hex(4)}{extensao}"
+            shutil.copyfile(original, settings.upload_dir / novo_nome)
+            caminho = f"images/{novo_nome}"
+            copias.append(caminho)
+            mini = settings.upload_dir / PASTA / (os.path.splitext(nome)[0] + ".webp")
+            if mini.exists():
+                shutil.copyfile(
+                    mini,
+                    settings.upload_dir / PASTA / (os.path.splitext(novo_nome)[0] + ".webp"),
+                )
+        nova = ProdutoImagem(produto_id=destino.id, caminho=caminho)
+        session.add(nova)
+        novas.append(nova)
+    _renumerar(session, destino, novas)
+    return copias
 
 
 def apagar_arquivos(caminhos: list[str]) -> None:

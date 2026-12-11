@@ -206,3 +206,58 @@ def test_estoque_mostra_a_foto_principal(client):
     pagina = client.get("/stock").text
     assert f'class="stock-thumb" src="{a["url"]}"' in pagina
     assert "stock-thumb-vazia" in pagina
+
+
+def test_duplicar_copia_campos_atributos_e_fotos(client):
+    vendedor_logado(client)
+    origem = criar_produto(client, nome="Camiseta")
+    client.put(
+        f"/produtos/{origem}",
+        json={"categoria": "Roupas", "descricao": "Algodão", "preco_custo": 10},
+    )
+    client.put(
+        f"/produtos/{origem}/atributos",
+        json=[{"atributo": "Cor", "valor": "Azul"}, {"atributo": "Tamanho", "valor": "M"}],
+    )
+    fotos_origem = enviar(client, origem, "a.png", "b.png").json()
+
+    resposta = client.post(f"/produtos/{origem}/duplicar")
+    assert resposta.status_code == 200
+    copia = resposta.json()
+    assert copia["id"] != origem
+    assert copia["nome"] == "Camiseta (cópia)"
+    assert copia["categoria"] == "Roupas"
+    assert copia["descricao"] == "Algodão"
+    assert copia["preco_custo"] == 10
+    assert copia["atributos"] == [
+        {"atributo": "Cor", "valor": "Azul"},
+        {"atributo": "Tamanho", "valor": "M"},
+    ]
+
+    # fotos em arquivos próprios, na mesma ordem
+    fotos_copia = client.get(f"/produtos/{copia['id']}/imagens").json()
+    assert len(fotos_copia) == 2
+    assert fotos_copia[0]["principal"]
+    assert {f["url"] for f in fotos_copia}.isdisjoint(f["url"] for f in fotos_origem)
+    assert [arquivo(f["url"]).read_bytes() for f in fotos_copia] == [
+        arquivo(f["url"]).read_bytes() for f in fotos_origem
+    ]
+
+    # mudar a cópia (ex.: outra cor) não mexe no original
+    client.put(
+        f"/produtos/{copia['id']}/atributos",
+        json=[{"atributo": "Cor", "valor": "Vermelho"}, {"atributo": "Tamanho", "valor": "M"}],
+    )
+    client.delete(f"/produtos/{copia['id']}")
+    original = client.get(f"/produtos/{origem}").json()
+    assert {"atributo": "Cor", "valor": "Azul"} in original["atributos"]
+    assert all(arquivo(f["url"]).exists() for f in fotos_origem)
+
+
+def test_duplicar_exige_vendedor_e_produto_existente(client):
+    vendedor_logado(client)
+    produto_id = criar_produto(client)
+    assert client.post("/produtos/999/duplicar").status_code == 404
+
+    client.cookies.clear()
+    assert client.post(f"/produtos/{produto_id}/duplicar").status_code in (401, 403)

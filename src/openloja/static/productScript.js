@@ -37,6 +37,30 @@ document.getElementById("modal-cancel").addEventListener("click", () => {
   modal.classList.add("hidden");
 });
 
+// aberto pelo "Duplicar": a cópia já vem com o editor aberto
+if (new URLSearchParams(window.location.search).has("editar")) {
+  history.replaceState(null, "", window.location.pathname);
+  editBtn.click();
+}
+
+// ---- Duplicar (variações: outra cor, outro tamanho...) ----
+const botaoDuplicar = document.getElementById("duplicate-product-btn");
+
+botaoDuplicar.addEventListener("click", async () => {
+  if (botaoDuplicar.disabled) return;
+  botaoDuplicar.disabled = true;
+  const resposta = await fetch(`/produtos/${botaoDuplicar.dataset.id}/duplicar`, {
+    method: "POST",
+  });
+  if (!resposta.ok) {
+    botaoDuplicar.disabled = false;
+    alert("Erro ao duplicar o produto.");
+    return;
+  }
+  const copia = await resposta.json();
+  window.location.href = `/product/${copia.id}?editar=1`;
+});
+
 // travado enquanto salva: um segundo clique gravaria tudo duas vezes
 const botaoSalvar = document.getElementById("modal-save");
 

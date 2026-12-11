@@ -16,6 +16,7 @@ from ..models import (
     Cliente,
     Loja,
     Produto,
+    ProdutoAtributo,
     Reserva,
     ReservaProdutoLink,
     Vendedor,
@@ -228,6 +229,34 @@ def atualizar_produto(
     session.commit()
     session.refresh(produto)
     return produto
+
+
+# cópia do produto (campos, atributos e fotos), para cadastrar variações
+# (outra cor, outro tamanho) mudando só o que difere
+@router.post("/produtos/{produto_id}/duplicar", responses=NOT_FOUND)
+def duplicar_produto(produto_id: int, admin: Admin, session: SessionDep):
+    origem = _produto_ou_404(session, produto_id)
+    copia = Produto(
+        **origem.model_dump(exclude={"id", "imagem", "nome"}),
+        nome=f"{origem.nome} (cópia)",
+    )
+    session.add(copia)
+    session.flush()
+
+    for pa in origem.atributos:
+        session.add(
+            ProdutoAtributo(
+                produto_id=copia.id, atributo_id=pa.atributo_id, valor=pa.valor
+            )
+        )
+    arquivos = fotos.copiar(session, origem, copia)
+    try:
+        session.commit()
+    except Exception:
+        fotos.apagar_arquivos(arquivos)
+        raise
+    session.refresh(copia)
+    return {**copia.model_dump(), "atributos": copia.lista_atributos}
 
 
 # ---- atributos (Cor: Azul, Material: Algodão...) ----

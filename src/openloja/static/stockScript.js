@@ -286,6 +286,43 @@ function abrirModal({
 
 function fecharModal() {
   modal.classList.add("hidden");
+  // a cópia criada pelo "Duplicar" já existe: mostra ela na lista
+  if (recarregarAoFechar) window.location.reload();
+}
+
+// ---- Duplicar (variações: outra cor, outro tamanho...) ----
+let recarregarAoFechar = false;
+
+async function duplicarProduto(botao) {
+  if (botao.disabled) return;
+  botao.disabled = true;
+  let copia;
+  try {
+    const resposta = await fetch(`/produtos/${botao.dataset.id}/duplicar`, {
+      method: "POST",
+    });
+    if (!resposta.ok) throw new Error(resposta.status);
+    copia = await resposta.json();
+  } catch {
+    alert("Erro ao duplicar o produto.");
+    return;
+  } finally {
+    botao.disabled = false;
+  }
+
+  recarregarAoFechar = true;
+  abrirModal({
+    id: copia.id,
+    nome: copia.nome,
+    descricao: copia.descricao,
+    categoria: copia.categoria,
+    atributos: copia.atributos,
+    quantidade: copia.quantidade_em_estoque,
+    preco: copia.preco,
+    custo: copia.preco_custo,
+  });
+  modalTitle.textContent = "Editar cópia";
+  modalNome.select();
 }
 
 document
@@ -309,6 +346,12 @@ corpoTabela.addEventListener("click", (evento) => {
       preco: linha.dataset.preco,
       custo: linha.dataset.custo,
     });
+    return;
+  }
+
+  const duplicar = evento.target.closest(".duplicate-btn");
+  if (duplicar) {
+    duplicarProduto(duplicar);
     return;
   }
 
