@@ -67,9 +67,9 @@ header {
   gap: 18px;
   margin-bottom: 24px;
 }
-/* home do dono: Hoje e Este mês dividem a largura; Estoque ocupa a linha toda */
+/* home do dono: Hoje, Este mês e Estoque dividem a largura */
 .home-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 24px;
 }
 @media (max-width: 700px) {
@@ -81,9 +81,6 @@ header {
   display: flex;
   flex-direction: column;
   gap: 18px;
-}
-.card-group-full {
-  grid-column: 1 / -1;
 }
 .card-group h3 {
   margin: 0;

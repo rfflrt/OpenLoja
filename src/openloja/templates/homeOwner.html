@@ -37,10 +37,6 @@
                     <div class="value">{{ receita_hoje_fmt }}</div>
                     <small>{{ vendas_hoje }} venda{{ "s" if vendas_hoje != 1 }}</small>
                 </a>
-                <a class="card card-link" href="/statistics">
-                    <h2>Lucro</h2>
-                    <div class="value">{{ lucro_hoje_fmt }}</div>
-                </a>
             </section>
             <section class="card-group">
                 <h3>Este mês</h3>
@@ -49,12 +45,8 @@
                     <div class="value">{{ receita_mensal_fmt }}</div>
                     <small>{{ vendas_mes }} venda{{ "s" if vendas_mes != 1 }}</small>
                 </a>
-                <a class="card card-link" href="/statistics">
-                    <h2>Lucro</h2>
-                    <div class="value">{{ lucro_mensal_fmt }}</div>
-                </a>
             </section>
-            <section class="card-group card-group-full">
+            <section class="card-group">
                 <h3>Estoque</h3>
                 <a class="card card-link" href="/stock">
                     <h2>Valor do Estoque</h2>
@@ -63,6 +55,21 @@
                 </a>
             </section>
         </div>
+
+        <div class="panel">
+            <div class="panel-header">
+                <h2 id="home-grafico-titulo">Vendas por dia</h2>
+                <div class="segmented" data-grupo="metrica-home" role="group" aria-label="Métrica">
+                    <button type="button" data-valor="receita" class="ativo">Receita</button>
+                    <button type="button" data-valor="vendas">Vendas</button>
+                </div>
+            </div>
+            <div class="chart-box"><canvas id="home-days-chart" aria-label="Gráfico de vendas por dia do mês atual" role="img"></canvas></div>
+        </div>
     </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    <script src="{{ static_url('graficos.js') }}"></script>
+    <script src="{{ static_url('homeGrafico.js') }}"></script>
 </body>
 </html>

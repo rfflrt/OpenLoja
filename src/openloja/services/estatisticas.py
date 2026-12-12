@@ -114,14 +114,11 @@ def resumo_home(session: Session, agora: datetime | None = None) -> dict:
     vendas = vendas_concluidas(session)
     vendas_mes = [r for r in vendas if _mesmo_mes(r.data_conclusao, agora)]
     vendas_hoje = [r for r in vendas_mes if r.data_conclusao.date() == agora.date()]
-    custos = custo_por_venda(session, vendas_mes)
 
     return {
         "receita_mensal": sum(r.valor_final for r in vendas_mes),
-        "lucro_mensal": _lucro(vendas_mes, custos),
         "vendas_mes": len(vendas_mes),
         "receita_hoje": sum(r.valor_final for r in vendas_hoje),
-        "lucro_hoje": _lucro(vendas_hoje, custos),
         "vendas_hoje": len(vendas_hoje),
         "estoque": resumo_estoque(produtos),
     }

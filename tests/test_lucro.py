@@ -10,7 +10,6 @@ from openloja import database
 from openloja.models import Reserva
 from openloja.services.estatisticas import (
     custo_por_venda,
-    resumo_home,
     vendas_concluidas,
 )
 
@@ -228,28 +227,14 @@ def test_banco_antigo_ganha_colunas_de_custo(tmp_path):
         database.engine = original
 
 
-def test_home_mostra_lucro_de_hoje_e_do_mes(vendedor):
+def test_home_nao_mostra_lucro(vendedor):
     produto_id = criar_produto_com_custo(vendedor, preco=100, custo=60)
-    vender(vendedor, produto_id)  # hoje: 100 - 60 = 40
-    ontem = vender(vendedor, produto_id, quantidade=2)  # 200 - 120 = 80
-
-    agora = datetime.now()
-    with sessao_db() as session:
-        reserva = session.get(Reserva, ontem)
-        # outro dia do mesmo mês (ou o próprio dia 1, se hoje for dia 1)
-        reserva.data_conclusao = agora.replace(day=1 if agora.day > 1 else 2)
-        session.add(reserva)
-        session.commit()
-
-    with sessao_db() as session:
-        resumo = resumo_home(session, agora)
-    assert resumo["lucro_hoje"] == 40
-    assert resumo["lucro_mensal"] == 120
+    vender(vendedor, produto_id)
 
     pagina = vendedor.get("/home").text
-    assert "Hoje" in pagina
-    assert "Este mês" in pagina
-    assert "R$ 120,00" in pagina
+    assert "R$ 100,00" in pagina  # vendas de hoje e receita do mês
+    assert "Lucro" not in pagina
+    assert "R$ 40,00" not in pagina
 
 
 def test_custo_do_estoque_nas_estatisticas_e_nao_na_home(vendedor):
