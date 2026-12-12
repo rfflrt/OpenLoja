@@ -26,6 +26,7 @@
                 <a href="/clientes">Clientes</a>
                 <a href="/statistics">Estatísticas</a>
                 <a href="/settings">Configurações</a>
+                {% include "_sair.html" %}
             </nav>
         </header>
 
@@ -73,7 +74,7 @@
                 </label>
                 <label>
                     <input type="radio" name="tipo-comprador" value="presencial">
-                    Venda presencial
+                    Cliente não cadastrado
                 </label>
             </div>
 
@@ -88,8 +89,21 @@
             </div>
 
             <div id="campo-presencial" class="modal-field" hidden>
-                <label for="modal-nome-comprador">Nome do comprador</label>
+                <label for="modal-nome-comprador">Nome do cliente</label>
                 <input type="text" id="modal-nome-comprador" maxlength="120" placeholder="Ex.: Maria Silva" autocomplete="off">
+
+                <label class="checkbox-row cadastrar-cliente">
+                    <input type="checkbox" id="modal-cadastrar">
+                    Cadastrar este cliente
+                </label>
+                <p class="field-hint">Cria a ficha, para acompanhar o que levou e vender fiado.</p>
+
+                <div id="campo-novo-cliente" class="modal-field novo-cliente-campos" hidden>
+                    <label for="modal-novo-telefone">Telefone / WhatsApp</label>
+                    <input type="tel" id="modal-novo-telefone" maxlength="40" placeholder="Ex.: (11) 99999-9999" autocomplete="off">
+                    <label for="modal-novo-observacoes">Observações</label>
+                    <textarea id="modal-novo-observacoes" maxlength="2000" rows="2" placeholder="Só você vê (endereço, preferências, combinados...)"></textarea>
+                </div>
             </div>
 
             <label for="modal-produto-busca">Adicionar produto</label>

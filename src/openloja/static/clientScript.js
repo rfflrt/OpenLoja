@@ -40,22 +40,3 @@ function filterTable(searchTerm) {
     }
   });
 }
-
-function logout(event) {
-  event.preventDefault();
-  fetch('/logout', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json'
-    }
-  })
-  .then(response => {
-    if (response.ok) {
-      window.location.href = '/';
-    } else {
-      console.error('Erro ao fazer logout');
-    }
-  })
-  .catch(error => console.error('Erro:', error));
-}
-

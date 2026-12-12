@@ -48,6 +48,38 @@ def test_logout_remove_cookie(client):
     assert "session" not in client.cookies
 
 
+def test_botao_sair_encerra_a_sessao_e_volta_para_a_loja(client):
+    criar_usuario(client, "dono")
+    login(client, "dono")
+    assert 'action="/sair"' in client.get("/home").text
+
+    resposta = client.post("/sair", follow_redirects=False)
+    assert resposta.status_code == 303
+    assert resposta.headers["location"] == "/"
+    assert "session" not in client.cookies
+    assert client.get("/home", follow_redirects=False).status_code != 200
+
+
+def test_paginas_tem_botao_sair(client):
+    criar_usuario(client, "dono")
+    login(client, "dono")
+    for pagina in (
+        "/home",
+        "/stock",
+        "/orders",
+        "/clientes",
+        "/statistics",
+        "/settings",
+    ):
+        assert 'action="/sair"' in client.get(pagina).text, pagina
+
+    criar_usuario(client, "ana")
+    client.post("/sair")
+    login(client, "ana")
+    assert 'action="/sair"' in client.get("/cliente").text
+    assert 'action="/sair"' in client.get("/").text
+
+
 def test_pagina_inicial_pede_criacao_de_conta_quando_nao_ha_vendedor(client):
     resposta = client.get("/")
     assert resposta.status_code == 200

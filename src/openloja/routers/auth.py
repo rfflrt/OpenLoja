@@ -136,6 +136,14 @@ def logar(dados: Usuario, response: Response, session: SessionDep):
     raise HTTPException(404, "Usuário ou senha incorretos.")
 
 
+# botão "Sair" das páginas (formulário): encerra a sessão e volta para a loja
+@router.post("/sair", include_in_schema=False)
+def sair():
+    resposta = RedirectResponse(url="/", status_code=303)
+    encerrar_sessao(resposta)
+    return resposta
+
+
 @router.post("/logout")
 def deslogar(response: Response):
     encerrar_sessao(response)

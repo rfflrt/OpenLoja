@@ -42,6 +42,15 @@
                         <span>Carrinho</span>
                         <span class="badge" id="cart-count" style="display: none;">0</span>
                     </a>
+
+                    {% if usuario %}
+                    <form method="post" action="/sair" class="form-sair-vitrine">
+                        <button type="submit" class="login-btn" title="Sair da conta">
+                            <i class="fas fa-sign-out-alt"></i>
+                            <span>Sair</span>
+                        </button>
+                    </form>
+                    {% endif %}
                 </div>
 
                 <div class="logo">

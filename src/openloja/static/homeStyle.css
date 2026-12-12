@@ -184,3 +184,27 @@ header {
     font-size: 14px;
   }
 }
+
+/* "Sair" na barra de navegação: um formulário, com a cara dos links */
+.form-sair {
+  display: contents;
+}
+.form-sair button {
+  padding: 12px 18px;
+  border: 1px solid var(--cor-primaria, #232978);
+  border-radius: 10px;
+  background: white;
+  color: var(--cor-primaria, #232978);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.form-sair button:hover {
+  background: #f3f4ff;
+}
+@media (max-width: 700px) {
+  .form-sair button {
+    padding: 8px 12px;
+    font-size: 14px;
+  }
+}

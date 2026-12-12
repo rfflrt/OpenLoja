@@ -66,6 +66,15 @@ def editar_cliente(
     return {"id": cliente.id, "nome": cliente.nome}
 
 
+# apaga o cliente; as vendas dele ficam como presenciais (estatísticas mantidas)
+@router.delete("/clientes/{cliente_id}", responses=NOT_FOUND)
+def excluir_cliente(cliente_id: int, admin: Admin, session: SessionDep):
+    cliente = svc.buscar_cliente(session, cliente_id)
+    svc_clientes.excluir(session, cliente)
+    session.commit()
+    return {"ok": True}
+
+
 # junta outra ficha a esta (ex.: a conta que o cliente criou no site)
 @router.post("/clientes/{cliente_id}/mesclar", responses=NOT_FOUND)
 def mesclar_clientes(

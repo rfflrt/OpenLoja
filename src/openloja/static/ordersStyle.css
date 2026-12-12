@@ -223,3 +223,16 @@
   height: 16px;
   accent-color: var(--cor-primaria, #232978);
 }
+
+/* "Cadastrar este cliente": checkbox e campos extras da ficha */
+.cadastrar-cliente {
+  margin-top: 4px;
+}
+.novo-cliente-campos {
+  padding: 12px;
+  border-radius: 10px;
+  background: #f6f7fb;
+}
+.novo-cliente-campos textarea {
+  min-height: 64px;
+}

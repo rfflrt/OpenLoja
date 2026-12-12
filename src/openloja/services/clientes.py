@@ -104,6 +104,33 @@ def mesclar(session: Session, destino: Cliente, origem_id: int) -> None:
     session.delete(origem)
 
 
+def excluir(session: Session, cliente: Cliente) -> None:
+    """Apaga o cliente (e a conta no site, se tiver) sem perder o histórico.
+
+    As vendas e os pagamentos ficam, como vendas presenciais com o nome
+    dele, e as avaliações ficam sem autor; assim estoque, estatísticas e o
+    que falta receber não mudam. Só o carrinho vai embora.
+    """
+    for reserva in session.exec(
+        select(Reserva).where(Reserva.cliente_id == cliente.id)
+    ).all():
+        reserva.cliente_id = None
+        reserva.nome_comprador = cliente.nome
+        session.add(reserva)
+    for avaliacao in session.exec(
+        select(Avaliacao).where(Avaliacao.cliente_id == cliente.id)
+    ).all():
+        avaliacao.cliente_id = None
+        session.add(avaliacao)
+    for carrinho in session.exec(
+        select(Carrinho).where(Carrinho.cliente_id == cliente.id)
+    ).all():
+        session.delete(carrinho)  # os itens (carrinhoprodutolink) vão junto
+    session.flush()
+    session.expire(cliente)  # as listas de relação já não valem
+    session.delete(cliente)
+
+
 def _juntar_carrinhos(session: Session, destino: Cliente, origem: Cliente) -> None:
     do_origem = session.exec(
         select(Carrinho).where(Carrinho.cliente_id == origem.id)

@@ -1021,3 +1021,8 @@ body {
   text-align: center;
   color: #868e96;
 }
+
+/* "Sair" na vitrine (só logado) */
+.form-sair-vitrine {
+  display: contents;
+}

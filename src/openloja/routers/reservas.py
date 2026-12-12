@@ -3,12 +3,13 @@
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, Request
-from sqlmodel import select
+from sqlmodel import Session, select
 
 from ..database import SessionDep
 from ..dependencies import ActiveUser, Admin
 from ..models import Cliente, Pagamento, Produto, Reserva, Vendedor
 from ..schemas import PagamentoCreate, ReservaCreate, ReservaUpdate, ValorEfetivoUpdate
+from ..services import clientes as svc_clientes
 from ..services import reservas as svc
 from ..services.atributos import carregar_atributos
 from ..templating import templates
@@ -63,10 +64,27 @@ def orders_linhas(
     return {"html": html, "quantidade": len(reservas), "total": total}
 
 
+def _cliente_da_venda(
+    session: Session, dados: ReservaCreate | ReservaUpdate
+) -> int | None:
+    """O cliente_id informado ou, com "novo_cliente", o da ficha criada agora."""
+    if dados.novo_cliente is None:
+        return dados.cliente_id
+    if dados.cliente_id is not None or (dados.nome_comprador or "").strip():
+        raise HTTPException(
+            400, "Cadastre um cliente novo ou escolha um comprador, não ambos."
+        )
+    cliente = Cliente(nome="")
+    svc_clientes.preencher(cliente, dados.novo_cliente)
+    session.add(cliente)
+    session.flush()  # gera o id; tudo é desfeito se a venda falhar
+    return cliente.id
+
+
 # Cria uma reserva.
 # - cliente: a reserva é sempre dele.
 # - vendedor: informa "cliente_id" (cliente cadastrado) ou "nome_comprador"
-#   (venda presencial, sem cadastro). Com "concluir": true a venda já é
+#   (venda presencial, sem cadastro) ou "novo_cliente" (cria a ficha na hora). Com "concluir": true a venda já é
 #   efetivada na hora, descontando o estoque.
 @router.post(
     "/reservas",
@@ -81,7 +99,11 @@ def criar_reserva(dados: ReservaCreate, user: ActiveUser, session: SessionDep):
 
     if isinstance(user, Vendedor):
         svc.definir_comprador(
-            session, reserva, dados.cliente_id, dados.nome_comprador, obrigatorio=True
+            session,
+            reserva,
+            _cliente_da_venda(session, dados),
+            dados.nome_comprador,
+            obrigatorio=True,
         )
     else:
         if not dados.itens:
@@ -132,7 +154,9 @@ def editar_reserva(
     if reserva.concluida:
         raise HTTPException(400, "Reserva já concluída não pode ser editada")
 
-    svc.definir_comprador(session, reserva, dados.cliente_id, dados.nome_comprador)
+    svc.definir_comprador(
+        session, reserva, _cliente_da_venda(session, dados), dados.nome_comprador
+    )
 
     if dados.itens:
         svc.definir_itens(session, reserva, dados.itens)

@@ -20,10 +20,20 @@ class ReservaItemInput(SQLModel):
     quantidade: int = Field(default=1, ge=1)
 
 
+class ClienteDados(SQLModel):
+    """Ficha do cliente preenchida pelo vendedor."""
+
+    nome: str = Field(max_length=120)
+    telefone: str = Field(default="", max_length=40)
+    observacoes: str = Field(default="", max_length=2000)
+
+
 class ReservaCreate(SQLModel):
     # vendedor: informe cliente_id OU nome_comprador (venda presencial)
     cliente_id: int | None = None
     nome_comprador: str | None = None
+    # vendedor: cadastra o comprador na hora (cria a ficha e liga a venda)
+    novo_cliente: ClienteDados | None = None
     itens: list[ReservaItemInput] = []
     # efetiva a venda na hora (desconta estoque), comum em vendas presenciais
     concluir: bool = False
@@ -37,6 +47,7 @@ class ReservaCreate(SQLModel):
 class ReservaUpdate(SQLModel):
     cliente_id: int | None = None
     nome_comprador: str | None = None
+    novo_cliente: ClienteDados | None = None
     itens: list[ReservaItemInput] | None = None
     # obrigatório ao deixar a reserva sem itens; ignorado com itens
     valor: float | None = None
@@ -52,14 +63,6 @@ class PagamentoCreate(SQLModel):
     valor: float
     # dia em que o dinheiro entrou (hoje se omitido)
     data: date | None = None
-
-
-class ClienteDados(SQLModel):
-    """Ficha do cliente preenchida pelo vendedor."""
-
-    nome: str = Field(max_length=120)
-    telefone: str = Field(default="", max_length=40)
-    observacoes: str = Field(default="", max_length=2000)
 
 
 class MesclarClientes(SQLModel):

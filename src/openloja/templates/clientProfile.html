@@ -24,6 +24,7 @@
                 <a href="/clientes">&larr; Clientes</a>
                 <a href="/orders">Pedidos</a>
                 <a href="/home">Home</a>
+                {% include "_sair.html" %}
             </nav>
         </header>
 
@@ -45,7 +46,10 @@
                     <p class="ficha-observacoes">{{ cliente.observacoes }}</p>
                     {% endif %}
                 </div>
-                <button type="button" class="secondary-btn" id="editar-ficha-btn">Editar ficha</button>
+                <div class="ficha-botoes">
+                    <button type="button" class="secondary-btn" id="editar-ficha-btn">Editar ficha</button>
+                    <button type="button" class="secondary-btn danger-btn" id="excluir-cliente-btn">Excluir cliente</button>
+                </div>
             </div>
         </div>
 
@@ -200,6 +204,23 @@
 
         document.getElementById("editar-ficha-btn").addEventListener("click", async () => {
             if (await abrirFichaCliente(cliente)) window.location.reload();
+        });
+
+        document.getElementById("excluir-cliente-btn").addEventListener("click", async () => {
+            const aviso = [
+                `Excluir ${cliente.nome}?`,
+                {% if cliente.usuario %}"A conta no site também será apagada (não poderá mais entrar).",{% endif %}
+                "As vendas continuam no sistema como vendas presenciais com o nome do cliente, e as estatísticas não mudam.",
+                {% if em_aberto %}"Ainda falta receber {{ em_aberto|moeda }}: essas vendas continuam em Pedidos para receber.",{% endif %}
+            ].join("\n\n");
+            if (!confirm(aviso)) return;
+            const resposta = await fetch(`/clientes/${cliente.id}`, { method: "DELETE" });
+            if (resposta.ok) {
+                window.location.href = "/clientes";
+            } else {
+                const erro = await resposta.json().catch(() => ({}));
+                alert(erro.detail || "Erro ao excluir o cliente.");
+            }
         });
 
         document.getElementById("pedidos-table").addEventListener("click", async (e) => {

@@ -7,7 +7,14 @@ import pytest
 from sqlmodel import select
 
 from openloja import database
-from openloja.models import Avaliacao, Carrinho, Cliente, Pagamento, Reserva
+from openloja.models import (
+    Avaliacao,
+    Carrinho,
+    CarrinhoProdutoLink,
+    Cliente,
+    Pagamento,
+    Reserva,
+)
 
 from helpers import (
     criar_produto,
@@ -87,6 +94,90 @@ def test_vendedor_cadastra_cliente_sem_conta(loja):
         assert session.get(Cliente, cliente_id).nome == "Maria S."
 
 
+def test_venda_cadastra_cliente_nao_cadastrado(loja):
+    """ "Cadastrar este cliente" no card da venda: cria a ficha e liga a venda."""
+    client, produto_id = loja
+    resposta = client.post(
+        "/reservas",
+        json={
+            "novo_cliente": {
+                "nome": "  Carla Nova ",
+                "telefone": "11 98888-0000",
+                "observacoes": "Mora perto",
+            },
+            "itens": [{"produto_id": produto_id, "quantidade": 1}],
+            "concluir": True,
+            "valor_pago": 30,
+        },
+    )
+    assert resposta.status_code == 200, resposta.text
+    reserva_id = resposta.json()["id"]
+
+    with sessao_db() as session:
+        reserva = session.get(Reserva, reserva_id)
+        assert reserva.nome_comprador is None
+        assert reserva.em_aberto == 70  # fiado liberado: agora tem ficha
+        cliente = session.get(Cliente, reserva.cliente_id)
+        assert cliente.nome == "Carla Nova"
+        assert cliente.telefone == "11 98888-0000"
+        assert cliente.observacoes == "Mora perto"
+        assert cliente.usuario is None
+
+    assert "Carla Nova" in client.get("/clientes").text
+
+
+def test_venda_com_novo_cliente_invalida_nao_deixa_ficha(loja):
+    client, produto_id = loja
+    corpo = {
+        "novo_cliente": {"nome": "Fantasma"},
+        "itens": [{"produto_id": produto_id, "quantidade": 999}],
+        "concluir": True,
+    }
+    assert client.post("/reservas", json=corpo).status_code == 400
+
+    # nome em branco, ou junto com outro comprador, é recusado
+    corpo["itens"][0]["quantidade"] = 1
+    corpo["novo_cliente"] = {"nome": "  "}
+    assert client.post("/reservas", json=corpo).status_code == 400
+    corpo["novo_cliente"] = {"nome": "Fantasma"}
+    corpo["nome_comprador"] = "Outro"
+    assert client.post("/reservas", json=corpo).status_code == 400
+
+    with sessao_db() as session:
+        nomes = [c.nome for c in session.exec(select(Cliente)).all()]
+    assert "Fantasma" not in nomes
+
+
+def test_editar_reserva_cadastra_o_comprador(loja):
+    client, produto_id = loja
+    reserva_id = client.post(
+        "/reservas",
+        json={
+            "nome_comprador": "Dona Rosa",
+            "itens": [{"produto_id": produto_id, "quantidade": 1}],
+        },
+    ).json()["id"]
+
+    resposta = client.put(
+        f"/reservas/{reserva_id}",
+        json={"novo_cliente": {"nome": "Dona Rosa", "telefone": "1199"}},
+    )
+    assert resposta.status_code == 200, resposta.text
+    with sessao_db() as session:
+        reserva = session.get(Reserva, reserva_id)
+        assert reserva.nome_comprador is None
+        assert reserva.cliente.telefone == "1199"
+
+
+def test_card_da_venda_tem_cadastro_de_cliente(loja):
+    client, _ = loja
+    pagina = client.get("/orders").text
+    assert "Cliente não cadastrado" in pagina
+    assert 'id="modal-cadastrar"' in pagina
+    assert 'id="modal-novo-telefone"' in pagina
+    assert 'id="modal-novo-observacoes"' in pagina
+
+
 def test_ficha_exige_nome_e_vendedor(loja):
     client, _ = loja
     assert client.post("/clientes", json={"nome": "  "}).status_code == 400
@@ -116,6 +207,74 @@ def test_cliente_renomeado_pelo_vendedor_continua_logando(loja):
 
     assert login(client, "joao").status_code == 200
     assert "João Pereira" in client.get("/cliente").text
+
+
+# ---------------------------------------------------------------------
+# Excluir
+# ---------------------------------------------------------------------
+
+
+def test_excluir_cliente_mantem_vendas_e_estatisticas(loja):
+    client, produto_id = loja
+    criar_usuario(client, "bia")
+    login(client, "bia")
+    client.post("/carrinho/add", params={"produto_id": produto_id})
+    client.post(f"/produtos/{produto_id}/avaliacoes", json={"nota": 4, "texto": "Boa"})
+    client.post("/logout")
+    login(client, "dono")
+    bia = id_do_cliente(client, "bia")
+    client.put(f"/clientes/{bia}", json={"nome": "Bia Souza"})
+    paga = venda(client, produto_id, bia)
+    fiado = venda(client, produto_id, bia, pago=40)
+    antes = client.get("/estatisticas/meses").json()
+    estoque_antes = client.get(f"/produtos/{produto_id}").json()
+
+    resposta = client.delete(f"/clientes/{bia}")
+    assert resposta.status_code == 200, resposta.text
+
+    with sessao_db() as session:
+        assert session.get(Cliente, bia) is None
+        for reserva_id in (paga, fiado):
+            reserva = session.get(Reserva, reserva_id)
+            assert reserva.cliente_id is None
+            assert reserva.nome_comprador == "Bia Souza"
+        assert session.get(Reserva, fiado).em_aberto == 60
+        assert len(session.exec(select(Pagamento)).all()) == 2
+        assert session.exec(select(Carrinho)).all() == []
+        assert session.exec(select(CarrinhoProdutoLink)).all() == []
+        avaliacao = session.exec(select(Avaliacao)).one()
+        assert avaliacao.cliente_id is None
+
+    assert client.get("/estatisticas/meses").json() == antes
+    assert client.get(f"/produtos/{produto_id}").json() == estoque_antes
+    assert "Bia Souza" not in client.get("/clientes").text
+    # o fiado continua para receber em Pedidos e na Home
+    assert "R$ 60,00" in client.get("/home").text
+    assert (
+        client.post(f"/reservas/{fiado}/pagamentos", json={"valor": 60}).status_code
+        == 200
+    )
+
+    # a conta no site foi junto: não entra mais, e o nome fica livre
+    client.post("/logout")
+    assert login(client, "bia").status_code != 200
+    assert criar_usuario(client, "bia").status_code == 200
+
+
+def test_excluir_cliente_exige_vendedor(loja):
+    client, _ = loja
+    ficha = nova_ficha(client)
+    assert client.delete("/clientes/999999").status_code == 404
+    client.post("/logout")
+    assert client.delete(f"/clientes/{ficha}").status_code == 401
+    with sessao_db() as session:
+        assert session.get(Cliente, ficha) is not None
+
+
+def test_ficha_tem_botao_de_excluir(loja):
+    client, _ = loja
+    pagina = client.get(f"/clientes/{nova_ficha(client)}").text
+    assert 'id="excluir-cliente-btn"' in pagina
 
 
 # ---------------------------------------------------------------------
