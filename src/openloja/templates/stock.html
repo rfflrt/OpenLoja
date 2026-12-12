@@ -55,7 +55,7 @@
             </p>
             <div class="paginacao">
                 <span id="stock-contagem" aria-live="polite">{{ produtos|length }} de {{ total }} produtos</span>
-                <button type="button" id="stock-mais" class="secondary-btn" {% if produtos|length >= total %}hidden{% endif %}>Carregar mais</button>
+                <span id="stock-carregando" hidden>Carregando…</span>
             </div>
         </div>
     </div>

@@ -328,19 +328,22 @@ def _vendedor_com_produtos(client, quantidade):
 def test_estoque_mostra_a_primeira_pagina_e_carrega_o_resto(client):
     _vendedor_com_produtos(client, 35)
 
+    # mais novos primeiro: a primeira página vai do 34 ao 05
     pagina = client.get("/stock").text
     assert pagina.count("data-custo=") == 30  # um por linha
     assert "30 de 35 produtos" in pagina
-    assert "Produto 29" in pagina and "Produto 30" not in pagina
+    assert pagina.index("Produto 34") < pagina.index("Produto 33")
+    assert "Produto 05" in pagina and "Produto 04" not in pagina
 
     resto = client.get("/stock/linhas", params={"inicio": 30}).json()
     assert resto["quantidade"] == 5
     assert resto["total"] == 35
-    assert "Produto 30" in resto["html"] and "Produto 34" in resto["html"]
+    assert "Produto 04" in resto["html"] and "Produto 00" in resto["html"]
 
 
 def test_busca_do_estoque_procura_em_todos_os_produtos(client):
-    _vendedor_com_produtos(client, 35)
+    criar_usuario(client, "dono")
+    login(client, "dono")
     client.post(
         "/produtos",
         json={
@@ -350,8 +353,10 @@ def test_busca_do_estoque_procura_em_todos_os_produtos(client):
             "quantidade_em_estoque": 3,
         },
     )
+    for i in range(35):
+        criar_produto(client, nome=f"Produto {i:02d}")
 
-    # o café é o 36º produto: fora da primeira página
+    # o café é o mais antigo: fica fora da primeira página
     assert "Café Especial" not in client.get("/stock").text
 
     for busca in ("cafe", "CAFÉ", "bebidas", "cafe especial"):

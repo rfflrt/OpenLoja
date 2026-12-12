@@ -120,7 +120,7 @@ def _pagina_estoque(
     """
     produtos = session.exec(
         select(Produto)
-        .order_by(col(Produto.id))
+        .order_by(col(Produto.id).desc())  # mais novos primeiro
         .options(svc_atributos.carregar_atributos())
     ).all()
     termos = _sem_acentos(busca).split()
@@ -144,7 +144,7 @@ def stock(request: Request, admin: Admin, session: SessionDep):
     )
 
 
-# linhas do Estoque em HTML: busca e botão "Carregar mais"
+# linhas do Estoque em HTML: busca e carregamento ao rolar a página
 @router.get("/stock/linhas")
 def stock_linhas(
     admin: Admin,
