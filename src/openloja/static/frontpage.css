@@ -429,24 +429,6 @@ body {
   object-fit: cover;
 }
 
-/* Badge de "Novo" / Promoções */
-.card-badge {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  background-color: #2ed573; /* Verde para novos itens */
-  color: #ffffff;
-  font-size: 11px;
-  font-weight: bold;
-  padding: 4px 10px;
-  border-radius: 4px;
-  z-index: 10;
-}
-
-.card-badge.new-badge {
-  background-color: var(--cor-secundaria, #3b82f6); /* Alinhado ao azul do tema se preferir */
-}
-
 /* Bloco de Informações do Produto */
 .product-info {
   padding: 20px;
@@ -873,13 +855,6 @@ body {
   .product-card {
     border-radius: 10px;
     contain-intrinsic-size: auto 300px;
-  }
-
-  .card-badge {
-    top: 8px;
-    left: 8px;
-    font-size: 10px;
-    padding: 3px 7px;
   }
 
   .product-info {

@@ -6,8 +6,6 @@
 		    class="product-image"
 		    data-id="{{ produto.id }}"
 		    >
-		    <span class="card-badge new-badge">Novo</span>
-
 		    {% if produto.imagem %}
 		    <img src="/static/{{ produto.imagem|miniatura }}" alt="{{ produto.nome }}" loading="lazy" decoding="async">
 		    {% endif %}
