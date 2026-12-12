@@ -167,12 +167,18 @@ async function recortarDeNovo(foto) {
 
 // envia as mudanças de fotos depois que o produto foi salvo
 async function salvarFotos(produtoId) {
-  // remoções juntas, mas antes do envio (o limite de fotos conta as antigas)
-  await Promise.all(
-    fotosRemovidas.map((id) =>
-      fetch(`/produtos/${produtoId}/imagens/${id}`, { method: "DELETE" }),
-    ),
-  );
+  // remoções antes do envio (o limite de fotos conta as antigas) e uma de
+  // cada vez: em paralelo, uma remoção renumera as fotos que outra está
+  // tirando, o servidor recusa e a foto (às vezes a principal) fica
+  for (const id of fotosRemovidas) {
+    const resposta = await fetch(`/produtos/${produtoId}/imagens/${id}`, {
+      method: "DELETE",
+    });
+    // 404: já tinha saído (ex.: salvar de novo depois de um erro)
+    if (!resposta.ok && resposta.status !== 404) {
+      throw new Error("Não foi possível remover uma das fotos. Tente salvar de novo.");
+    }
+  }
 
   const novas = fotos.filter((f) => f.arquivo);
   let enviadas = [];
