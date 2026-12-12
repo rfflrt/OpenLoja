@@ -564,6 +564,47 @@ def test_custo_da_venda_sem_itens_e_trocado_pelo_dos_produtos(client):
     assert resposta.json()["custo"] == 16
 
 
+def test_ajustar_custo_de_venda_concluida(client):
+    criar_usuario(client, "dono")
+    login(client, "dono")
+    dados = client.post(
+        "/reservas",
+        json={"nome_comprador": "Ana", "valor": 50, "custo": 10, "concluir": True},
+    ).json()
+    reserva_id, dia = dados["id"], dados["data_conclusao"][:10]
+    assert 'data-valor-final="50.0"' in client.get("/orders").text
+
+    # só o custo
+    resposta = client.put(f"/reservas/{reserva_id}/valor-efetivo", json={"custo": 20})
+    assert resposta.status_code == 200, resposta.text
+    assert resposta.json()["custo"] == 20
+    assert resposta.json()["valor_efetivo"] == 50
+    assert client.get(f"/estatisticas/dia/{dia}").json()["vendas"][0]["lucro"] == 30
+
+    # valor e custo juntos
+    client.put(
+        f"/reservas/{reserva_id}/valor-efetivo",
+        json={"valor_efetivo": 45, "custo": 5},
+    )
+    venda = client.get(f"/estatisticas/dia/{dia}").json()["vendas"][0]
+    assert venda["valor"] == 45 and venda["lucro"] == 40
+
+
+def test_ajustar_venda_valida_custo(client):
+    criar_usuario(client, "dono")
+    login(client, "dono")
+    reserva_id = client.post(
+        "/reservas", json={"nome_comprador": "Ana", "valor": 50}
+    ).json()["id"]
+    url = f"/reservas/{reserva_id}/valor-efetivo"
+    # pendente não ajusta; nada informado ou custo negativo também não
+    assert client.put(url, json={"custo": 5}).status_code == 400
+    client.put(f"/reservas/{reserva_id}/completar", json={})
+    assert client.put(url, json={}).status_code == 400
+    assert client.put(url, json={"custo": -1}).status_code == 400
+    assert client.put(url, json={"custo": 0}).status_code == 200
+
+
 def test_custo_negativo_e_recusado(client):
     criar_usuario(client, "dono")
     login(client, "dono")

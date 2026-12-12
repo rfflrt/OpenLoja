@@ -207,16 +207,17 @@ def concluir_reserva(
     "/reservas/{reserva_id}/valor-efetivo",
     responses={
         **NOT_FOUND,
-        400: {"description": "Reserva não concluída ou valor efetivo inválido"},
+        400: {"description": "Reserva não concluída ou valor/custo inválido"},
     },
 )
 def editar_valor_efetivo(
     reserva_id: int, dados: ValorEfetivoUpdate, admin: Admin, session: SessionDep
 ):
-    if dados.valor_efetivo is None:
-        raise HTTPException(400, "Informe o novo valor efetivo.")
+    if dados.valor_efetivo is None and dados.custo is None:
+        raise HTTPException(400, "Informe o novo valor ou o novo custo.")
 
-    svc.validar_valor_efetivo(dados.valor_efetivo)
+    if dados.valor_efetivo is not None:
+        svc.validar_valor_efetivo(dados.valor_efetivo)
 
     reserva = svc.buscar_reserva(session, reserva_id)
 
@@ -225,7 +226,10 @@ def editar_valor_efetivo(
             400, "A reserva precisa estar efetivada para ajustar o valor."
         )
 
-    svc.ajustar_valor_efetivo(session, reserva, dados.valor_efetivo)
+    if dados.valor_efetivo is not None:
+        svc.ajustar_valor_efetivo(session, reserva, dados.valor_efetivo)
+    if dados.custo is not None:
+        svc.ajustar_custo(session, reserva, dados.custo)
     session.commit()
     session.refresh(reserva)
     return reserva

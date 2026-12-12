@@ -58,6 +58,8 @@ class ReservaUpdate(SQLModel):
 
 class ValorEfetivoUpdate(SQLModel):
     valor_efetivo: float | None = None
+    # "Ajustar venda": corrige o custo de uma venda concluída (o lucro muda)
+    custo: float | None = None
     # ao concluir: quanto foi pago na hora (None = tudo; menos = fiado)
     valor_pago: float | None = None
 

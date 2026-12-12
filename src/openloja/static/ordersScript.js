@@ -567,30 +567,64 @@ async function efetivarReserva(btn) {
   }
 }
 
-// ---- Ajustar valor efetivo (ex: promoção aplicada após a venda concluída) ----
-async function ajustarValorEfetivo(btn) {
-  const entrada = prompt("Novo valor efetivo da venda (R$):", "");
+// ---- Ajustar valor e custo de uma venda concluída (ex.: desconto depois) ----
+function ajustarValorEfetivo(btn) {
+  const linha = btn.closest("tr");
+  const fundo = document.createElement("div");
+  fundo.className = "modal";
+  fundo.innerHTML = `
+    <form class="modal-content">
+      <h2>Ajustar venda</h2>
+      <label class="campo"><span>Valor da venda (R$)</span>
+        <input type="number" name="valor" min="0" step="0.01" inputmode="decimal" required>
+      </label>
+      <label class="campo"><span>Custo (R$)</span>
+        <input type="number" name="custo" min="0" step="0.01" inputmode="decimal" placeholder="Em branco = sem custo">
+      </label>
+      <p class="field-hint">O lucro da venda é o valor menos o custo.</p>
+      <div class="modal-actions">
+        <button type="button" class="secondary-btn" data-cancelar>Cancelar</button>
+        <button type="submit" class="primary-btn">Salvar</button>
+      </div>
+    </form>`;
+  document.body.appendChild(fundo);
+  const form = fundo.querySelector("form");
+  form.valor.value = linha.dataset.valorFinal;
+  form.custo.value = linha.dataset.custo;
+  form.valor.select();
 
-  if (entrada === null) return; // cancelado
-
-  const numero = Number(entrada.replace(",", "."));
-  if (entrada.trim() === "" || Number.isNaN(numero) || numero < 0) {
-    alert("Valor inválido.");
-    return;
+  function fechar() {
+    fundo.remove();
+    document.removeEventListener("keydown", aoTeclar);
   }
+  function aoTeclar(e) {
+    if (e.key === "Escape") fechar();
+  }
+  document.addEventListener("keydown", aoTeclar);
+  fundo.querySelector("[data-cancelar]").addEventListener("click", fechar);
 
-  const resposta = await fetch(`/reservas/${btn.dataset.id}/valor-efetivo`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ valor_efetivo: numero }),
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const botao = form.querySelector('[type="submit"]');
+    botao.disabled = true;
+    const dados = { valor_efetivo: Number(form.valor.value) };
+    // só manda o custo se mudou (vendas antigas sem custo guardado ficam como estão)
+    if (form.custo.value !== linha.dataset.custo) {
+      dados.custo = form.custo.value === "" ? 0 : Number(form.custo.value);
+    }
+    const resposta = await fetch(`/reservas/${btn.dataset.id}/valor-efetivo`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(dados),
+    });
+    if (resposta.ok) {
+      window.location.reload();
+    } else {
+      botao.disabled = false;
+      const erro = await resposta.json().catch(() => ({}));
+      alert(erro.detail || "Erro ao ajustar a venda.");
+    }
   });
-
-  if (resposta.ok) {
-    window.location.reload();
-  } else {
-    const erro = await resposta.json().catch(() => ({}));
-    alert(erro.detail || "Erro ao ajustar o valor efetivo.");
-  }
 }
 
 // ---- Receber pagamento de venda fiado ----

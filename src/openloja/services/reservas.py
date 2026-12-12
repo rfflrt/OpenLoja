@@ -363,6 +363,14 @@ def ajustar_valor_efetivo(session: Session, reserva: Reserva, novo: float) -> No
     session.add(reserva)
 
 
+def ajustar_custo(session: Session, reserva: Reserva, custo: float) -> None:
+    """Corrige o custo guardado de uma venda concluída (muda o lucro)."""
+    if custo < 0:
+        raise HTTPException(400, "O custo não pode ser negativo.")
+    reserva.custo = round(custo, 2)
+    session.add(reserva)
+
+
 def custo_atual(session: Session, reserva_id: int) -> float:
     """Custo dos itens da reserva pelo preço de custo atual dos produtos."""
     return float(
