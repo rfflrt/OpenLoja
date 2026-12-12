@@ -444,3 +444,14 @@ def test_busca_da_vitrine_procura_em_todos_os_produtos(client):
         assert "Xícara" in dados["html"]
 
     assert client.get("/vitrine/produtos", params={"busca": "xyz"}).json()["total"] == 0
+
+
+def test_pagina_do_produto_usa_o_mesmo_modal_do_estoque(client):
+    criar_usuario(client, "dono")
+    login(client, "dono")
+    produto_id = criar_produto(client, nome="Caneca")
+
+    pagina = client.get(f"/product/{produto_id}").text
+    assert 'class="produto-form"' in pagina
+    assert 'id="modal-fotos"' in pagina
+    assert "produtoModal.js" in pagina
