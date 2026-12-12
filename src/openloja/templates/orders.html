@@ -29,7 +29,7 @@
         </header>
 
         <div class="toolbar">
-            <input type="text" id="orders-search" placeholder="Buscar por cliente ou comprador..." autocomplete="off" value="{{ busca }}">
+            <input type="text" id="orders-search" placeholder="Buscar por cliente ou comprador..." autocomplete="off">
             <div class="toolbar-actions">
                 <button type="button" id="add-order-btn" class="primary-btn">+ Nova Venda</button>
             </div>
@@ -51,7 +51,7 @@
                     {% include "_orders_linhas.html" %}
                 </tbody>
             </table>
-            <p class="empty-row" id="orders-vazio" {% if reservas %}hidden{% endif %}>{{ "Nenhum pedido encontrado." if busca else "Nenhum pedido registrado." }}</p>
+            <p class="empty-row" id="orders-vazio" {% if reservas %}hidden{% endif %}>Nenhum pedido registrado.</p>
             <div class="paginacao">
                 <span id="orders-contagem" aria-live="polite">{{ reservas|length }} de {{ total }} pedidos</span>
                 <span id="orders-carregando" hidden>Carregando…</span>

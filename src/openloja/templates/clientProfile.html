@@ -108,11 +108,18 @@
         const busca = document.getElementById("pedidos-search");
         const linhas = document.querySelectorAll("#pedidos-table tbody tr[data-produtos]");
 
-        busca.addEventListener("input", () => {
+        function filtrar() {
             const termo = busca.value.trim().toLowerCase();
             linhas.forEach((linha) => {
                 linha.style.display = linha.dataset.produtos.includes(termo) ? "" : "none";
             });
+        }
+
+        busca.addEventListener("input", filtrar);
+        // ao voltar para a página, a busca é cancelada e a lista volta completa
+        window.addEventListener("pageshow", () => {
+            busca.value = "";
+            filtrar();
         });
     </script>
 </body>

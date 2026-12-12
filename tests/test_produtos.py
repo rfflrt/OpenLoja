@@ -444,28 +444,3 @@ def test_busca_da_vitrine_procura_em_todos_os_produtos(client):
         assert "Xícara" in dados["html"]
 
     assert client.get("/vitrine/produtos", params={"busca": "xyz"}).json()["total"] == 0
-
-
-def test_estoque_abre_com_a_busca_da_url(client):
-    criar_usuario(client, "dono")
-    login(client, "dono")
-    criar_produto(client, nome="Caneca")
-    criar_produto(client, nome="Camiseta")
-
-    pagina = client.get("/stock", params={"busca": "caneca"}).text
-    assert 'value="caneca"' in pagina
-    assert "Caneca" in pagina and "Camiseta" not in pagina
-    assert "1 de 1 produtos" in pagina
-
-
-def test_vitrine_abre_com_a_busca_da_url(client):
-    criar_usuario(client, "dono")
-    login(client, "dono")
-    criar_produto(client, nome="Caneca")
-    criar_produto(client, nome="Camiseta")
-    client.post("/logout")
-
-    pagina = client.get("/homeCliente", params={"busca": "caneca"}).text
-    assert 'value="caneca"' in pagina
-    assert 'data-total="1"' in pagina
-    assert ">Caneca<" in pagina and ">Camiseta<" not in pagina

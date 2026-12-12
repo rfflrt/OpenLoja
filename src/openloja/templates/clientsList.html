@@ -71,12 +71,19 @@
         const busca = document.getElementById("clientes-search");
         const linhas = document.querySelectorAll("#clientes-table tbody tr[data-nome]");
 
-        busca.addEventListener("input", () => {
+        function filtrar() {
             const termo = busca.value.trim().toLowerCase();
             linhas.forEach((linha) => {
                 const nome = linha.dataset.nome;
                 linha.style.display = nome.includes(termo) ? "" : "none";
             });
+        }
+
+        busca.addEventListener("input", filtrar);
+        // ao voltar para a página, a busca é cancelada e a lista volta completa
+        window.addEventListener("pageshow", () => {
+            busca.value = "";
+            filtrar();
         });
     </script>
 </body>

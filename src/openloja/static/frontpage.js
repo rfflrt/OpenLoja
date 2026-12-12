@@ -58,6 +58,7 @@ const indicadorCarregando = document.getElementById("vitrine-carregando");
 let carregados = gradeProdutos.querySelectorAll(".product-card").length;
 let totalProdutos = Number(rodapeVitrine.dataset.total) || 0;
 let pedidoAtual = 0; // descarta respostas de buscas antigas
+let listaFiltrada = false; // a lista na tela é resultado de busca ou filtro
 let carregando = false;
 let rodapeVisivel = false;
 
@@ -92,7 +93,7 @@ async function carregarProdutos({ substituir }) {
     if (substituir) {
         gradeProdutos.innerHTML = dados.html;
         carregados = dados.quantidade;
-        estadoNaUrl(params);
+        listaFiltrada = params.get("busca") !== "" || params.has("filtro");
     } else {
         gradeProdutos.insertAdjacentHTML("beforeend", dados.html);
         carregados += dados.quantidade;
@@ -101,16 +102,6 @@ async function carregarProdutos({ substituir }) {
     mensagem.style.display = carregados ? "none" : "block";
     // a tela ainda não encheu: o rodapé continua visível, então busca mais
     carregarMaisSeVisivel();
-}
-
-// busca e filtros ficam na URL (?busca=...&filtro=...): recarregar ou voltar
-// para a vitrine mantém a lista
-function estadoNaUrl(params) {
-    const url = new URL(location.href);
-    url.search = "";
-    if (params.get("busca")) url.searchParams.set("busca", params.get("busca"));
-    params.getAll("filtro").forEach(f => url.searchParams.append("filtro", f));
-    history.replaceState(history.state, "", url);
 }
 
 function carregarMaisSeVisivel() {
@@ -190,18 +181,16 @@ if (botaoLimpar) {
     });
 }
 
-// a página já vem filtrada conforme a URL; se o navegador restaurou outras
-// caixas marcadas ou outro texto na busca, a lista é refeita
-function estadoDaTela() {
-    const marcadas = [...caixasFiltro].filter(c => c.checked).map(c => c.value).sort();
-    return JSON.stringify([inputBusca ? inputBusca.value.trim() : "", marcadas]);
-}
-function estadoDaUrl() {
-    const params = new URLSearchParams(location.search);
-    return JSON.stringify([(params.get("busca") || "").trim(), params.getAll("filtro").sort()]);
-}
-atualizarBotoesFiltro();
-if (estadoDaTela() !== estadoDaUrl()) aplicarFiltros();
+// ao voltar para a vitrine (botão "voltar" ou recarregar), busca e filtros
+// são cancelados e a lista volta completa
+window.addEventListener("pageshow", () => {
+    clearTimeout(esperaBusca);
+    if (inputBusca) inputBusca.value = "";
+    caixasFiltro.forEach(caixa => { caixa.checked = false; });
+    fecharDropdowns();
+    atualizarBotoesFiltro();
+    if (listaFiltrada) aplicarFiltros();
+});
 
 let esperaBusca;
 if (inputBusca) {

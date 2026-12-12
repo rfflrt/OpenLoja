@@ -60,15 +60,8 @@ def _produto_ou_404(session: Session, produto_id: int) -> Produto:
 
 # vitrine da loja (acessível sem login)
 @router.get("/homeCliente")
-def home_cliente(
-    request: Request,
-    user: OptionalUser,
-    session: SessionDep,
-    busca: str = "",
-    filtro: Annotated[list[str], Query()] = [],
-):
-    # busca e filtros ficam na URL: voltar ou recarregar mantém a lista
-    produtos, total = _pagina_vitrine(session, busca, filtro, 0)
+def home_cliente(request: Request, user: OptionalUser, session: SessionDep):
+    produtos, total = _pagina_vitrine(session, "", [], 0)
     loja = session.exec(select(Loja)).first()
 
     # Filtros agrupados por atributo. Cada valor vira uma chave
@@ -94,8 +87,6 @@ def home_cliente(
             "usuario_cliente": isinstance(user, Cliente),
             "produtos": produtos,
             "total": total,
-            "busca": busca,
-            "marcados": filtro,
             "filtros": filtros,
             "loja": loja,
         },
@@ -186,13 +177,12 @@ def _texto_busca(produto: Produto) -> str:
 
 
 @router.get("/stock")
-def stock(request: Request, admin: Admin, session: SessionDep, busca: str = ""):
-    # a busca fica na URL: voltar para a página (ou recarregá-la) mantém o filtro
-    produtos, total = _pagina_estoque(session, busca, 0)
+def stock(request: Request, admin: Admin, session: SessionDep):
+    produtos, total = _pagina_estoque(session, "", 0)
     return templates.TemplateResponse(
         request=request,
         name="stock.html",
-        context={"produtos": produtos, "total": total, "busca": busca},
+        context={"produtos": produtos, "total": total, "busca": ""},
     )
 
 

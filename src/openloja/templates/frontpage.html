@@ -24,7 +24,7 @@
 
             <!-- Centro: busca em tempo real (frontpage.js) -->
             <div class="search-container">
-                <input type="text" id="js-search-input" placeholder="Pesquise por nossos produtos..." value="{{ busca }}">
+                <input type="text" id="js-search-input" placeholder="Pesquise por nossos produtos...">
                 <button type="button" aria-label="Pesquisar"><i class="fas fa-search"></i></button>
             </div>
 
@@ -78,7 +78,7 @@
                         <div class="filtro-opcoes" id="filtro-{{ atributo.id }}" role="group" aria-label="{{ atributo.nome }}" hidden>
                             {% for chave, rotulo in atributo.valores %}
                             <label class="filtro-opcao">
-                                <input type="checkbox" data-atributo="{{ atributo.id }}" value="{{ chave }}"{% if chave in marcados %} checked{% endif %}>
+                                <input type="checkbox" data-atributo="{{ atributo.id }}" value="{{ chave }}">
                                 {{ rotulo }}
                             </label>
                             {% endfor %}

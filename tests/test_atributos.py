@@ -229,16 +229,3 @@ def test_duplicados_antigos_sao_juntados_ao_iniciar(client):
         {"atributo": "Cor", "valor": "Verde"}
     ]
     assert [x["nome"] for x in client.get("/atributos").json()] == ["Cor"]
-
-
-def test_vitrine_abre_com_os_filtros_da_url(client):
-    vendedor_logado(client)
-    a = criar_produto(client, nome="Camiseta Azul")
-    b = criar_produto(client, nome="Camiseta Vermelha")
-    _definir(client, a, ("Cor", "Azul"))
-    _definir(client, b, ("Cor", "Vermelho"))
-
-    pagina = client.get("/homeCliente", params={"filtro": ["1:azul"]}).text
-    assert 'value="1:azul" checked' in pagina
-    assert 'value="1:vermelho">' in pagina
-    assert ">Camiseta Azul<" in pagina and ">Camiseta Vermelha<" not in pagina

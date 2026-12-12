@@ -23,16 +23,14 @@ POR_PAGINA_PEDIDOS = 30
 
 # página de pedidos do vendedor
 @router.get("/orders")
-def orders(request: Request, admin: Admin, session: SessionDep, busca: str = ""):
-    # a busca fica na URL: voltar para a página (ou recarregá-la) mantém o filtro
-    reservas, total = svc.pagina_visoes(session, busca, 0, POR_PAGINA_PEDIDOS)
+def orders(request: Request, admin: Admin, session: SessionDep):
+    reservas, total = svc.pagina_visoes(session, "", 0, POR_PAGINA_PEDIDOS)
     return templates.TemplateResponse(
         request=request,
         name="orders.html",
         context={
             "reservas": reservas,
             "total": total,
-            "busca": busca,
             "clientes": session.exec(select(Cliente)).all(),
             # para a busca de produtos do modal de venda (sem o preço de custo)
             "produtos_busca": [

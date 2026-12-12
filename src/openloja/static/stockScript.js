@@ -9,6 +9,7 @@ const avisoVazio = document.getElementById("stock-vazio");
 let carregados = corpoTabela.querySelectorAll("tr[data-id]").length;
 let totalProdutos = Number(contagem.textContent.split(" de ")[1]?.split(" ")[0]) || 0;
 let pedidoAtual = 0; // descarta respostas de buscas antigas
+let listaFiltrada = false; // a lista na tela é resultado de uma busca
 let carregando = false;
 let rodapeVisivel = false;
 
@@ -41,7 +42,7 @@ async function carregarLinhas({ substituir }) {
   if (substituir) {
     corpoTabela.innerHTML = dados.html;
     carregados = dados.quantidade;
-    buscaNaUrl(busca);
+    listaFiltrada = busca !== "";
   } else {
     corpoTabela.insertAdjacentHTML("beforeend", dados.html);
     carregados += dados.quantidade;
@@ -71,25 +72,18 @@ new IntersectionObserver(
   { rootMargin: "300px" },
 ).observe(rodapeLista);
 
-// a busca fica na URL (?busca=...): ao abrir um item e voltar, ou ao
-// recarregar, a página vem com a mesma busca e os mesmos resultados
-function buscaNaUrl(busca) {
-  const url = new URL(location.href);
-  if (busca) url.searchParams.set("busca", busca);
-  else url.searchParams.delete("busca");
-  history.replaceState(history.state, "", url);
-}
-
-// voltando pelo histórico, o navegador pode restaurar a lista filtrada mas
-// limpar o campo (autocomplete="off"): o texto volta a partir da URL
-window.addEventListener("pageshow", () => {
-  campoBusca.value = new URLSearchParams(location.search).get("busca") || "";
-});
-
 let esperaBusca;
 campoBusca.addEventListener("input", () => {
   clearTimeout(esperaBusca);
   esperaBusca = setTimeout(() => carregarLinhas({ substituir: true }), 250);
+});
+
+// ao voltar para a página (botão "voltar" ou recarregar), a busca é
+// cancelada e a lista volta completa
+window.addEventListener("pageshow", () => {
+  clearTimeout(esperaBusca);
+  campoBusca.value = "";
+  if (listaFiltrada) carregarLinhas({ substituir: true });
 });
 
 // ---- Modal (adicionar / editar) ----

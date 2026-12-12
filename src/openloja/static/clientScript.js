@@ -8,6 +8,11 @@ document.addEventListener('DOMContentLoaded', function() {
     searchInput.addEventListener('input', function() {
       filterTable(this.value.toLowerCase());
     });
+    // ao voltar para a página, a busca é cancelada e a lista volta completa
+    window.addEventListener('pageshow', function() {
+      searchInput.value = '';
+      filterTable('');
+    });
   }
 });
 
