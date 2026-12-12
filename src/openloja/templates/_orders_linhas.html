@@ -1,0 +1,51 @@
+{# linhas da tabela de Pedidos: usadas na página e em /orders/linhas (busca e carregamento ao rolar) #}
+                    {% for r in reservas %}
+                    <tr data-id="{{ r.id }}"
+                        data-cliente-id="{{ r.cliente_id if r.cliente_id is not none else '' }}"
+                        data-presencial="{{ 'true' if r.presencial else 'false' }}"
+                        data-nome-comprador="{{ r.nome_comprador or '' }}"
+                        data-valor="{{ r.valor }}"
+                        data-itens='{{ r.itens_json }}'>
+                        <td class="product-cell">
+                            {% if r.presencial %}
+                            <span class="product-name">{{ r.cliente_nome }}</span>
+                            <span class="tag tag-info">Presencial</span>
+                            {% elif r.cliente_nome == "—" %}
+                            —
+                            {% else %}
+                            <a class="product-name" href="/clientes/{{ r.cliente_id }}">{{ r.cliente_nome }}</a>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if r.itens %}
+                            {% for item in r.itens %}{{ item.nome }} ({{ item.quantidade }}x){% if not loop.last %}, {% endif %}{% endfor %}
+                            {% else %}
+                            —
+                            {% endif %}
+                        </td>
+                        <td>R$ {{ "%.2f"|format(r.valor) }}</td>
+                        <td>
+                            {% if r.valor_efetivo is not none %}
+                            R$ {{ "%.2f"|format(r.valor_efetivo) }}
+                            {% else %}
+                            —
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if r.concluida %}
+                            <span class="tag tag-ok">Concluída</span>
+                            {% else %}
+                            <span class="tag tag-warning">Pendente</span>
+                            {% endif %}
+                        </td>
+                        <td class="actions-cell">
+                            {% if not r.concluida %}
+                            <button type="button" class="icon-btn complete-btn" data-id="{{ r.id }}" title="Efetivar">Efetivar</button>
+                            <button type="button" class="icon-btn edit-btn" data-id="{{ r.id }}" title="Edit">Editar</button>
+                            {% else %}
+                            <button type="button" class="icon-btn edit-value-btn" data-id="{{ r.id }}" title="Ajustar valor efetivo">Ajustar Valor</button>
+                            {% endif %}
+                            <button type="button" class="icon-btn danger-btn delete-btn" data-id="{{ r.id }}" title="Delete">Deletar</button>
+                        </td>
+                    </tr>
+                    {% endfor %}

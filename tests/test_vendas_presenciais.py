@@ -206,3 +206,43 @@ def test_deletar_venda_presencial_concluida_repoe_estoque(client):
 
     assert client.delete(f"/reservas/{reserva['id']}").status_code == 200
     assert client.get(f"/produtos/{produto_id}").json()["quantidade_em_estoque"] == 5
+
+
+def test_pedidos_mostram_os_mais_novos_primeiro_e_carregam_o_resto(client):
+    vendedor_logado(client)
+    produto_id = criar_produto(client, estoque=100)
+    for i in range(35):
+        venda_presencial(client, produto_id, nome_comprador=f"Comprador {i:02d}")
+
+    pagina = client.get("/orders").text
+    assert pagina.count('class="icon-btn danger-btn delete-btn"') == 30
+    assert "30 de 35 pedidos" in pagina
+    assert pagina.index("Comprador 34") < pagina.index("Comprador 33")
+    assert "Comprador 05" in pagina and "Comprador 04" not in pagina
+
+    resto = client.get("/orders/linhas", params={"inicio": 30}).json()
+    assert resto["quantidade"] == 5
+    assert resto["total"] == 35
+    assert "Comprador 04" in resto["html"] and "Comprador 00" in resto["html"]
+
+
+def test_busca_de_pedidos_procura_em_todos_pelo_comprador(client):
+    vendedor_logado(client)
+    produto_id = criar_produto(client, estoque=100)
+    venda_presencial(client, produto_id, nome_comprador="José Antônio")
+    for i in range(30):
+        venda_presencial(client, produto_id, nome_comprador=f"Comprador {i:02d}")
+
+    # o pedido do José é o mais antigo: fica fora da primeira página
+    assert "José Antônio" not in client.get("/orders").text
+
+    for busca in ("jose", "ANTONIO", "josé antônio"):
+        dados = client.get("/orders/linhas", params={"busca": busca}).json()
+        assert dados["total"] == 1, busca
+        assert "José Antônio" in dados["html"]
+
+    assert client.get("/orders/linhas", params={"busca": "xyz"}).json()["total"] == 0
+
+
+def test_linhas_de_pedidos_exigem_vendedor(client):
+    assert client.get("/orders/linhas").status_code == 401

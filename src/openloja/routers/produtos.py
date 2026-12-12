@@ -1,6 +1,5 @@
 """Catálogo (vitrine), estoque, CRUD de produtos e avaliações."""
 
-import unicodedata
 from datetime import datetime
 from typing import Annotated
 
@@ -23,6 +22,7 @@ from ..models import (
 )
 from ..schemas import AtributoValor, AvaliacaoCreate
 from ..services import atributos as svc_atributos
+from ..services.busca import sem_acentos as _sem_acentos
 from ..services.reservas import recalcular_valor
 from ..services import imagens_produto as fotos
 from ..services.miniaturas import miniatura
@@ -146,11 +146,6 @@ def vitrine_produtos(
 
 
 POR_PAGINA_ESTOQUE = 30
-
-
-def _sem_acentos(texto: str) -> str:
-    decomposto = unicodedata.normalize("NFD", texto or "")
-    return "".join(c for c in decomposto if not unicodedata.combining(c)).lower()
 
 
 def _pagina_estoque(

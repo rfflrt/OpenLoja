@@ -9,15 +9,85 @@ function escapeHtml(valor) {
     .replaceAll("'", "&#39;");
 }
 
-// ---- Busca em tempo real ----
-document.getElementById("orders-search").addEventListener("input", (e) => {
-  const termo = e.target.value.toLowerCase();
-  document
-    .querySelectorAll("#orders-table tbody tr[data-cliente]")
-    .forEach((linha) => {
-      const cliente = linha.dataset.cliente;
-      linha.style.display = cliente.includes(termo) ? "" : "none";
-    });
+// ---- Lista paginada e busca (no servidor, em todos os pedidos) ----
+const corpoTabela = document.getElementById("orders-linhas");
+const campoBusca = document.getElementById("orders-search");
+const contagem = document.getElementById("orders-contagem");
+const avisoVazio = document.getElementById("orders-vazio");
+const indicadorCarregando = document.getElementById("orders-carregando");
+const rodapeLista = document.querySelector(".paginacao");
+
+let carregados = corpoTabela.querySelectorAll("tr[data-id]").length;
+let totalPedidos = Number(contagem.textContent.split(" de ")[1]?.split(" ")[0]) || 0;
+let pedidoAtual = 0; // descarta respostas de buscas antigas
+let carregando = false;
+let rodapeVisivel = false;
+
+function atualizarContagem() {
+  contagem.textContent = `${carregados} de ${totalPedidos} pedidos`;
+  avisoVazio.hidden = carregados > 0;
+}
+
+async function carregarLinhas({ substituir }) {
+  const busca = campoBusca.value.trim();
+  const inicio = substituir ? 0 : carregados;
+  const pedido = ++pedidoAtual;
+  carregando = true;
+  indicadorCarregando.hidden = false;
+
+  let dados;
+  try {
+    const resposta = await fetch(
+      `/orders/linhas?busca=${encodeURIComponent(busca)}&inicio=${inicio}`,
+    );
+    if (!resposta.ok) throw new Error(resposta.status);
+    dados = await resposta.json();
+  } catch {
+    if (pedido === pedidoAtual) {
+      carregando = false;
+      indicadorCarregando.hidden = true;
+      alert("Erro ao carregar os pedidos.");
+    }
+    return;
+  }
+  if (pedido !== pedidoAtual) return;
+  carregando = false;
+  indicadorCarregando.hidden = true;
+
+  if (substituir) {
+    corpoTabela.innerHTML = dados.html;
+    carregados = dados.quantidade;
+  } else {
+    corpoTabela.insertAdjacentHTML("beforeend", dados.html);
+    carregados += dados.quantidade;
+  }
+  totalPedidos = dados.total;
+  avisoVazio.textContent = busca ? "Nenhum pedido encontrado." : "Nenhum pedido registrado.";
+  atualizarContagem();
+  // a tela ainda não encheu: o rodapé continua visível, então busca mais
+  carregarMaisSeVisivel();
+}
+
+// carregamento automático: quando o rodapé da lista aparece na tela,
+// busca a próxima página
+function carregarMaisSeVisivel() {
+  if (rodapeVisivel && !carregando && carregados < totalPedidos) {
+    carregarLinhas({ substituir: false });
+  }
+}
+
+new IntersectionObserver(
+  ([entrada]) => {
+    rodapeVisivel = entrada.isIntersecting;
+    carregarMaisSeVisivel();
+  },
+  { rootMargin: "300px" },
+).observe(rodapeLista);
+
+let esperaBusca;
+campoBusca.addEventListener("input", () => {
+  clearTimeout(esperaBusca);
+  esperaBusca = setTimeout(() => carregarLinhas({ substituir: true }), 250);
 });
 
 // ---- Modal (nova / editar reserva) ----
@@ -309,20 +379,18 @@ document
   .addEventListener("click", () => abrirModal());
 document.getElementById("modal-cancel").addEventListener("click", fecharModal);
 
-document.querySelectorAll(".edit-btn").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    const linha = btn.closest("tr");
-    const itens = JSON.parse(linha.dataset.itens || "[]");
-    abrirModal({
-      id: btn.dataset.id,
-      clienteId: linha.dataset.clienteId,
-      itens: itens,
-      presencial: linha.dataset.presencial === "true",
-      nomeComprador: linha.dataset.nomeComprador,
-      valor: linha.dataset.valor,
-    });
+function editarReserva(btn) {
+  const linha = btn.closest("tr");
+  const itens = JSON.parse(linha.dataset.itens || "[]");
+  abrirModal({
+    id: btn.dataset.id,
+    clienteId: linha.dataset.clienteId,
+    itens: itens,
+    presencial: linha.dataset.presencial === "true",
+    nomeComprador: linha.dataset.nomeComprador,
+    valor: linha.dataset.valor,
   });
-});
+}
 
 document.getElementById("modal-save").addEventListener("click", async () => {
   const presencial = tipoComprador() === "presencial";
@@ -396,85 +464,100 @@ document.getElementById("modal-save").addEventListener("click", async () => {
 });
 
 // ---- Efetivar reserva ----
-document.querySelectorAll(".complete-btn").forEach((btn) => {
-  btn.addEventListener("click", async () => {
-    const linha = btn.closest("tr");
-    const valorCheio = linha.dataset.valor;
+async function efetivarReserva(btn) {
+  const linha = btn.closest("tr");
+  const valorCheio = linha.dataset.valor;
 
-    const entrada = prompt(
-      `Valor efetivo da venda (deixe em branco para usar o valor cheio: R$ ${Number(valorCheio).toFixed(2)}):`,
-      "",
-    );
+  const entrada = prompt(
+    `Valor efetivo da venda (deixe em branco para usar o valor cheio: R$ ${Number(valorCheio).toFixed(2)}):`,
+    "",
+  );
 
-    if (entrada === null) return; // cancelado
+  if (entrada === null) return; // cancelado
 
-    const corpo = {};
-    if (entrada.trim() !== "") {
-      const numero = Number(entrada.replace(",", "."));
-      if (Number.isNaN(numero) || numero < 0) {
-        alert("Valor inválido.");
-        return;
-      }
-      corpo.valor_efetivo = numero;
-    }
-
-    const resposta = await fetch(`/reservas/${btn.dataset.id}/completar`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(corpo),
-    });
-
-    if (resposta.ok) {
-      window.location.reload();
-    } else {
-      const erro = await resposta.json().catch(() => ({}));
-      alert(erro.detail || "Erro ao efetivar a reserva.");
-    }
-  });
-});
-
-// ---- Ajustar valor efetivo (ex: promoção aplicada após a venda concluída) ----
-document.querySelectorAll(".edit-value-btn").forEach((btn) => {
-  btn.addEventListener("click", async () => {
-    const entrada = prompt("Novo valor efetivo da venda (R$):", "");
-
-    if (entrada === null) return; // cancelado
-
+  const corpo = {};
+  if (entrada.trim() !== "") {
     const numero = Number(entrada.replace(",", "."));
-    if (entrada.trim() === "" || Number.isNaN(numero) || numero < 0) {
+    if (Number.isNaN(numero) || numero < 0) {
       alert("Valor inválido.");
       return;
     }
+    corpo.valor_efetivo = numero;
+  }
 
-    const resposta = await fetch(`/reservas/${btn.dataset.id}/valor-efetivo`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ valor_efetivo: numero }),
-    });
-
-    if (resposta.ok) {
-      window.location.reload();
-    } else {
-      const erro = await resposta.json().catch(() => ({}));
-      alert(erro.detail || "Erro ao ajustar o valor efetivo.");
-    }
+  const resposta = await fetch(`/reservas/${btn.dataset.id}/completar`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(corpo),
   });
-});
+
+  if (resposta.ok) {
+    window.location.reload();
+  } else {
+    const erro = await resposta.json().catch(() => ({}));
+    alert(erro.detail || "Erro ao efetivar a reserva.");
+  }
+}
+
+// ---- Ajustar valor efetivo (ex: promoção aplicada após a venda concluída) ----
+async function ajustarValorEfetivo(btn) {
+  const entrada = prompt("Novo valor efetivo da venda (R$):", "");
+
+  if (entrada === null) return; // cancelado
+
+  const numero = Number(entrada.replace(",", "."));
+  if (entrada.trim() === "" || Number.isNaN(numero) || numero < 0) {
+    alert("Valor inválido.");
+    return;
+  }
+
+  const resposta = await fetch(`/reservas/${btn.dataset.id}/valor-efetivo`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ valor_efetivo: numero }),
+  });
+
+  if (resposta.ok) {
+    window.location.reload();
+  } else {
+    const erro = await resposta.json().catch(() => ({}));
+    alert(erro.detail || "Erro ao ajustar o valor efetivo.");
+  }
+}
 
 // ---- Deletar reserva ----
-document.querySelectorAll(".delete-btn").forEach((btn) => {
-  btn.addEventListener("click", async () => {
-    if (!confirm("Tem certeza que deseja remover esta reserva?")) return;
+async function removerReserva(btn) {
+  if (!confirm("Tem certeza que deseja remover esta reserva?")) return;
 
-    const resposta = await fetch(`/reservas/${btn.dataset.id}`, {
-      method: "DELETE",
-    });
-
-    if (resposta.ok) {
-      btn.closest("tr").remove();
-    } else {
-      const erro = await resposta.json().catch(() => ({}));
-      alert(erro.detail || "Erro ao remover a reserva.");
-    }
+  const resposta = await fetch(`/reservas/${btn.dataset.id}`, {
+    method: "DELETE",
   });
+
+  if (resposta.ok) {
+    btn.closest("tr").remove();
+    carregados -= 1;
+    totalPedidos -= 1;
+    atualizarContagem();
+  } else {
+    const erro = await resposta.json().catch(() => ({}));
+    alert(erro.detail || "Erro ao remover a reserva.");
+  }
+}
+
+// botões das linhas por delegação: valem também para as linhas que chegam
+// depois (busca e carregamento ao rolar)
+corpoTabela.addEventListener("click", (evento) => {
+  const acoes = [
+    [".edit-btn", editarReserva],
+    [".complete-btn", efetivarReserva],
+    [".edit-value-btn", ajustarValorEfetivo],
+    [".delete-btn", removerReserva],
+  ];
+  for (const [seletor, acao] of acoes) {
+    const botao = evento.target.closest(seletor);
+    if (botao) {
+      acao(botao);
+      return;
+    }
+  }
 });

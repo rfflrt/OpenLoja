@@ -1,6 +1,8 @@
 """Reservas (pedidos) e vendas, incluindo vendas presenciais."""
 
-from fastapi import APIRouter, HTTPException, Request
+from typing import Annotated
+
+from fastapi import APIRouter, HTTPException, Query, Request
 from sqlmodel import select
 
 from ..database import SessionDep
@@ -16,14 +18,19 @@ router = APIRouter()
 NOT_FOUND = {404: {"description": svc.RESERVE_NOT_FOUND}}
 
 
+POR_PAGINA_PEDIDOS = 30
+
+
 # página de pedidos do vendedor
 @router.get("/orders")
 def orders(request: Request, admin: Admin, session: SessionDep):
+    reservas, total = svc.pagina_visoes(session, "", 0, POR_PAGINA_PEDIDOS)
     return templates.TemplateResponse(
         request=request,
         name="orders.html",
         context={
-            "reservas": svc.listar_visoes(session),
+            "reservas": reservas,
+            "total": total,
             "clientes": session.exec(select(Cliente)).all(),
             # para a busca de produtos do modal de venda (sem o preço de custo)
             "produtos_busca": [
@@ -41,6 +48,19 @@ def orders(request: Request, admin: Admin, session: SessionDep):
             ],
         },
     )
+
+
+# linhas dos Pedidos em HTML: busca e carregamento ao rolar a página
+@router.get("/orders/linhas")
+def orders_linhas(
+    admin: Admin,
+    session: SessionDep,
+    busca: str = "",
+    inicio: Annotated[int, Query(ge=0)] = 0,
+):
+    reservas, total = svc.pagina_visoes(session, busca, inicio, POR_PAGINA_PEDIDOS)
+    html = templates.get_template("_orders_linhas.html").render(reservas=reservas)
+    return {"html": html, "quantidade": len(reservas), "total": total}
 
 
 # Cria uma reserva.

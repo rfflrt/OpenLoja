@@ -10,6 +10,7 @@ from sqlmodel import Session, col, select
 
 from ..models import Cliente, Produto, Reserva, ReservaProdutoLink
 from ..schemas import ReservaItemInput
+from .busca import bate
 
 RESERVE_NOT_FOUND = "Reserva não encontrada"
 CLIENT_NOT_FOUND = "Cliente não encontrado"
@@ -354,6 +355,22 @@ def listar_visoes(session: Session, cliente_id: int | None = None) -> list[dict]
     itens = itens_por_reserva(session, (r.id for r in reservas))
 
     return [visao_reserva(r, itens.get(r.id, [])) for r in reservas]
+
+
+def pagina_visoes(
+    session: Session, busca: str, inicio: int, por_pagina: int
+) -> tuple[list[dict], int]:
+    """Uma página dos pedidos (mais recentes primeiro), buscando pelo nome do
+    cliente ou comprador em todos eles."""
+    reservas = session.exec(
+        select(Reserva)
+        .options(selectinload(Reserva.cliente))
+        .order_by(col(Reserva.id).desc())
+    ).all()
+    reservas = [r for r in reservas if bate(busca, nome_do_comprador(r))]
+    pagina = reservas[inicio : inicio + por_pagina]
+    itens = itens_por_reserva(session, (r.id for r in pagina))
+    return [visao_reserva(r, itens.get(r.id, [])) for r in pagina], len(reservas)
 
 
 def historico_cliente(session: Session, cliente_id: int) -> dict:
