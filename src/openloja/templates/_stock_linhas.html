@@ -20,11 +20,11 @@
             <a href="/product/{{ produto.id }}" class="product-name" title="Ver página do produto">{{ produto.nome }}</a>
         </div>
     </td>
-    <td>{{ produto.quantidade_em_estoque }}</td>
-    <td class="nowrap">{{ produto.preco|moeda }}</td>
-    <td class="nowrap">{{ produto.preco_custo|moeda }}</td>
-    <td class="nowrap">{{ (produto.preco - produto.preco_custo)|moeda }}</td>
-    <td>
+    <td class="cel-num" data-rotulo="Estoque">{{ produto.quantidade_em_estoque }}</td>
+    <td class="nowrap cel-num" data-rotulo="Preço">{{ produto.preco|moeda }}</td>
+    <td class="nowrap cel-num" data-rotulo="Custo">{{ produto.preco_custo|moeda }}</td>
+    <td class="nowrap cel-num" data-rotulo="Lucro">{{ (produto.preco - produto.preco_custo)|moeda }}</td>
+    <td class="cel-status">
         {% if produto.quantidade_em_estoque == 0 %}
         <span class="status status-esgotado">Esgotado</span>
         {% elif produto.quantidade_em_estoque <= ESTOQUE_BAIXO %}

@@ -828,3 +828,78 @@
     grid-column: 1 / -1;
   }
 }
+
+/* ---- Estoque no celular: cada produto vira um card, sem rolar para o lado ---- */
+@media (max-width: 700px) {
+  .toolbar input {
+    min-width: 0;
+    flex-basis: 100%;
+  }
+  .toolbar .primary-btn {
+    flex: 1;
+  }
+  #stock-table,
+  #stock-table tbody {
+    display: block;
+  }
+  #stock-table thead {
+    display: none;
+  }
+  .table-wrapper:has(#stock-table) {
+    padding: 4px 14px;
+    overflow-x: visible;
+  }
+  #stock-table tr {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-areas:
+      "produto produto produto produto"
+      "num1 num2 num3 num4"
+      "status status acoes acoes";
+    gap: 10px 8px;
+    padding: 14px 0;
+    border-bottom: 1px solid #eceef6;
+  }
+  #stock-table tr:last-child {
+    border-bottom: none;
+  }
+  #stock-table td {
+    display: block;
+    padding: 0;
+    border: none;
+    min-width: 0;
+  }
+  #stock-table .product-cell {
+    grid-area: produto;
+  }
+  #stock-table .cel-num {
+    font-size: 13px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  #stock-table .cel-num::before {
+    content: attr(data-rotulo);
+    display: block;
+    margin-bottom: 2px;
+    color: #6b7280;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  #stock-table .cel-status {
+    grid-area: status;
+    align-self: center;
+  }
+  #stock-table .actions-cell {
+    grid-area: acoes;
+    display: block;
+    width: auto;
+  }
+  #stock-table .acoes-icones {
+    justify-content: flex-end;
+  }
+  #stock-table .icone-btn {
+    width: 40px;
+    height: 40px;
+  }
+}

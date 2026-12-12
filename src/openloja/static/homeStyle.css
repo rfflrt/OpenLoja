@@ -159,3 +159,28 @@ header {
   text-align: center;
   padding: 18px;
 }
+
+/* celular: cabeçalho mais baixo, para o conteúdo aparecer sem rolar */
+@media (max-width: 700px) {
+  header {
+    gap: 12px;
+    margin-bottom: 16px;
+    padding-bottom: 14px;
+  }
+  .brand-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    font-size: 20px;
+  }
+  .brand-info h1 {
+    font-size: 22px;
+  }
+  .action-buttons {
+    gap: 8px;
+  }
+  .action-buttons a {
+    padding: 8px 12px;
+    font-size: 14px;
+  }
+}
