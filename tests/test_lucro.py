@@ -247,20 +247,19 @@ def test_home_mostra_lucro_de_hoje_e_do_mes(vendedor):
     assert resumo["lucro_mensal"] == 120
 
     pagina = vendedor.get("/home").text
-    assert "Lucro de Hoje" in pagina
-    assert "Lucro do Mês" in pagina
+    assert "Hoje" in pagina
+    assert "Este mês" in pagina
     assert "R$ 120,00" in pagina
 
 
-def test_custo_do_estoque_na_home_e_nas_estatisticas(vendedor):
+def test_custo_do_estoque_nas_estatisticas_e_nao_na_home(vendedor):
     criar_produto_com_custo(vendedor, preco=100, custo=60, estoque=3)
     criar_produto_com_custo(vendedor, preco=50.5, custo=20.25, estoque=2)
     # valor: 300 + 101 = 401; custo: 180 + 40,50 = 220,50; lucro: 180,50
 
     home = vendedor.get("/home").text
-    assert "Custo do Estoque" in home
-    assert "R$ 220,50" in home
-    assert "Lucro potencial de R$ 180,50" in home
+    assert "R$ 401,00" in home
+    assert "R$ 220,50" not in home
 
     estatisticas = vendedor.get("/statistics").text
     assert "Custo do estoque" in estatisticas

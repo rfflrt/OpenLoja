@@ -64,8 +64,20 @@ header {
 .dashboard-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 18px;
+  gap: 24px;
   margin-bottom: 24px;
+}
+.card-group {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.card-group h3 {
+  margin: 0;
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #6b7280;
 }
 .card {
   background: white;

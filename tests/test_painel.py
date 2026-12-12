@@ -380,9 +380,9 @@ def test_home_do_lojista_mostra_vendas_de_hoje(client):
         session.commit()
 
     resposta = client.get("/home")
-    assert "Vendas de Hoje" in resposta.text
+    assert "Hoje" in resposta.text
     assert "R$ 1.234,50" in resposta.text
-    assert "1 venda concluída hoje" in resposta.text
+    assert "1 venda<" in resposta.text
 
 
 def test_statistics_mostra_nota_media_nas_avaliacoes(client):

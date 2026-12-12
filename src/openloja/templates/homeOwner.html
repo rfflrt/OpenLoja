@@ -15,7 +15,7 @@
             <div class="brand">
                 <div class="brand-icon">{{ loja.nome[0]|upper if loja.nome else "S" }}</div>
                 <div class="brand-info">
-                    <h1>Dashboard do Vendedor</h1>
+                    <h1>Painel</h1>
                 </div>
             </div>
             <nav class="action-buttons">
@@ -30,51 +30,43 @@
         </header>
 
         <div class="dashboard-grid">
-            <a class="card card-link" href="/statistics">
-                <h2>Vendas de Hoje</h2>
-                <div class="value">{{ receita_hoje_fmt }}</div>
-                <small>{{ vendas_hoje }} venda{{ "s" if vendas_hoje != 1 }} concluída{{ "s" if vendas_hoje != 1 }} hoje</small>
-            </a>
-            <a class="card card-link" href="/statistics">
-                <h2>Lucro de Hoje</h2>
-                <div class="value">{{ lucro_hoje_fmt }}</div>
-                <small>Vendas de hoje menos o custo dos produtos</small>
-            </a>
-            <a class="card card-link" href="/statistics">
-                <h2>Receita Mensal</h2>
-                <div class="value">{{ receita_mensal_fmt }}</div>
-                <small>Receita gerada este mês</small>
-            </a>
-            <a class="card card-link" href="/statistics">
-                <h2>Lucro do Mês</h2>
-                <div class="value">{{ lucro_mensal_fmt }}</div>
-                <small>Receita do mês menos o custo dos produtos</small>
-            </a>
-            <a class="card card-link" href="/stock">
-                <h2>Valor do Estoque</h2>
-                <div class="value">{{ estoque.valor|moeda }}</div>
-                <small>{{ estoque.itens }} ite{{ "ns" if estoque.itens != 1 else "m" }} a preço de venda</small>
-            </a>
-            <a class="card card-link" href="/stock">
-                <h2>Custo do Estoque</h2>
-                <div class="value">{{ estoque.custo|moeda }}</div>
-                <small>Lucro potencial de {{ estoque.lucro_potencial|moeda }}</small>
-            </a>
-        </div>
-
-        <div class="stats-panel">
-            <div class="panel">
-                <h2>Dashboard Mensal</h2>
-                <div class="stat-row">
-                    <span>Vendas este mês</span>
-                    <span>{{ vendas_mes }}</span>
-                </div>
-                <div class="stat-row">
-                    <span>Novos clientes</span>
-                    <span>{{ novos_clientes }}</span>
-                </div>
-                <a href="/statistics" class="see-more-link">Ver Estatísticas</a>
-            </div>
+            <section class="card-group">
+                <h3>Hoje</h3>
+                <a class="card card-link" href="/statistics">
+                    <h2>Vendas</h2>
+                    <div class="value">{{ receita_hoje_fmt }}</div>
+                    <small>{{ vendas_hoje }} venda{{ "s" if vendas_hoje != 1 }}</small>
+                </a>
+                <a class="card card-link" href="/statistics">
+                    <h2>Lucro</h2>
+                    <div class="value">{{ lucro_hoje_fmt }}</div>
+                </a>
+            </section>
+            <section class="card-group">
+                <h3>Este mês</h3>
+                <a class="card card-link" href="/statistics">
+                    <h2>Receita</h2>
+                    <div class="value">{{ receita_mensal_fmt }}</div>
+                    <small>{{ vendas_mes }} venda{{ "s" if vendas_mes != 1 }}</small>
+                </a>
+                <a class="card card-link" href="/statistics">
+                    <h2>Lucro</h2>
+                    <div class="value">{{ lucro_mensal_fmt }}</div>
+                </a>
+            </section>
+            <section class="card-group">
+                <h3>Loja</h3>
+                <a class="card card-link" href="/stock">
+                    <h2>Valor do Estoque</h2>
+                    <div class="value">{{ estoque.valor|moeda }}</div>
+                    <small>{{ estoque.itens }} ite{{ "ns" if estoque.itens != 1 else "m" }}</small>
+                </a>
+                <a class="card card-link" href="/clientes">
+                    <h2>Novos Clientes</h2>
+                    <div class="value">{{ novos_clientes }}</div>
+                    <small>este mês</small>
+                </a>
+            </section>
         </div>
     </div>
 </body>
