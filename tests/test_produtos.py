@@ -351,6 +351,7 @@ def test_busca_do_estoque_procura_em_todos_os_produtos(client):
         json={
             "nome": "Café Especial",
             "categoria": "Bebidas",
+            "descricao": "Grãos torrados na fazenda",
             "preco": 30,
             "quantidade_em_estoque": 3,
         },
@@ -361,7 +362,7 @@ def test_busca_do_estoque_procura_em_todos_os_produtos(client):
     # o café é o mais antigo: fica fora da primeira página
     assert "Café Especial" not in client.get("/stock").text
 
-    for busca in ("cafe", "CAFÉ", "bebidas", "cafe especial"):
+    for busca in ("cafe", "CAFÉ", "bebidas", "cafe especial", "graos torrados"):
         dados = client.get("/stock/linhas", params={"busca": busca}).json()
         assert dados["total"] == 1, busca
         assert "Café Especial" in dados["html"]

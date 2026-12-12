@@ -133,7 +133,7 @@ def _pagina_vitrine(
 
     def mostrar(produto: Produto) -> bool:
         if termos:
-            texto = f"{_texto_busca(produto)} {_sem_acentos(produto.descricao)}"
+            texto = _texto_busca(produto)
             if not all(t in texto for t in termos):
                 return False
         chaves = {_chave_filtro(pa.atributo_id, pa.valor) for pa in produto.atributos}
@@ -164,7 +164,7 @@ def _pagina_estoque(
 ) -> tuple[list[Produto], int]:
     """Uma página do Estoque, buscando em todos os produtos.
 
-    A busca (nome, categoria ou valor de atributo) ignora maiúsculas e acentos, por isso
+    A busca (nome, categoria, descrição ou valor de atributo) ignora maiúsculas e acentos, por isso
     filtra em Python: o lower() do SQLite não trata "É" nem "ç".
     """
     produtos = session.exec(
@@ -179,8 +179,11 @@ def _pagina_estoque(
 
 
 def _texto_busca(produto: Produto) -> str:
+    """Onde a busca procura, na vitrine e no Estoque."""
     valores = " ".join(pa.valor for pa in produto.atributos)
-    return _sem_acentos(f"{produto.nome} {produto.categoria} {valores}")
+    return _sem_acentos(
+        f"{produto.nome} {produto.categoria} {produto.descricao or ''} {valores}"
+    )
 
 
 @router.get("/stock")
