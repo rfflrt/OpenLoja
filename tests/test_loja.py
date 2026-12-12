@@ -162,3 +162,23 @@ def test_trocar_logo_cria_arquivo_novo_e_apaga_o_anterior(client):
     assert primeiro != segundo
     assert not (settings.upload_dir / primeiro.removeprefix("images/")).exists()
     assert (settings.upload_dir / segundo.removeprefix("images/")).exists()
+
+
+def test_logo_vira_favicon(client):
+    # sem logo: nenhum ícone
+    assert 'rel="icon"' not in client.get("/login").text
+    assert client.get("/favicon.ico", follow_redirects=False).status_code == 404
+
+    criar_usuario(client, "dono")
+    login(client, "dono")
+    arquivo = io.BytesIO(b"conteudo-fake-de-imagem")
+    logo = client.post(
+        "/loja/logo", files={"logo": ("logo.png", arquivo, "image/png")}
+    ).json()["logo"]
+
+    for pagina in ("/", "/stock", "/settings"):
+        assert f'<link rel="icon" href="/static/{logo}">' in client.get(pagina).text
+
+    resposta = client.get("/favicon.ico", follow_redirects=False)
+    assert resposta.status_code == 307
+    assert resposta.headers["location"] == f"/static/{logo}"

@@ -1,0 +1,3 @@
+{# ícone da aba: a logo da loja (o nome do arquivo muda a cada envio, então o cache não segura a antiga) #}
+{% set logo_loja = loja_atual().logo %}
+{% if logo_loja %}<link rel="icon" href="/static/{{ logo_loja }}">{% endif %}

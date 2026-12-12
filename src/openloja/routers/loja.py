@@ -5,6 +5,7 @@ import secrets
 from typing import Annotated
 
 from fastapi import APIRouter, File, Request, Response, UploadFile
+from fastapi.responses import RedirectResponse
 from sqlmodel import Session, select
 
 from ..database import SessionDep
@@ -76,6 +77,15 @@ def enviar_banner(
 
 # CSS com as cores escolhidas pelo vendedor como variáveis
 # (--cor-primaria etc.), importado antes dos demais .css
+@router.get("/favicon.ico", include_in_schema=False)
+def favicon():
+    """O navegador pede /favicon.ico por conta própria: manda para a logo."""
+    logo = obter_loja_atual().logo
+    if not logo:
+        return Response(status_code=404)
+    return RedirectResponse(f"/static/{logo}", status_code=307)
+
+
 @router.get("/theme.css")
 def theme_css():
     loja = obter_loja_atual()
