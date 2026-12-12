@@ -758,3 +758,73 @@
     min-height: 150px;
   }
 }
+
+/* nome do produto: quebra a linha em vez de rolar para o lado */
+#product-modal #modal-nome {
+  min-height: 0;
+  resize: none;
+  overflow: hidden;
+  line-height: 1.4;
+}
+.campo textarea {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* ---- Modal de produto no celular: tela cheia, título e botões fixos ---- */
+@media (max-width: 899px) {
+  #product-modal {
+    align-items: stretch;
+  }
+  #product-modal .modal-content {
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    border-radius: 0;
+    padding: 0 16px;
+    gap: 14px;
+    overscroll-behavior: contain;
+  }
+  #product-modal .modal-content > h2 {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    margin: 0 -16px;
+    padding: 14px 16px;
+    background: white;
+    border-bottom: 1px solid #eceef6;
+    font-size: 19px;
+  }
+  #product-modal .modal-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    margin: auto -16px 0;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    background: white;
+    border-top: 1px solid #eceef6;
+  }
+  #product-modal .modal-actions button {
+    flex: 1;
+    padding: 12px;
+  }
+  /* 16px evita o zoom automático do iOS ao tocar num campo */
+  #product-modal input,
+  #product-modal textarea {
+    font-size: 16px;
+  }
+  .produto-form-coluna + .produto-form-coluna {
+    padding-top: 14px;
+    border-top: 1px solid #eceef6;
+  }
+}
+@media (max-width: 420px) {
+  /* três números lado a lado não cabem: venda e custo embaixo do estoque */
+  #product-modal .campos-numeros {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #product-modal .campos-numeros > .campo:first-child {
+    grid-column: 1 / -1;
+  }
+}

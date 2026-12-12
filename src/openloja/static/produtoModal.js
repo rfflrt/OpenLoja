@@ -20,6 +20,22 @@ const gradeFotos = document.getElementById("modal-fotos");
 
 const MAX_FOTOS = 10;
 
+// o nome é um textarea para quebrar a linha e mostrar o nome inteiro, mas
+// continua sendo uma linha só: Enter não entra e quebras coladas viram espaço
+function ajustarAlturaNome() {
+  modalNome.style.height = "auto";
+  modalNome.style.height = `${modalNome.scrollHeight + 2}px`;
+}
+modalNome.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") e.preventDefault();
+});
+modalNome.addEventListener("input", () => {
+  if (/[\r\n]/.test(modalNome.value)) {
+    modalNome.value = modalNome.value.replace(/\s*[\r\n]+\s*/g, " ");
+  }
+  ajustarAlturaNome();
+});
+
 // Fotos mostradas no modal. As mudanças só valem ao salvar:
 // {id, url, original} = já salva; {arquivo, url, original} = nova, ainda não
 // enviada. "original" é a foto inteira, de onde sai um novo recorte (✂).
@@ -242,6 +258,8 @@ function abrirModal({
   carregarFotos(id);
 
   modal.classList.remove("hidden");
+  modal.querySelector(".modal-content").scrollTop = 0;
+  ajustarAlturaNome(); // só mede depois de visível
 }
 
 function fecharModal() {
