@@ -272,6 +272,7 @@ async function abrirProduto(id, { historico = true } = {}){
         return;
     }
     const produto = await response.json();
+    const esgotado = produto.quantidade_em_estoque <= 0;
 
     const avaliacoesResponse = await fetch( `/produtos/${id}/avaliacoes` );
     const avaliacoes = await avaliacoesResponse.json();
@@ -351,26 +352,23 @@ async function abrirProduto(id, { historico = true } = {}){
                     ${Number(produto.preco).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
                 </p>
 
-                <p class="product-detail-category">
-                    ${escapeHtml(produto.categoria)}
-                </p>
+                ${produto.categoria ? `<p class="product-detail-category">${escapeHtml(produto.categoria)}</p>` : ""}
 
-                <p class="product-detail-description">
-                    ${escapeHtml(produto.descricao)}
-                </p>
+                ${produto.descricao ? `<p class="product-detail-description">${escapeHtml(produto.descricao)}</p>` : ""}
 
                 ${atributosHTML(produto.atributos)}
 
+                ${esgotado ? `
+                <p class="product-detail-esgotado">Esgotado</p>
+                ` : `
                 <p>
                     Disponível:
                     ${produto.quantidade_em_estoque}
                 </p>
 
-
                 <label>
                     Quantidade
                 </label>
-
 
                 <input
                     id="quantidade"
@@ -379,17 +377,16 @@ async function abrirProduto(id, { historico = true } = {}){
                     min="1"
                     max="${produto.quantidade_em_estoque}"
                 >
-
+                `}
 
                 <button
                     class="buy-btn"
                     data-id="${produto.id}"
                     data-nome="${escapeHtml(produto.nome)}"
                     data-preco="${produto.preco}"
-                    data-imagem="${escapeHtml(produto.imagem_miniatura || produto.imagem)}">
-                    
-                    Adicionar ao Carrinho
-
+                    data-imagem="${escapeHtml(produto.imagem_miniatura || produto.imagem)}"
+                    ${esgotado ? "disabled" : ""}>
+                    ${esgotado ? "Esgotado" : "Adicionar ao Carrinho"}
                 </button>
 
 

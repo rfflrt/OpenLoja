@@ -213,7 +213,7 @@ checkoutBtn.addEventListener("click", async function () {
 document.addEventListener("click", async function (e) {
   const botao = e.target.closest(".buy-btn");
 
-  if (!botao) return;
+  if (!botao || botao.disabled) return; // esgotado
 
   const produtoId = botao.dataset.id;
   const quantidadeId = document.getElementById("quantidade");

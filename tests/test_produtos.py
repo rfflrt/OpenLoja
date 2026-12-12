@@ -493,3 +493,46 @@ def test_pagina_do_produto_so_mostra_acoes_para_o_vendedor(client):
     assert 'id="product-modal"' not in pagina
     assert "produtoModal.js" not in pagina
     assert 'href="/homeCliente"' in pagina
+
+
+def test_vitrine_mostra_esgotados_no_fim_com_tag(client):
+    criar_usuario(client, "dono")
+    login(client, "dono")
+    ids = {
+        nome: criar_produto(client, nome=nome, estoque=estoque)
+        for nome, estoque in (("Anel", 0), ("Bolsa", 5), ("Colar", 3), ("Brinco", 0))
+    }
+    # o Colar vende e esgota: mesmo sendo o mais vendido, vai para o fim
+    client.post(
+        "/reservas",
+        json={
+            "nome_comprador": "Maria",
+            "itens": [{"produto_id": ids["Colar"], "quantidade": 3}],
+            "concluir": True,
+        },
+    )
+    client.post("/logout")
+
+    html = client.get("/vitrine/produtos").json()["html"]
+    nomes = re.findall(r'class="product-title">([^<]+)<', html)
+    assert nomes == ["Bolsa", "Colar", "Anel", "Brinco"]
+
+    cards = re.findall(r'<article class="product-card( esgotado)?">', html)
+    assert cards == ["", " esgotado", " esgotado", " esgotado"]
+    assert html.count(">Esgotado</span>") == 3
+    assert html.count("disabled") == 3
+
+
+def test_carrinho_recusa_produto_esgotado(client):
+    criar_usuario(client, "dono")
+    login(client, "dono")
+    produto_id = criar_produto(client, nome="Anel", estoque=0)
+    client.post("/logout")
+    criar_usuario(client, "joao")
+    login(client, "joao")
+
+    resposta = client.post(
+        "/carrinho/add", params={"produto_id": produto_id, "quantidade": 1}
+    )
+    assert resposta.status_code == 400
+    assert client.get("/carrinho").json()["itens"] == []

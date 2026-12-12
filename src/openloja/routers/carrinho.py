@@ -103,8 +103,11 @@ def add_produto(
 ):
     if quantidade < 1:
         raise HTTPException(400, "Quantidade inválida.")
-    if session.get(Produto, produto_id) is None:
+    produto = session.get(Produto, produto_id)
+    if produto is None:
         raise HTTPException(404, "Produto não encontrado")
+    if produto.quantidade_em_estoque <= 0:
+        raise HTTPException(400, "Produto esgotado.")
 
     carrinho = _get_or_create_carrinho(session, user.id)
     _adicionar(session, carrinho, produto_id, quantidade)

@@ -1,11 +1,13 @@
 {# cards da vitrine: usados na página e em /vitrine/produtos (busca, filtros e carregamento ao rolar) #}
                 {% for produto in produtos %}
-                <article class="product-card">
+                {% set esgotado = produto.quantidade_em_estoque <= 0 %}
+                <article class="product-card{% if esgotado %} esgotado{% endif %}">
                   <a
 		    href="#"
 		    class="product-image"
 		    data-id="{{ produto.id }}"
 		    >
+		    {% if esgotado %}<span class="card-badge esgotado-badge">Esgotado</span>{% endif %}
 		    {% if produto.imagem %}
 		    <img src="/static/{{ produto.imagem|miniatura }}" alt="{{ produto.nome }}" loading="lazy" decoding="async">
 		    {% endif %}
@@ -25,8 +27,9 @@
                         data-id="{{ produto.id }}"
                         data-nome="{{ produto.nome }}"
                         data-preco="{{ produto.preco }}"
-                        data-imagem="/static/{{ produto.imagem|miniatura }}">
-                        Adicionar ao Carrinho
+                        data-imagem="/static/{{ produto.imagem|miniatura }}"
+                        {% if esgotado %}disabled{% endif %}>
+                        {{ "Esgotado" if esgotado else "Adicionar ao Carrinho" }}
                     </button>
                   </div>
                 </article>

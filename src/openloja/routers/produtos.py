@@ -104,7 +104,7 @@ def _pagina_vitrine(
     session: Session, busca: str, filtros: list[str], inicio: int
 ) -> tuple[list[Produto], int]:
     """Uma página da vitrine: mais vendidos primeiro e, entre eles, em ordem
-    alfabética.
+    alfabética; os esgotados vão para o fim, na mesma ordem.
 
     A busca procura no nome, categoria, descrição e valores de atributo. Os
     filtros são chaves "id do atributo:valor": o produto precisa ter, em cada
@@ -115,8 +115,15 @@ def _pagina_vitrine(
         select(Produto).options(svc_atributos.carregar_atributos())
     ).all()
     vendidas = estatisticas.unidades_vendidas(session)
+    # esgotados no fim; dentro de cada grupo, mais vendidos e depois alfabética
     produtos = sorted(
-        produtos, key=lambda p: (-vendidas.get(p.id, 0), _sem_acentos(p.nome), p.id)
+        produtos,
+        key=lambda p: (
+            p.quantidade_em_estoque <= 0,
+            -vendidas.get(p.id, 0),
+            _sem_acentos(p.nome),
+            p.id,
+        ),
     )
 
     termos = _sem_acentos(busca).split()
