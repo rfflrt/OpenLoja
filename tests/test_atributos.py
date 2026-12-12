@@ -134,14 +134,14 @@ def test_vitrine_filtra_por_atributo(client):
         html = client.get("/vitrine/produtos", params=params).json()["html"]
         return re.findall(r'class="product-title">([^<]+)<', html)
 
-    # mais novos primeiro
-    assert nomes() == ["Camiseta Vermelha", "Camiseta Azul"]
+    # sem vendas: ordem alfabética
+    assert nomes() == ["Camiseta Azul", "Camiseta Vermelha"]
     # um valor: só quem tem
     assert nomes(filtro=["1:azul"]) == ["Camiseta Azul"]
     # valores do mesmo atributo: um ou outro
     assert nomes(filtro=["1:azul", "1:vermelho"]) == [
-        "Camiseta Vermelha",
         "Camiseta Azul",
+        "Camiseta Vermelha",
     ]
     # atributos diferentes: os dois
     assert nomes(filtro=["1:vermelho", "2:algodão"]) == []

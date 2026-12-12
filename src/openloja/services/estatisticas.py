@@ -40,6 +40,24 @@ def vendas_concluidas(session: Session) -> list[Reserva]:
     )
 
 
+def unidades_vendidas(session: Session) -> dict[int, int]:
+    """Unidades vendidas de cada produto (id -> quantidade).
+
+    Só vendas efetivadas contam (reservas pendentes podem nunca ser pagas).
+    """
+    vendidas: dict[int, int] = {}
+    for link in session.exec(
+        select(ReservaProdutoLink)
+        .join(Reserva, col(Reserva.id) == ReservaProdutoLink.reserva_id)
+        .where(Reserva.concluida)
+    ).all():
+        if link.produto_id is not None:
+            vendidas[link.produto_id] = (
+                vendidas.get(link.produto_id, 0) + link.quantidade
+            )
+    return vendidas
+
+
 def custo_por_venda(session: Session, vendas: list[Reserva]) -> dict[int, float]:
     """Custo dos itens de cada venda.
 
@@ -129,17 +147,7 @@ def painel_estatisticas(session: Session) -> dict:
     """
     produtos = session.exec(select(Produto)).all()
 
-    # só vendas efetivadas contam (reservas pendentes podem nunca ser pagas)
-    vendas_por_produto: dict[int, int] = {}
-    for link in session.exec(
-        select(ReservaProdutoLink)
-        .join(Reserva, col(Reserva.id) == ReservaProdutoLink.reserva_id)
-        .where(Reserva.concluida)
-    ).all():
-        if link.produto_id is not None:
-            vendas_por_produto[link.produto_id] = (
-                vendas_por_produto.get(link.produto_id, 0) + link.quantidade
-            )
+    vendas_por_produto = unidades_vendidas(session)
 
     top_produtos = sorted(
         ({"nome": p.nome, "vendas": vendas_por_produto.get(p.id, 0)} for p in produtos),

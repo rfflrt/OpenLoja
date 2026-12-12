@@ -24,6 +24,7 @@ from ..schemas import AtributoValor, AvaliacaoCreate
 from ..services import atributos as svc_atributos
 from ..services.busca import sem_acentos as _sem_acentos
 from ..services.reservas import recalcular_valor
+from ..services import estatisticas
 from ..services import imagens_produto as fotos
 from ..services.miniaturas import miniatura
 from ..templating import templates
@@ -102,7 +103,8 @@ POR_PAGINA_VITRINE = 24
 def _pagina_vitrine(
     session: Session, busca: str, filtros: list[str], inicio: int
 ) -> tuple[list[Produto], int]:
-    """Uma página da vitrine, mais novos primeiro.
+    """Uma página da vitrine: mais vendidos primeiro e, entre eles, em ordem
+    alfabética.
 
     A busca procura no nome, categoria, descrição e valores de atributo. Os
     filtros são chaves "id do atributo:valor": o produto precisa ter, em cada
@@ -110,10 +112,12 @@ def _pagina_vitrine(
     Azul ou Vermelho; e Material: Algodão).
     """
     produtos = session.exec(
-        select(Produto)
-        .order_by(col(Produto.id).desc())
-        .options(svc_atributos.carregar_atributos())
+        select(Produto).options(svc_atributos.carregar_atributos())
     ).all()
+    vendidas = estatisticas.unidades_vendidas(session)
+    produtos = sorted(
+        produtos, key=lambda p: (-vendidas.get(p.id, 0), _sem_acentos(p.nome), p.id)
+    )
 
     termos = _sem_acentos(busca).split()
     grupos: dict[str, set[str]] = {}
