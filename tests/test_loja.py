@@ -123,7 +123,12 @@ def test_sobre_nos_mostra_telefone_formatado_com_link(client):
 def test_formatar_instagram_e_link():
     from openloja.templating import formatar_instagram, link_instagram
 
-    for valor in ("@minhaloja", "minhaloja", "https://www.instagram.com/minhaloja/", "instagram.com/minhaloja?igsh=x"):
+    for valor in (
+        "@minhaloja",
+        "minhaloja",
+        "https://www.instagram.com/minhaloja/",
+        "instagram.com/minhaloja?igsh=x",
+    ):
         assert formatar_instagram(valor) == "@minhaloja"
         assert link_instagram(valor) == "https://www.instagram.com/minhaloja/"
 

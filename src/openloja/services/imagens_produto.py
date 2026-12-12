@@ -110,7 +110,9 @@ def copiar(session: Session, origem: Produto, destino: Produto) -> list[str]:
             if mini.exists():
                 shutil.copyfile(
                     mini,
-                    settings.upload_dir / PASTA / (os.path.splitext(novo_nome)[0] + ".webp"),
+                    settings.upload_dir
+                    / PASTA
+                    / (os.path.splitext(novo_nome)[0] + ".webp"),
                 )
         nova = ProdutoImagem(produto_id=destino.id, caminho=caminho)
         session.add(nova)

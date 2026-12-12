@@ -60,7 +60,7 @@ def usuario_instagram(valor: str | None) -> str:
     usuario = (valor or "").strip()
     for prefixo in ("https://", "http://", "www.", "instagram.com/"):
         if usuario.lower().startswith(prefixo):
-            usuario = usuario[len(prefixo):]
+            usuario = usuario[len(prefixo) :]
     return usuario.split("?")[0].strip("/").lstrip("@")
 
 

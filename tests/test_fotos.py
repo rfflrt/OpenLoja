@@ -217,7 +217,10 @@ def test_duplicar_copia_campos_atributos_e_fotos(client):
     )
     client.put(
         f"/produtos/{origem}/atributos",
-        json=[{"atributo": "Cor", "valor": "Azul"}, {"atributo": "Tamanho", "valor": "M"}],
+        json=[
+            {"atributo": "Cor", "valor": "Azul"},
+            {"atributo": "Tamanho", "valor": "M"},
+        ],
     )
     fotos_origem = enviar(client, origem, "a.png", "b.png").json()
 
@@ -246,7 +249,10 @@ def test_duplicar_copia_campos_atributos_e_fotos(client):
     # mudar a cópia (ex.: outra cor) não mexe no original
     client.put(
         f"/produtos/{copia['id']}/atributos",
-        json=[{"atributo": "Cor", "valor": "Vermelho"}, {"atributo": "Tamanho", "valor": "M"}],
+        json=[
+            {"atributo": "Cor", "valor": "Vermelho"},
+            {"atributo": "Tamanho", "valor": "M"},
+        ],
     )
     client.delete(f"/produtos/{copia['id']}")
     original = client.get(f"/produtos/{origem}").json()
