@@ -63,7 +63,7 @@ header {
 }
 .dashboard-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   gap: 24px;
   margin-bottom: 24px;
 }
@@ -71,6 +71,9 @@ header {
   display: flex;
   flex-direction: column;
   gap: 18px;
+}
+.card-group-full {
+  grid-column: 1 / -1;
 }
 .card-group h3 {
   margin: 0;

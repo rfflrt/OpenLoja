@@ -71,28 +71,6 @@ def test_home_do_lojista_conta_venda_concluida_no_mes_atual(client):
     assert "40" in resposta.text
 
 
-def test_home_do_lojista_conta_novo_cliente_no_mes_atual(client):
-    criar_usuario(client, "dono")
-    login(client, "dono")
-    produto_id = criar_produto(client, nome="Caneca", preco=20, estoque=10)
-    criar_usuario(client, "joao")
-    cliente_id = id_do_cliente(client, "joao")
-
-    resposta = client.post(
-        "/reservas",
-        json={
-            "cliente_id": cliente_id,
-            "itens": [{"produto_id": produto_id, "quantidade": 1}],
-        },
-    )
-    reserva_id = resposta.json()["id"]
-    client.put(f"/reservas/{reserva_id}/completar", json={})
-
-    resposta = client.get("/home")
-    assert resposta.status_code == 200
-    assert "1" in resposta.text
-
-
 def test_home_do_lojista_nao_conta_reserva_pendente_como_venda(client):
     criar_usuario(client, "dono")
     login(client, "dono")

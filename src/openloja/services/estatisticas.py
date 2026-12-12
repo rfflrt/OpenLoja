@@ -98,16 +98,6 @@ def resumo_home(session: Session, agora: datetime | None = None) -> dict:
     vendas_hoje = [r for r in vendas_mes if r.data_conclusao.date() == agora.date()]
     custos = custo_por_venda(session, vendas_mes)
 
-    # "novos clientes" = clientes cuja primeira compra concluída foi neste
-    # mês (vendas presenciais não têm cliente cadastrado e não contam)
-    primeira_compra: dict[int, datetime] = {}
-    for r in vendas:
-        if r.cliente_id is None:
-            continue
-        atual = primeira_compra.get(r.cliente_id)
-        if atual is None or r.data_conclusao < atual:
-            primeira_compra[r.cliente_id] = r.data_conclusao
-
     return {
         "receita_mensal": sum(r.valor_final for r in vendas_mes),
         "lucro_mensal": _lucro(vendas_mes, custos),
@@ -116,9 +106,6 @@ def resumo_home(session: Session, agora: datetime | None = None) -> dict:
         "lucro_hoje": _lucro(vendas_hoje, custos),
         "vendas_hoje": len(vendas_hoje),
         "estoque": resumo_estoque(produtos),
-        "novos_clientes": sum(
-            1 for data in primeira_compra.values() if _mesmo_mes(data, agora)
-        ),
     }
 
 

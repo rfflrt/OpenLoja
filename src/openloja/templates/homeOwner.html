@@ -54,17 +54,12 @@
                     <div class="value">{{ lucro_mensal_fmt }}</div>
                 </a>
             </section>
-            <section class="card-group">
-                <h3>Loja</h3>
+            <section class="card-group card-group-full">
+                <h3>Estoque</h3>
                 <a class="card card-link" href="/stock">
                     <h2>Valor do Estoque</h2>
                     <div class="value">{{ estoque.valor|moeda }}</div>
                     <small>{{ estoque.itens }} ite{{ "ns" if estoque.itens != 1 else "m" }}</small>
-                </a>
-                <a class="card card-link" href="/clientes">
-                    <h2>Novos Clientes</h2>
-                    <div class="value">{{ novos_clientes }}</div>
-                    <small>este mês</small>
                 </a>
             </section>
         </div>

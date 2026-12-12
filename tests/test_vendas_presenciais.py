@@ -176,7 +176,7 @@ def test_editar_troca_cliente_por_venda_presencial_e_volta(client):
     assert de_volta["nome_comprador"] is None
 
 
-def test_venda_presencial_entra_na_receita_mas_nao_em_novos_clientes(client):
+def test_venda_presencial_entra_na_receita(client):
     vendedor_logado(client)
     produto_id = criar_produto(client, preco=40, estoque=5)
     venda_presencial(client, produto_id, concluir=True)
