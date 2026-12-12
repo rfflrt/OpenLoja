@@ -118,3 +118,22 @@ def test_sobre_nos_mostra_telefone_formatado_com_link(client):
     assert resposta.status_code == 200
     assert 'href="tel:+551133334444"' in resposta.text
     assert "(11) 3333-4444" in resposta.text
+
+
+def test_formatar_instagram_e_link():
+    from openloja.templating import formatar_instagram, link_instagram
+
+    for valor in ("@minhaloja", "minhaloja", "https://www.instagram.com/minhaloja/", "instagram.com/minhaloja?igsh=x"):
+        assert formatar_instagram(valor) == "@minhaloja"
+        assert link_instagram(valor) == "https://www.instagram.com/minhaloja/"
+
+
+def test_sobre_nos_mostra_instagram_com_link(client):
+    criar_usuario(client, "dono")
+    login(client, "dono")
+    client.put("/loja", json={"instagram": "@minhaloja"})
+
+    resposta = client.get("/about")
+    assert resposta.status_code == 200
+    assert 'href="https://www.instagram.com/minhaloja/"' in resposta.text
+    assert "@minhaloja" in resposta.text

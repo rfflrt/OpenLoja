@@ -81,7 +81,9 @@
         {% endif %}
 
         {% if loja.instagram %}
-        <p><strong>Instagram:</strong> {{ loja.instagram }}</p>
+        <p><strong>Instagram:</strong>
+            <a href="{{ loja.instagram | link_instagram }}" target="_blank" rel="noopener" class="contact-link">{{ loja.instagram | instagram }}</a>
+        </p>
         {% endif %}
 
         {% if loja.facebook %}

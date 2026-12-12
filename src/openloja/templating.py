@@ -55,6 +55,26 @@ def link_telefone(valor: str | None) -> str:
     return f"tel:+{_com_ddi(valor)}"
 
 
+def usuario_instagram(valor: str | None) -> str:
+    """Só o usuário do Instagram: '@loja', 'instagram.com/loja/' -> 'loja'."""
+    usuario = (valor or "").strip()
+    for prefixo in ("https://", "http://", "www.", "instagram.com/"):
+        if usuario.lower().startswith(prefixo):
+            usuario = usuario[len(prefixo):]
+    return usuario.split("?")[0].strip("/").lstrip("@")
+
+
+def formatar_instagram(valor: str | None) -> str:
+    """Instagram como '@usuario'."""
+    usuario = usuario_instagram(valor)
+    return f"@{usuario}" if usuario else ""
+
+
+def link_instagram(valor: str | None) -> str:
+    """Link para o perfil do Instagram."""
+    return f"https://www.instagram.com/{usuario_instagram(valor)}/"
+
+
 def obter_loja_atual() -> Loja:
     """Dados da loja para qualquer template (via global "loja_atual")."""
     with database.new_session() as session:
@@ -86,3 +106,5 @@ templates.env.filters["miniatura"] = miniatura
 templates.env.filters["telefone"] = formatar_telefone
 templates.env.filters["link_whatsapp"] = link_whatsapp
 templates.env.filters["link_telefone"] = link_telefone
+templates.env.filters["instagram"] = formatar_instagram
+templates.env.filters["link_instagram"] = link_instagram
