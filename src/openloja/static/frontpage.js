@@ -92,6 +92,7 @@ async function carregarProdutos({ substituir }) {
     if (substituir) {
         gradeProdutos.innerHTML = dados.html;
         carregados = dados.quantidade;
+        estadoNaUrl(params);
     } else {
         gradeProdutos.insertAdjacentHTML("beforeend", dados.html);
         carregados += dados.quantidade;
@@ -100,6 +101,16 @@ async function carregarProdutos({ substituir }) {
     mensagem.style.display = carregados ? "none" : "block";
     // a tela ainda não encheu: o rodapé continua visível, então busca mais
     carregarMaisSeVisivel();
+}
+
+// busca e filtros ficam na URL (?busca=...&filtro=...): recarregar ou voltar
+// para a vitrine mantém a lista
+function estadoNaUrl(params) {
+    const url = new URL(location.href);
+    url.search = "";
+    if (params.get("busca")) url.searchParams.set("busca", params.get("busca"));
+    params.getAll("filtro").forEach(f => url.searchParams.append("filtro", f));
+    history.replaceState(history.state, "", url);
 }
 
 function carregarMaisSeVisivel() {
@@ -179,12 +190,18 @@ if (botaoLimpar) {
     });
 }
 
-// o navegador pode restaurar caixas marcadas ou o texto da busca ao voltar
-// para a página
-atualizarBotoesFiltro();
-if ([...caixasFiltro].some(caixa => caixa.checked) || (inputBusca && inputBusca.value.trim())) {
-    aplicarFiltros();
+// a página já vem filtrada conforme a URL; se o navegador restaurou outras
+// caixas marcadas ou outro texto na busca, a lista é refeita
+function estadoDaTela() {
+    const marcadas = [...caixasFiltro].filter(c => c.checked).map(c => c.value).sort();
+    return JSON.stringify([inputBusca ? inputBusca.value.trim() : "", marcadas]);
 }
+function estadoDaUrl() {
+    const params = new URLSearchParams(location.search);
+    return JSON.stringify([(params.get("busca") || "").trim(), params.getAll("filtro").sort()]);
+}
+atualizarBotoesFiltro();
+if (estadoDaTela() !== estadoDaUrl()) aplicarFiltros();
 
 let esperaBusca;
 if (inputBusca) {

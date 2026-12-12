@@ -246,3 +246,15 @@ def test_busca_de_pedidos_procura_em_todos_pelo_comprador(client):
 
 def test_linhas_de_pedidos_exigem_vendedor(client):
     assert client.get("/orders/linhas").status_code == 401
+
+
+def test_pedidos_abrem_com_a_busca_da_url(client):
+    vendedor_logado(client)
+    produto_id = criar_produto(client, estoque=10)
+    venda_presencial(client, produto_id, nome_comprador="José")
+    venda_presencial(client, produto_id, nome_comprador="Ana")
+
+    pagina = client.get("/orders", params={"busca": "jose"}).text
+    assert 'value="jose"' in pagina
+    assert "José" in pagina and "Ana" not in pagina
+    assert "1 de 1 pedidos" in pagina
