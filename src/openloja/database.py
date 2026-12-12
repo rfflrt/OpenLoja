@@ -9,7 +9,7 @@ from sqlalchemy.schema import CreateTable
 from sqlmodel import Session, SQLModel, col, create_engine, select
 
 from .config import settings
-from .models import Loja, Produto, ProdutoImagem, Reserva
+from .models import Loja, Pagamento, Produto, ProdutoImagem, Reserva
 from .services.atributos import juntar_duplicados
 
 engine: Engine = create_engine(settings.database_url)
@@ -37,12 +37,17 @@ SessionDep = Annotated[Session, Depends(get_session)]
 def init_db() -> None:
     _migrate_sqlite()
     _remover_tags()
+    # a tabela de pagamentos chega depois das vendas: as concluídas antes
+    # dela foram pagas na hora (não havia fiado)
+    pagamentos_novos = not inspect(engine).has_table("pagamento")
     SQLModel.metadata.create_all(engine)
 
     with new_session() as session:
         if session.exec(select(Loja)).first() is None:
             session.add(Loja())
         _migrar_fotos(session)
+        if pagamentos_novos:
+            _pagar_vendas_antigas(session)
         juntar_duplicados(session)
         session.commit()
 
@@ -58,6 +63,19 @@ def _migrar_fotos(session: Session) -> None:
         session.add(
             ProdutoImagem(produto_id=produto.id, caminho=produto.imagem, ordem=0)
         )
+
+
+def _pagar_vendas_antigas(session: Session) -> None:
+    """Vendas concluídas antes do fiado: um pagamento integral na conclusão."""
+    for reserva in session.exec(select(Reserva).where(Reserva.concluida)).all():
+        if reserva.valor_final > 0:
+            session.add(
+                Pagamento(
+                    reserva_id=reserva.id,
+                    valor=round(reserva.valor_final, 2),
+                    data=reserva.data_conclusao,
+                )
+            )
 
 
 def _remover_tags() -> None:
@@ -84,6 +102,7 @@ def _migrate_sqlite() -> None:
 
     inspector = inspect(engine)
     _adicionar_coluna(inspector, "produto", "preco_custo", "FLOAT NOT NULL DEFAULT 0")
+    _migrar_cliente(inspector)
 
     if not inspector.has_table("reserva"):
         return
@@ -117,6 +136,31 @@ def _migrate_sqlite() -> None:
             conn.execute(
                 text("UPDATE reserva SET estoque_baixado = 1 WHERE concluida = 1")
             )
+
+
+def _migrar_cliente(inspector) -> None:
+    """Fichas de cliente: o login (usuario) se separa do nome mostrado.
+
+    Até aqui todo cliente tinha conta e o nome era o login.
+    """
+    if not inspector.has_table("cliente"):
+        return
+    if "usuario" in {c["name"] for c in inspector.get_columns("cliente")}:
+        return
+    with engine.begin() as conn:
+        conn.execute(text("ALTER TABLE cliente ADD COLUMN usuario VARCHAR"))
+        conn.execute(
+            text("ALTER TABLE cliente ADD COLUMN telefone VARCHAR NOT NULL DEFAULT ''")
+        )
+        conn.execute(
+            text(
+                "ALTER TABLE cliente ADD COLUMN observacoes VARCHAR NOT NULL DEFAULT ''"
+            )
+        )
+        conn.execute(text("UPDATE cliente SET usuario = nome"))
+        conn.execute(
+            text("CREATE UNIQUE INDEX ix_cliente_usuario ON cliente (usuario)")
+        )
 
 
 def _adicionar_coluna(inspector, tabela: str, coluna: str, tipo: str) -> None:

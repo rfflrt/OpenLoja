@@ -39,6 +39,13 @@
                 <div class="value">{{ total_pendentes }}</div>
                 <small>aguardando conclusão</small>
             </div>
+            {% if em_aberto > 0 %}
+            <div class="card card-devendo">
+                <h2>A pagar</h2>
+                <div class="value">{{ em_aberto|moeda }}</div>
+                <small>em compras já entregues</small>
+            </div>
+            {% endif %}
         </div>
 
         <!-- Tabela de pedidos do cliente -->
@@ -81,6 +88,9 @@
                             <td>
                                 {% if r.concluida %}
                                 <span class="tag tag-ok">Concluída</span>
+                                {% if r.em_aberto > 0 %}
+                                <span class="tag tag-danger">Falta pagar {{ r.em_aberto|moeda }}</span>
+                                {% endif %}
                                 {% else %}
                                 <span class="tag tag-warning">Pendente</span>
                                 {% endif %}

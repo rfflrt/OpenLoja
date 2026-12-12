@@ -27,22 +27,44 @@
             </nav>
         </header>
 
+        <!-- Ficha -->
+        <div class="panel ficha-cliente">
+            <div class="ficha-topo">
+                <div class="ficha-dados">
+                    <p>
+                        {% if cliente.usuario %}
+                        <span class="tag tag-ok">Conta no site</span> login: <strong>{{ cliente.usuario }}</strong>
+                        {% else %}
+                        <span class="tag tag-info">Sem conta no site</span>
+                        {% endif %}
+                    </p>
+                    {% if cliente.telefone %}
+                    <p>Telefone: <a href="{{ cliente.telefone|link_whatsapp }}" target="_blank" rel="noopener">{{ cliente.telefone|telefone }}</a></p>
+                    {% endif %}
+                    {% if cliente.observacoes %}
+                    <p class="ficha-observacoes">{{ cliente.observacoes }}</p>
+                    {% endif %}
+                </div>
+                <button type="button" class="secondary-btn" id="editar-ficha-btn">Editar ficha</button>
+            </div>
+        </div>
+
         <!-- Cards de resumo -->
-        <div class="dashboard-grid">
+        <div class="dashboard-grid resumo-cliente">
             <div class="card">
                 <h2>Pedidos</h2>
                 <div class="value">{{ total_pedidos }}</div>
-                <small>pedidos realizados</small>
-            </div>
-            <div class="card">
-                <h2>Pendentes</h2>
-                <div class="value">{{ total_pendentes }}</div>
-                <small>aguardando conclusão</small>
+                <small>{{ total_pendentes }} pendente{{ "s" if total_pendentes != 1 }}</small>
             </div>
             <div class="card">
                 <h2>Total Gasto</h2>
-                <div class="value">R$ {{ "%.2f"|format(total_gasto) }}</div>
+                <div class="value">{{ total_gasto|moeda }}</div>
                 <small>em compras concluídas</small>
+            </div>
+            <div class="card{% if em_aberto > 0 %} card-devendo{% endif %}">
+                <h2>Em aberto</h2>
+                <div class="value">{{ em_aberto|moeda }}</div>
+                <small>{{ "falta receber" if em_aberto > 0 else "nada a receber" }}</small>
             </div>
         </div>
 
@@ -51,10 +73,7 @@
             <h2>Histórico de Compras</h2>
 
             <div class="toolbar">
-                <label for="pedidos-search" style="display:none;">
-                    Buscar pedidos
-                </label>
-                <input type="text" id="pedidos-search" placeholder="Buscar por produto...">
+                <input type="search" id="pedidos-search" placeholder="Buscar por produto..." aria-label="Buscar pedidos">
             </div>
 
             <div class="table-wrapper">
@@ -62,30 +81,49 @@
                     <thead>
                         <tr>
                             <th>#</th>
+                            <th>Data</th>
                             <th>Produtos</th>
                             <th>Valor</th>
+                            <th>Pagamento</th>
                             <th>Status</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for r in reservas %}
                         <tr data-id="{{ r.id }}" data-produtos="{{ (r.itens | map(attribute='nome') | join(' '))|lower }}">
-                            <td>{{ r.id }}</td>
-                            <td>
+                            <td class="cel-id">{{ r.id }}</td>
+                            <td class="nowrap cel-data">{{ r.data_conclusao.strftime("%d/%m/%Y") if r.data_conclusao else "—" }}</td>
+                            <td class="cel-prod">
                                 {% if r.itens %}
                                 {% for item in r.itens %}{{ item.nome }} ({{ item.quantidade }}x){% if not loop.last %}, {% endif %}{% endfor %}
                                 {% else %}
                                 —
                                 {% endif %}
                             </td>
-                            <td>
-                                {% if r.valor_efetivo is not none %}
-                                R$ {{ "%.2f"|format(r.valor_efetivo) }}
+                            <td class="nowrap cel-valor">{{ r.valor_final|moeda }}</td>
+                            <td class="pagamentos-cell">{% if r.concluida %}
+                                {% if r.em_aberto > 0 %}
+                                <span class="tag tag-danger">Falta {{ r.em_aberto|moeda }}</span>
+                                <button type="button" class="icon-btn receber-btn" data-id="{{ r.id }}" data-em-aberto="{{ r.em_aberto }}">Receber</button>
                                 {% else %}
-                                R$ {{ "%.2f"|format(r.valor) }}
+                                <span class="tag tag-ok">Pago</span>
                                 {% endif %}
-                            </td>
-                            <td>
+                                {% if r.pagamentos %}
+                                <details class="pagamentos-lista">
+                                    <summary>{{ r.pagamentos|length }} pagamento{{ "s" if r.pagamentos|length != 1 }}</summary>
+                                    <ul>
+                                        {% for p in r.pagamentos %}
+                                        <li>
+                                            <span>{{ p.data.strftime("%d/%m/%Y") if p.data else "—" }}</span>
+                                            <strong>{{ p.valor|moeda }}</strong>
+                                            <button type="button" class="pagamento-remover" data-pagamento="{{ p.id }}" title="Remover pagamento" aria-label="Remover pagamento">×</button>
+                                        </li>
+                                        {% endfor %}
+                                    </ul>
+                                </details>
+                                {% endif %}
+                                {% endif %}</td>
+                            <td class="cel-status">
                                 {% if r.concluida %}
                                 <span class="tag tag-ok">Concluída</span>
                                 {% else %}
@@ -95,7 +133,7 @@
                         </tr>
                         {% else %}
                         <tr>
-                            <td colspan="4" class="empty-row">Este cliente ainda não fez nenhum pedido.</td>
+                            <td colspan="6" class="empty-row">Este cliente ainda não fez nenhum pedido.</td>
                         </tr>
                         {% endfor %}
                     </tbody>
@@ -103,8 +141,48 @@
             </div>
         </div>
 
+        <!-- Juntar cadastros -->
+        <div class="panel">
+            <h2>Juntar cadastros</h2>
+            {% if nomes_presenciais %}
+            <form class="juntar-form" id="presenciais-form">
+                <label class="campo">
+                    <span>Trazer vendas presenciais feitas só com o nome</span>
+                    <select name="nome_comprador" required>
+                        {% for g in nomes_presenciais %}
+                        <option value="{{ g.nome }}">{{ g.nome }} — {{ g.vendas }} venda{{ "s" if g.vendas != 1 }}, {{ g.total|moeda }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <button type="submit" class="secondary-btn">Trazer para esta ficha</button>
+            </form>
+            {% endif %}
+            {% if outros_clientes %}
+            <form class="juntar-form" id="mesclar-form">
+                <label class="campo">
+                    <span>Mesclar com outro cliente (ex.: a conta que {{ cliente.nome }} criou no site)</span>
+                    <select name="cliente_id" required>
+                        <option value="" disabled selected>Escolha o cliente</option>
+                        {% for c in outros_clientes %}
+                        {% if not (c.usuario and cliente.usuario) %}
+                        <option value="{{ c.id }}">{{ c.nome }}{% if c.usuario %} (conta: {{ c.usuario }}){% endif %}</option>
+                        {% endif %}
+                        {% endfor %}
+                    </select>
+                </label>
+                <button type="submit" class="secondary-btn">Mesclar</button>
+            </form>
+            <p class="field-hint">Os pedidos, pagamentos e avaliações do outro cliente passam para esta ficha, que mantém o nome "{{ cliente.nome }}"; o outro cadastro é apagado. {% if not cliente.usuario %}Se ele tiver conta no site, o login passa para esta ficha.{% endif %}</p>
+            {% endif %}
+        </div>
+
     </div>
 
+    {% include "_cliente_modal.html" %}
+
+    <script type="application/json" id="cliente-dados">{{ {"id": cliente.id, "nome": cliente.nome, "telefone": cliente.telefone, "observacoes": cliente.observacoes}|tojson }}</script>
+    <script src="{{ static_url('pagamento.js') }}"></script>
+    <script src="{{ static_url('clienteFicha.js') }}"></script>
     <script>
         const busca = document.getElementById("pedidos-search");
         const linhas = document.querySelectorAll("#pedidos-table tbody tr[data-produtos]");
@@ -117,6 +195,51 @@
         }
 
         busca.addEventListener("input", filtrar);
+
+        const cliente = JSON.parse(document.getElementById("cliente-dados").textContent);
+
+        document.getElementById("editar-ficha-btn").addEventListener("click", async () => {
+            if (await abrirFichaCliente(cliente)) window.location.reload();
+        });
+
+        document.getElementById("pedidos-table").addEventListener("click", async (e) => {
+            const receber = e.target.closest(".receber-btn");
+            if (receber && (await receberPagamento(receber.dataset.id, Number(receber.dataset.emAberto)))) {
+                window.location.reload();
+            }
+            const remover = e.target.closest(".pagamento-remover");
+            if (remover && (await removerPagamento(remover.dataset.pagamento))) {
+                window.location.reload();
+            }
+        });
+
+        async function enviar(url, dados, erroPadrao) {
+            const resposta = await fetch(url, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(dados),
+            });
+            if (resposta.ok) {
+                window.location.reload();
+            } else {
+                const erro = await resposta.json().catch(() => ({}));
+                alert(erro.detail || erroPadrao);
+            }
+        }
+
+        document.getElementById("presenciais-form")?.addEventListener("submit", (e) => {
+            e.preventDefault();
+            const nome = e.target.nome_comprador.value;
+            if (!confirm(`Passar as vendas presenciais de "${nome}" para ${cliente.nome}?`)) return;
+            enviar(`/clientes/${cliente.id}/vendas-presenciais`, { nome_comprador: nome }, "Erro ao trazer as vendas.");
+        });
+
+        document.getElementById("mesclar-form")?.addEventListener("submit", (e) => {
+            e.preventDefault();
+            const opcao = e.target.cliente_id.selectedOptions[0];
+            if (!confirm(`Mesclar "${opcao.textContent.trim()}" em ${cliente.nome}? Tudo do outro cadastro passa para esta ficha e ele é apagado. Não dá para desfazer.`)) return;
+            enviar(`/clientes/${cliente.id}/mesclar`, { cliente_id: Number(opcao.value) }, "Erro ao mesclar.");
+        });
         // ao voltar para a página, a busca é cancelada e a lista volta completa
         window.addEventListener("pageshow", () => {
             busca.value = "";

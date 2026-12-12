@@ -118,6 +118,8 @@ const campoEfetivar = document.getElementById("campo-efetivar");
 const modalEfetivar = document.getElementById("modal-efetivar");
 const campoValorEfetivo = document.getElementById("campo-valor-efetivo");
 const modalValorEfetivo = document.getElementById("modal-valor-efetivo");
+const campoValorPago = document.getElementById("campo-valor-pago");
+const modalValorPago = document.getElementById("modal-valor-pago");
 const radiosTipo = document.querySelectorAll('input[name="tipo-comprador"]');
 const campoValorSemItens = document.getElementById("campo-valor-sem-itens");
 const modalValorSemItens = document.getElementById("modal-valor-sem-itens");
@@ -140,11 +142,14 @@ function atualizarTipoComprador() {
 function atualizarCampoValor() {
   // sem itens, o "valor da venda" já é o valor cobrado
   campoValorEfetivo.hidden = !modalEfetivar.checked || itensReserva.length === 0;
+  // fiado só para cliente cadastrado
+  campoValorPago.hidden = !modalEfetivar.checked || tipoComprador() === "presencial";
 }
 
 radiosTipo.forEach((radio) =>
   radio.addEventListener("change", () => {
     atualizarTipoComprador();
+    atualizarCampoValor();
     // vendas presenciais normalmente são pagas na hora
     if (!modalReservaId.value) {
       modalEfetivar.checked = tipoComprador() === "presencial";
@@ -361,6 +366,8 @@ function abrirModal({
   campoEfetivar.hidden = Boolean(id);
   modalEfetivar.checked = !id && presencial;
   modalValorEfetivo.value = "";
+  modalValorPago.value = "";
+  atualizarCampoValor();
 
   itensReserva = itens.map((item) => ({
     produto_id: item.produto_id,
@@ -454,6 +461,16 @@ document.getElementById("modal-save").addEventListener("click", async () => {
       }
       dados.valor_efetivo = numero;
     }
+
+    const pago = modalValorPago.value.trim();
+    if (!presencial && pago !== "") {
+      const numero = Number(pago.replace(",", "."));
+      if (Number.isNaN(numero) || numero < 0) {
+        alert("Valor pago inválido.");
+        return;
+      }
+      dados.valor_pago = numero;
+    }
   }
 
   const resposta = await fetch(
@@ -493,6 +510,23 @@ async function efetivarReserva(btn) {
       return;
     }
     corpo.valor_efetivo = numero;
+  }
+
+  // cliente cadastrado pode levar fiado
+  if (linha.dataset.presencial !== "true") {
+    const pago = prompt(
+      "Quanto foi pago agora? Em branco = tudo; menos que o total = fiado (o resto fica em aberto na ficha do cliente).",
+      "",
+    );
+    if (pago === null) return;
+    if (pago.trim() !== "") {
+      const numero = Number(pago.replace(",", "."));
+      if (Number.isNaN(numero) || numero < 0) {
+        alert("Valor inválido.");
+        return;
+      }
+      corpo.valor_pago = numero;
+    }
   }
 
   const resposta = await fetch(`/reservas/${btn.dataset.id}/completar`, {
@@ -535,6 +569,14 @@ async function ajustarValorEfetivo(btn) {
   }
 }
 
+// ---- Receber pagamento de venda fiado ----
+async function receber(btn) {
+  const linha = btn.closest("tr");
+  if (await receberPagamento(btn.dataset.id, Number(linha.dataset.emAberto))) {
+    window.location.reload();
+  }
+}
+
 // ---- Deletar reserva ----
 async function removerReserva(btn) {
   if (!confirm("Tem certeza que deseja remover esta reserva?")) return;
@@ -561,6 +603,7 @@ corpoTabela.addEventListener("click", (evento) => {
     [".edit-btn", editarReserva],
     [".complete-btn", efetivarReserva],
     [".edit-value-btn", ajustarValorEfetivo],
+    [".receber-btn", receber],
     [".delete-btn", removerReserva],
   ];
   for (const [seletor, acao] of acoes) {

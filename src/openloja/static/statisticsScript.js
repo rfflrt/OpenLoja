@@ -219,7 +219,7 @@ async function selecionarDia(iso, { rolar = false } = {}) {
       `(lucro ${moeda.format(r.lucro)}` +
       (r.margem == null ? ", " : `, ${numero.format(r.margem)}% sobre o custo, `) +
       `ticket médio ${moeda.format(r.ticket_medio)}, ${numero.format(r.itens)} itens)`
-    : `${dataPorExtenso(iso)}: nenhuma venda concluída.`;
+    : `${dataPorExtenso(iso)}: nada recebido.`;
 
   const corpo = document.getElementById("tabela-dia");
   corpo.innerHTML = dados.vendas.length
@@ -230,12 +230,14 @@ async function selecionarDia(iso, { rolar = false } = {}) {
             <td>${escapar(v.comprador)}</td>
             <td><span class="canal">${v.presencial ? "Presencial" : "Online"}</span></td>
             <td class="itens-cell">${v.itens.map((i) => `${i.quantidade}× ${escapar(i.nome)}`).join(", ") || "–"}</td>
-            <td class="num">${moeda.format(v.valor)}</td>
+            <td class="num">${moeda.format(v.valor)}${
+              v.parcial ? `<small class="parcial" title="Pagamento de parte de uma venda fiado"> de ${moeda.format(v.valor_venda)}</small>` : ""
+            }</td>
             <td class="num">${moeda.format(v.lucro)}</td>
           </tr>`
         )
         .join("")
-    : '<tr><td colspan="6" class="empty-row">Sem vendas neste dia.</td></tr>';
+    : '<tr><td colspan="6" class="empty-row">Nada recebido neste dia.</td></tr>';
 }
 
 function moverDia(delta) {

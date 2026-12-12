@@ -2,13 +2,13 @@
 
 import json
 from collections.abc import Iterable, Sequence
-from datetime import datetime
+from datetime import date, datetime, time
 
 from fastapi import HTTPException
 from sqlalchemy.orm import selectinload
 from sqlmodel import Session, col, select
 
-from ..models import Cliente, Produto, Reserva, ReservaProdutoLink
+from ..models import Cliente, Pagamento, Produto, Reserva, ReservaProdutoLink
 from ..schemas import ReservaItemInput
 from .busca import bate
 
@@ -228,8 +228,16 @@ def validar_valor_efetivo(valor: float | None) -> None:
         raise HTTPException(400, "Valor efetivo não pode ser negativo")
 
 
-def efetivar(session: Session, reserva: Reserva, valor_efetivo: float | None) -> None:
-    """Conclui a venda e registra valor e data.
+def efetivar(
+    session: Session,
+    reserva: Reserva,
+    valor_efetivo: float | None,
+    valor_pago: float | None = None,
+) -> None:
+    """Conclui a venda e registra valor, data e o que foi pago na hora.
+
+    valor_pago None = pago por inteiro; menos que o valor da venda = fiado,
+    só para clientes cadastrados (o resto fica em aberto na ficha).
 
     O estoque normalmente já foi baixado quando a reserva foi criada; só
     reservas pendentes de versões anteriores descontam aqui.
@@ -238,6 +246,8 @@ def efetivar(session: Session, reserva: Reserva, valor_efetivo: float | None) ->
         raise HTTPException(400, "Reserva já está concluída")
 
     validar_valor_efetivo(valor_efetivo)
+    if valor_pago is not None and valor_pago < 0:
+        raise HTTPException(400, "O valor pago não pode ser negativo.")
 
     if not reserva.estoque_baixado:
         links = links_da_reserva(session, reserva.id)
@@ -260,6 +270,83 @@ def efetivar(session: Session, reserva: Reserva, valor_efetivo: float | None) ->
         valor_efetivo if valor_efetivo is not None else reserva.valor
     )
     reserva.data_conclusao = datetime.now()
+
+    total = round(reserva.valor_final, 2)
+    pago = total if valor_pago is None else round(valor_pago, 2)
+    if pago > total:
+        raise HTTPException(400, "O valor pago é maior que o valor da venda.")
+    if pago < total and reserva.cliente_id is None:
+        raise HTTPException(
+            400,
+            "Venda fiado só para cliente cadastrado: cadastre o cliente "
+            "ou registre o pagamento completo.",
+        )
+    if pago > 0:
+        reserva.pagamentos.append(Pagamento(valor=pago, data=reserva.data_conclusao))
+    session.add(reserva)
+
+
+def registrar_pagamento(
+    session: Session, reserva: Reserva, valor: float, dia: date | None = None
+) -> Pagamento:
+    """Recebe parte (ou todo) o valor em aberto de uma venda concluída.
+
+    dia: quando o dinheiro entrou (hoje se omitido); nas estatísticas o
+    pagamento conta nesse dia.
+    """
+    if not reserva.concluida:
+        raise HTTPException(400, "Conclua a venda antes de registrar pagamentos.")
+    valor = round(valor, 2)
+    if valor <= 0:
+        raise HTTPException(400, "Informe um valor maior que zero.")
+    if valor > reserva.em_aberto:
+        raise HTTPException(
+            400, f"O valor passa do que falta pagar (R$ {reserva.em_aberto:.2f})."
+        )
+
+    agora = datetime.now()
+    if dia is None or dia == agora.date():
+        quando = agora
+    elif dia > agora.date():
+        raise HTTPException(400, "A data do pagamento não pode estar no futuro.")
+    else:
+        quando = datetime.combine(dia, time(12, 0))
+
+    pagamento = Pagamento(valor=valor, data=quando)
+    reserva.pagamentos.append(pagamento)
+    session.add(reserva)
+    return pagamento
+
+
+def ajustar_valor_efetivo(session: Session, reserva: Reserva, novo: float) -> None:
+    """Muda o valor de uma venda concluída.
+
+    Venda já quitada continua quitada: o último pagamento acompanha a
+    diferença (ex.: desconto dado depois). No fiado só muda o que falta,
+    e o valor não pode ficar abaixo do que já foi pago.
+    """
+    validar_valor_efetivo(novo)
+    novo = round(novo, 2)
+    pago = reserva.valor_pago
+    quitada = reserva.pagamentos and pago >= round(reserva.valor_final, 2)
+
+    if quitada:
+        ultimo = reserva.pagamentos[-1]
+        ultimo.valor = round(ultimo.valor + novo - reserva.valor_final, 2)
+        if ultimo.valor < 0:
+            raise HTTPException(
+                400,
+                "O novo valor é menor que os pagamentos já recebidos: "
+                "remova algum pagamento antes.",
+            )
+        if ultimo.valor == 0:
+            reserva.pagamentos.remove(ultimo)
+    elif novo < pago:
+        raise HTTPException(
+            400, f"O valor não pode ficar abaixo do que já foi pago (R$ {pago:.2f})."
+        )
+
+    reserva.valor_efetivo = novo
     session.add(reserva)
 
 
@@ -340,6 +427,11 @@ def visao_reserva(reserva: Reserva, itens: list[dict]) -> dict:
         "valor_efetivo": reserva.valor_efetivo,
         "valor_final": reserva.valor_final,
         "data_conclusao": reserva.data_conclusao,
+        "valor_pago": reserva.valor_pago,
+        "em_aberto": reserva.em_aberto,
+        "pagamentos": [
+            {"id": p.id, "valor": p.valor, "data": p.data} for p in reserva.pagamentos
+        ],
         "itens": itens,
         "itens_json": json.dumps(itens),
     }
@@ -347,7 +439,9 @@ def visao_reserva(reserva: Reserva, itens: list[dict]) -> dict:
 
 def listar_visoes(session: Session, cliente_id: int | None = None) -> list[dict]:
     """Reservas (mais recentes primeiro) prontas para os templates."""
-    consulta = select(Reserva).options(selectinload(Reserva.cliente))
+    consulta = select(Reserva).options(
+        selectinload(Reserva.cliente), selectinload(Reserva.pagamentos)
+    )
     if cliente_id is not None:
         consulta = consulta.where(Reserva.cliente_id == cliente_id)
 
@@ -364,7 +458,7 @@ def pagina_visoes(
     cliente ou comprador em todos eles."""
     reservas = session.exec(
         select(Reserva)
-        .options(selectinload(Reserva.cliente))
+        .options(selectinload(Reserva.cliente), selectinload(Reserva.pagamentos))
         .order_by(col(Reserva.id).desc())
     ).all()
     reservas = [r for r in reservas if bate(busca, nome_do_comprador(r))]
@@ -382,4 +476,5 @@ def historico_cliente(session: Session, cliente_id: int) -> dict:
         "total_pedidos": len(reservas),
         "total_pendentes": sum(1 for r in reservas if not r["concluida"]),
         "total_gasto": sum(r["valor_final"] for r in reservas if r["concluida"]),
+        "em_aberto": round(sum(r["em_aberto"] for r in reservas), 2),
     }

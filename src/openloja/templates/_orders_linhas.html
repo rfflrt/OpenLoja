@@ -5,6 +5,7 @@
                         data-presencial="{{ 'true' if r.presencial else 'false' }}"
                         data-nome-comprador="{{ r.nome_comprador or '' }}"
                         data-valor="{{ r.valor }}"
+                        data-em-aberto="{{ r.em_aberto }}"
                         data-itens='{{ r.itens_json }}'>
                         <td class="product-cell">
                             {% if r.presencial %}
@@ -34,6 +35,9 @@
                         <td>
                             {% if r.concluida %}
                             <span class="tag tag-ok">Concluída</span>
+                            {% if r.em_aberto > 0 %}
+                            <span class="tag tag-danger" title="Pago {{ r.valor_pago|moeda }} de {{ r.valor_final|moeda }}">Falta {{ r.em_aberto|moeda }}</span>
+                            {% endif %}
                             {% else %}
                             <span class="tag tag-warning">Pendente</span>
                             {% endif %}
@@ -43,6 +47,9 @@
                             <button type="button" class="icon-btn complete-btn" data-id="{{ r.id }}" title="Efetivar">Efetivar</button>
                             <button type="button" class="icon-btn edit-btn" data-id="{{ r.id }}" title="Edit">Editar</button>
                             {% else %}
+                            {% if r.em_aberto > 0 %}
+                            <button type="button" class="icon-btn receber-btn" data-id="{{ r.id }}" title="Registrar pagamento">Receber</button>
+                            {% endif %}
                             <button type="button" class="icon-btn edit-value-btn" data-id="{{ r.id }}" title="Ajustar valor efetivo">Ajustar Valor</button>
                             {% endif %}
                             <button type="button" class="icon-btn danger-btn delete-btn" data-id="{{ r.id }}" title="Delete">Deletar</button>

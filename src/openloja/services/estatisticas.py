@@ -1,11 +1,20 @@
 """Cálculos dos painéis do vendedor (home e estatísticas)."""
 
 import calendar
+from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 
+from sqlalchemy.orm import selectinload
 from sqlmodel import Session, col, select
 
-from ..models import Avaliacao, Cliente, Produto, Reserva, ReservaProdutoLink
+from ..models import (
+    Avaliacao,
+    Cliente,
+    Pagamento,
+    Produto,
+    Reserva,
+    ReservaProdutoLink,
+)
 
 MESES_PT = {
     1: "Jan",
@@ -38,6 +47,62 @@ def vendas_concluidas(session: Session) -> list[Reserva]:
             .where(col(Reserva.data_conclusao).is_not(None))
         ).all()
     )
+
+
+@dataclass
+class Recebimento:
+    """Um pagamento recebido, com a parte do lucro da venda que ele traz.
+
+    As estatísticas contam o dinheiro no dia em que entrou: uma venda paga
+    na hora tem um recebimento; no fiado, um por pagamento. O custo da
+    venda é dividido na mesma proporção (recebeu metade, conta metade do
+    lucro).
+    """
+
+    reserva: Reserva
+    data: datetime
+    valor: float
+    custo: float
+
+    @property
+    def lucro(self) -> float:
+        return self.valor - self.custo
+
+    @property
+    def presencial(self) -> bool:
+        return self.reserva.presencial
+
+
+def recebimentos(session: Session) -> list[Recebimento]:
+    """Todos os pagamentos com data, em ordem de recebimento."""
+    pagamentos = session.exec(
+        select(Pagamento)
+        .where(col(Pagamento.data).is_not(None))
+        .options(selectinload(Pagamento.reserva))
+        .order_by(col(Pagamento.data))
+    ).all()
+    vendas = {p.reserva.id: p.reserva for p in pagamentos}
+    custos = custo_por_venda(session, list(vendas.values()))
+
+    resultado = []
+    for p in pagamentos:
+        venda = p.reserva
+        total = venda.valor_final
+        parte = p.valor / total if total else 0.0
+        resultado.append(
+            Recebimento(
+                reserva=venda,
+                data=p.data,
+                valor=p.valor,
+                custo=custos.get(venda.id, 0.0) * parte,
+            )
+        )
+    return resultado
+
+
+def _vendas(recebidos: list[Recebimento]) -> list[Reserva]:
+    """As vendas (sem repetir) dos recebimentos."""
+    return list({r.reserva.id: r.reserva for r in recebidos}.values())
 
 
 def unidades_vendidas(session: Session) -> dict[int, int]:
@@ -81,8 +146,8 @@ def custo_por_venda(session: Session, vendas: list[Reserva]) -> dict[int, float]
     return custos
 
 
-def _lucro(vendas: list[Reserva], custos: dict[int, float]) -> float:
-    return sum(r.valor_final - custos.get(r.id, 0.0) for r in vendas)
+def _lucro(recebidos: list[Recebimento]) -> float:
+    return sum(r.lucro for r in recebidos)
 
 
 def _margem(lucro: float, custo: float) -> float | None:
@@ -111,24 +176,40 @@ def resumo_home(session: Session, agora: datetime | None = None) -> dict:
     agora = agora or datetime.now()
 
     produtos = session.exec(select(Produto)).all()
-    vendas = vendas_concluidas(session)
-    vendas_mes = [r for r in vendas if _mesmo_mes(r.data_conclusao, agora)]
-    vendas_hoje = [r for r in vendas_mes if r.data_conclusao.date() == agora.date()]
+    recebidos = recebimentos(session)
+    do_mes = [r for r in recebidos if _mesmo_mes(r.data, agora)]
+    de_hoje = [r for r in do_mes if r.data.date() == agora.date()]
 
     return {
-        "receita_mensal": sum(r.valor_final for r in vendas_mes),
-        "vendas_mes": len(vendas_mes),
-        "receita_hoje": sum(r.valor_final for r in vendas_hoje),
-        "vendas_hoje": len(vendas_hoje),
+        "receita_mensal": round(sum(r.valor for r in do_mes), 2),
+        "vendas_mes": len(_vendas(do_mes)),
+        "receita_hoje": round(sum(r.valor for r in de_hoje), 2),
+        "vendas_hoje": len(_vendas(de_hoje)),
+        "a_receber": a_receber(session),
         "estoque": resumo_estoque(produtos),
     }
 
 
+def a_receber(session: Session) -> float:
+    """Quanto falta receber das vendas fiado."""
+    return round(
+        sum(
+            r.em_aberto
+            for r in session.exec(
+                select(Reserva)
+                .where(Reserva.concluida)
+                .options(selectinload(Reserva.pagamentos))
+            ).all()
+        ),
+        2,
+    )
+
+
 def receita_por_mes(session: Session) -> dict:
     agrupado: dict[tuple[int, int], float] = {}
-    for r in vendas_concluidas(session):
-        chave = (r.data_conclusao.year, r.data_conclusao.month)
-        agrupado[chave] = agrupado.get(chave, 0.0) + r.valor_final
+    for r in recebimentos(session):
+        chave = (r.data.year, r.data.month)
+        agrupado[chave] = agrupado.get(chave, 0.0) + r.valor
 
     chaves = sorted(agrupado)
     return {
@@ -214,42 +295,41 @@ def _itens_por_venda(session: Session, vendas: list[Reserva]) -> dict[int, list[
     return itens
 
 
-def _resumo(
-    vendas: list[Reserva], itens: dict[int, list[dict]], custos: dict[int, float]
-) -> dict:
-    receita = sum(r.valor_final for r in vendas)
-    lucro = _lucro(vendas, custos)
-    online = [r for r in vendas if not r.presencial]
-    presencial = [r for r in vendas if r.presencial]
+def _resumo(recebidos: list[Recebimento], itens: dict[int, list[dict]]) -> dict:
+    """Totais de um período. Receita e lucro são do que foi recebido nele;
+    vendas, itens e clientes contam as vendas que tiveram recebimento."""
+    receita = sum(r.valor for r in recebidos)
+    lucro = _lucro(recebidos)
+    vendas = _vendas(recebidos)
+    online = [r for r in recebidos if not r.presencial]
+    presencial = [r for r in recebidos if r.presencial]
     return {
         "receita": round(receita, 2),
         "lucro": round(lucro, 2),
         "margem": _margem(lucro, receita - lucro),
         "vendas": len(vendas),
         "ticket_medio": round(receita / len(vendas), 2) if vendas else 0,
-        "itens": sum(i["quantidade"] for r in vendas for i in itens.get(r.id, [])),
-        "clientes": len({r.cliente_id for r in online}),
+        "itens": sum(i["quantidade"] for v in vendas for i in itens.get(v.id, [])),
+        "clientes": len({v.cliente_id for v in vendas if not v.presencial}),
         "online": {
-            "vendas": len(online),
-            "receita": round(sum(r.valor_final for r in online), 2),
+            "vendas": len(_vendas(online)),
+            "receita": round(sum(r.valor for r in online), 2),
         },
         "presencial": {
-            "vendas": len(presencial),
-            "receita": round(sum(r.valor_final for r in presencial), 2),
+            "vendas": len(_vendas(presencial)),
+            "receita": round(sum(r.valor for r in presencial), 2),
         },
     }
 
 
 def resumo_meses(session: Session, agora: datetime | None = None) -> list[dict]:
-    """Um item por mês, do primeiro mês com venda até o mês atual (sem lacunas)."""
+    """Um item por mês, do primeiro mês com recebimento até o mês atual (sem
+    lacunas)."""
     agora = agora or datetime.now()
-    vendas = vendas_concluidas(session)
-    custos = custo_por_venda(session, vendas)
 
-    agrupado: dict[tuple[int, int], list[Reserva]] = {}
-    for r in vendas:
-        chave = (r.data_conclusao.year, r.data_conclusao.month)
-        agrupado.setdefault(chave, []).append(r)
+    agrupado: dict[tuple[int, int], list[Recebimento]] = {}
+    for r in recebimentos(session):
+        agrupado.setdefault((r.data.year, r.data.month), []).append(r)
 
     atual = (agora.year, agora.month)
     inicio = min([*agrupado, atual])
@@ -259,15 +339,16 @@ def resumo_meses(session: Session, agora: datetime | None = None) -> list[dict]:
     ano, mes = inicio
     while (ano, mes) <= fim:
         do_mes = agrupado.get((ano, mes), [])
-        receita = sum(r.valor_final for r in do_mes)
+        receita = sum(r.valor for r in do_mes)
+        vendas = len(_vendas(do_mes))
         meses.append(
             {
                 "chave": _chave_mes(ano, mes),
                 "label": f"{MESES_PT[mes]}/{ano}",
                 "receita": round(receita, 2),
-                "lucro": round(_lucro(do_mes, custos), 2),
-                "vendas": len(do_mes),
-                "ticket_medio": round(receita / len(do_mes), 2) if do_mes else 0,
+                "lucro": round(_lucro(do_mes), 2),
+                "vendas": vendas,
+                "ticket_medio": round(receita / vendas, 2) if vendas else 0,
             }
         )
         ano, mes = _proximo_mes(ano, mes)
@@ -278,38 +359,32 @@ def detalhe_mes(
     session: Session, ano: int, mes: int, agora: datetime | None = None
 ) -> dict:
     agora = agora or datetime.now()
-    vendas = vendas_concluidas(session)
-    do_mes = [
-        r
-        for r in vendas
-        if (r.data_conclusao.year, r.data_conclusao.month) == (ano, mes)
-    ]
+    recebidos = recebimentos(session)
+    do_mes = [r for r in recebidos if (r.data.year, r.data.month) == (ano, mes)]
     anterior = _mes_anterior(ano, mes)
     label_anterior = f"{MESES_PT[anterior[1]]}/{anterior[0]}"
-    do_anterior = [
-        r for r in vendas if (r.data_conclusao.year, r.data_conclusao.month) == anterior
-    ]
+    do_anterior = [r for r in recebidos if (r.data.year, r.data.month) == anterior]
     # mês em andamento: compara com o mesmo intervalo de dias do mês anterior,
     # senão meio mês sempre pareceria uma queda
     parcial = (ano, mes) == (agora.year, agora.month)
     if parcial:
-        do_anterior = [r for r in do_anterior if r.data_conclusao.day <= agora.day]
+        do_anterior = [r for r in do_anterior if r.data.day <= agora.day]
         label_anterior = f"1–{agora.day} {label_anterior}"
-    itens = _itens_por_venda(session, do_mes + do_anterior)
-    custos = custo_por_venda(session, do_mes + do_anterior)
+    itens = _itens_por_venda(session, _vendas(do_mes + do_anterior))
 
     total_dias = calendar.monthrange(ano, mes)[1]
     receita_dia = [0.0] * total_dias
     lucro_dia = [0.0] * total_dias
-    vendas_dia = [0] * total_dias
+    vendas_por_dia: list[set[int]] = [set() for _ in range(total_dias)]
     for r in do_mes:
-        receita_dia[r.data_conclusao.day - 1] += r.valor_final
-        lucro_dia[r.data_conclusao.day - 1] += r.valor_final - custos.get(r.id, 0.0)
-        vendas_dia[r.data_conclusao.day - 1] += 1
+        receita_dia[r.data.day - 1] += r.valor
+        lucro_dia[r.data.day - 1] += r.lucro
+        vendas_por_dia[r.data.day - 1].add(r.reserva.id)
+    vendas_dia = [len(v) for v in vendas_por_dia]
 
     por_produto: dict[str, int] = {}
-    for r in do_mes:
-        for item in itens.get(r.id, []):
+    for v in _vendas(do_mes):
+        for item in itens.get(v.id, []):
             por_produto[item["nome"]] = (
                 por_produto.get(item["nome"], 0) + item["quantidade"]
             )
@@ -323,9 +398,9 @@ def detalhe_mes(
     return {
         "chave": _chave_mes(ano, mes),
         "label": f"{MESES_PT[mes]}/{ano}",
-        "resumo": _resumo(do_mes, itens, custos),
+        "resumo": _resumo(do_mes, itens),
         "parcial": parcial,
-        "anterior": {"label": label_anterior, **_resumo(do_anterior, itens, custos)},
+        "anterior": {"label": label_anterior, **_resumo(do_anterior, itens)},
         "dias": {
             "labels": list(range(1, total_dias + 1)),
             "receita": [round(v, 2) for v in receita_dia],
@@ -338,15 +413,14 @@ def detalhe_mes(
 
 
 def vendas_do_dia(session: Session, dia: date) -> dict:
-    do_dia = sorted(
-        (r for r in vendas_concluidas(session) if r.data_conclusao.date() == dia),
-        key=lambda r: r.data_conclusao,
-    )
-    itens = _itens_por_venda(session, do_dia)
-    custos = custo_por_venda(session, do_dia)
+    """O que foi recebido no dia: um item por pagamento."""
+    do_dia = [r for r in recebimentos(session) if r.data.date() == dia]
+    itens = _itens_por_venda(session, _vendas(do_dia))
 
     nomes_clientes = {}
-    ids_clientes = {r.cliente_id for r in do_dia if r.cliente_id is not None}
+    ids_clientes = {
+        r.reserva.cliente_id for r in do_dia if r.reserva.cliente_id is not None
+    }
     if ids_clientes:
         nomes_clientes = dict(
             session.exec(
@@ -358,20 +432,23 @@ def vendas_do_dia(session: Session, dia: date) -> dict:
 
     return {
         "data": dia.isoformat(),
-        "resumo": _resumo(do_dia, itens, custos),
+        "resumo": _resumo(do_dia, itens),
         "vendas": [
             {
-                "id": r.id,
-                "hora": r.data_conclusao.strftime("%H:%M"),
+                "id": r.reserva.id,
+                "hora": r.data.strftime("%H:%M"),
                 "comprador": (
-                    (r.nome_comprador or "Venda presencial")
+                    (r.reserva.nome_comprador or "Venda presencial")
                     if r.presencial
-                    else nomes_clientes.get(r.cliente_id, "Cliente removido")
+                    else nomes_clientes.get(r.reserva.cliente_id, "Cliente removido")
                 ),
                 "presencial": r.presencial,
-                "valor": round(r.valor_final, 2),
-                "lucro": round(r.valor_final - custos.get(r.id, 0.0), 2),
-                "itens": itens.get(r.id, []),
+                "valor": round(r.valor, 2),
+                "lucro": round(r.lucro, 2),
+                # recebimento de parte de uma venda (fiado)
+                "parcial": round(r.valor, 2) < round(r.reserva.valor_final, 2),
+                "valor_venda": round(r.reserva.valor_final, 2),
+                "itens": itens.get(r.reserva.id, []),
             }
             for r in do_dia
         ],
@@ -379,12 +456,11 @@ def vendas_do_dia(session: Session, dia: date) -> dict:
 
 
 def padroes_de_venda(session: Session, ultimos_dias: int | None = None) -> dict:
-    """Distribuição das vendas por dia da semana e por hora do dia."""
-    vendas = vendas_concluidas(session)
+    """Distribuição dos recebimentos por dia da semana e por hora do dia."""
+    recebidos = recebimentos(session)
     if ultimos_dias:
         limite = datetime.now() - timedelta(days=ultimos_dias)
-        vendas = [r for r in vendas if r.data_conclusao >= limite]
-    custos = custo_por_venda(session, vendas)
+        recebidos = [r for r in recebidos if r.data >= limite]
 
     semana_receita = [0.0] * 7
     semana_lucro = [0.0] * 7
@@ -392,15 +468,14 @@ def padroes_de_venda(session: Session, ultimos_dias: int | None = None) -> dict:
     hora_receita = [0.0] * 24
     hora_lucro = [0.0] * 24
     hora_vendas = [0] * 24
-    for r in vendas:
-        dia_semana = r.data_conclusao.weekday()
-        hora = r.data_conclusao.hour
-        lucro = r.valor_final - custos.get(r.id, 0.0)
-        semana_receita[dia_semana] += r.valor_final
-        semana_lucro[dia_semana] += lucro
+    for r in recebidos:
+        dia_semana = r.data.weekday()
+        hora = r.data.hour
+        semana_receita[dia_semana] += r.valor
+        semana_lucro[dia_semana] += r.lucro
         semana_vendas[dia_semana] += 1
-        hora_receita[hora] += r.valor_final
-        hora_lucro[hora] += lucro
+        hora_receita[hora] += r.valor
+        hora_lucro[hora] += r.lucro
         hora_vendas[hora] += 1
 
     return {

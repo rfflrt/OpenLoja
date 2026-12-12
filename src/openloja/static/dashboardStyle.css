@@ -903,3 +903,195 @@
     height: 40px;
   }
 }
+
+/* ---- Clientes: ficha, saldo em aberto e pagamentos ---- */
+.tag-info {
+  display: inline-block;
+  white-space: nowrap;
+  background: #e0e7ff;
+  color: #3730a3;
+  margin-left: 6px;
+}
+.tag-danger {
+  white-space: nowrap;
+}
+.a-receber-resumo {
+  margin: -6px 0 16px;
+  color: #4b5563;
+}
+.cliente-telefone {
+  margin-top: 3px;
+  color: #6b7280;
+  font-size: 13px;
+}
+.ficha-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.ficha-dados p {
+  margin: 0 0 8px;
+}
+.ficha-dados .tag-info {
+  margin-left: 0;
+}
+.ficha-observacoes {
+  white-space: pre-line;
+  color: #4b5563;
+}
+.card-devendo .value {
+  color: #b91c1c;
+}
+.pagamentos-cell .icon-btn {
+  margin-left: 6px;
+}
+.pagamentos-lista {
+  margin-top: 6px;
+  font-size: 13px;
+  color: #4b5563;
+}
+.pagamentos-lista summary {
+  cursor: pointer;
+}
+.pagamentos-lista ul {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+.pagamentos-lista li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 0;
+}
+.pagamento-remover {
+  border: none;
+  background: none;
+  color: #b91c1c;
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+}
+.juntar-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.juntar-form .campo {
+  flex: 1;
+  min-width: 240px;
+}
+.juntar-form select {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #dde1ec;
+  font-size: 14px;
+}
+.pagamento-falta {
+  margin: 0;
+  color: #4b5563;
+}
+.campo textarea,
+.campo input[type="tel"],
+.campo input[type="date"] {
+  width: 100%;
+  box-sizing: border-box;
+}
+.panel .field-hint {
+  margin: 0;
+  color: #6b7280;
+  font-size: 13px;
+}
+.data-table .num small.parcial {
+  display: block;
+  color: #6b7280;
+  font-size: 12px;
+}
+
+/* ---- Ficha do cliente no celular: resumo compacto e compras em cards ---- */
+@media (max-width: 700px) {
+  .dashboard-grid.resumo-cliente {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .resumo-cliente .card {
+    padding: 12px;
+    border-radius: 14px;
+  }
+  .resumo-cliente .card h2 {
+    margin: 0 0 6px;
+    font-size: 13px;
+  }
+  .resumo-cliente .card .value {
+    font-size: 17px;
+    margin-bottom: 2px;
+  }
+  .resumo-cliente .card small {
+    font-size: 11px;
+  }
+  #pedidos-table,
+  #pedidos-table tbody {
+    display: block;
+  }
+  #pedidos-table thead {
+    display: none;
+  }
+  .table-wrapper:has(#pedidos-table) {
+    overflow-x: visible;
+    border: none;
+  }
+  #pedidos-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "prod valor"
+      "data status"
+      "pag pag";
+    gap: 6px 10px;
+    padding: 12px 0;
+    border-bottom: 1px solid #eceef6;
+  }
+  #pedidos-table tr:last-child {
+    border-bottom: none;
+  }
+  #pedidos-table td {
+    display: block;
+    padding: 0;
+    border: none;
+    min-width: 0;
+  }
+  #pedidos-table .cel-id {
+    display: none;
+  }
+  #pedidos-table .cel-prod {
+    grid-area: prod;
+    font-weight: 600;
+  }
+  #pedidos-table .cel-valor {
+    grid-area: valor;
+    text-align: right;
+    font-weight: 600;
+  }
+  #pedidos-table .cel-data {
+    grid-area: data;
+    color: #6b7280;
+    font-size: 13px;
+  }
+  #pedidos-table .cel-status {
+    grid-area: status;
+    text-align: right;
+  }
+  #pedidos-table .pagamentos-cell {
+    grid-area: pag;
+  }
+  #pedidos-table .pagamentos-cell:empty {
+    display: none;
+  }
+  #pedidos-table .empty-row {
+    grid-column: 1 / -1;
+  }
+}

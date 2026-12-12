@@ -30,11 +30,13 @@
         </header>
 
         <div class="toolbar">
-            <label for="clientes-search" style="display:none;">
-                Buscar clientes
-            </label>
-            <input type="text" id="clientes-search" placeholder="Buscar por nome do cliente...">
+            <input type="search" id="clientes-search" placeholder="Buscar por nome ou telefone..." aria-label="Buscar clientes" autocomplete="off">
+            <button type="button" id="novo-cliente-btn" class="primary-btn">+ Novo Cliente</button>
         </div>
+
+        {% if total_em_aberto > 0 %}
+        <p class="a-receber-resumo">A receber de todos os clientes: <strong>{{ total_em_aberto|moeda }}</strong></p>
+        {% endif %}
 
         <div class="table-wrapper">
             <table class="data-table" id="clientes-table">
@@ -43,24 +45,30 @@
                         <th>Cliente</th>
                         <th>Pedidos</th>
                         <th>Total Gasto</th>
+                        <th>Em aberto</th>
                         <th>Ações</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for c in clientes %}
-                    <tr data-nome="{{ c.nome|lower }}">
+                    <tr data-nome="{{ c.nome|lower }} {{ c.telefone }}">
                         <td class="product-cell">
-                            <span class="product-name">{{ c.nome }}</span>
+                            <a class="product-name" href="/clientes/{{ c.id }}">{{ c.nome }}</a>
+                            {% if not c.tem_conta %}<span class="tag tag-info" title="Cadastrado por você, sem conta no site">Sem conta</span>{% endif %}
+                            {% if c.telefone %}<div class="cliente-telefone">{{ c.telefone|telefone }}</div>{% endif %}
                         </td>
                         <td>{{ c.pedidos }}</td>
-                        <td>R$ {{ "%.2f"|format(c.total_gasto) }}</td>
+                        <td class="nowrap">{{ c.total_gasto|moeda }}</td>
+                        <td class="nowrap">
+                            {% if c.em_aberto > 0 %}<span class="tag tag-danger">{{ c.em_aberto|moeda }}</span>{% else %}—{% endif %}
+                        </td>
                         <td class="actions-cell">
-                            <a class="icon-btn" href="/clientes/{{ c.id }}">Ver perfil</a>
+                            <a class="icon-btn" href="/clientes/{{ c.id }}">Ver ficha</a>
                         </td>
                     </tr>
                     {% else %}
                     <tr>
-                        <td colspan="4" class="empty-row">Nenhum cliente cadastrado ainda.</td>
+                        <td colspan="5" class="empty-row">Nenhum cliente cadastrado ainda.</td>
                     </tr>
                     {% endfor %}
                 </tbody>
@@ -68,7 +76,16 @@
         </div>
     </div>
 
+    {% include "_cliente_modal.html" %}
+
+    <script src="{{ static_url('clienteFicha.js') }}"></script>
     <script>
+        document.getElementById("novo-cliente-btn").addEventListener("click", () =>
+            abrirFichaCliente().then((cliente) => {
+                if (cliente) window.location.href = `/clientes/${cliente.id}`;
+            }),
+        );
+
         const busca = document.getElementById("clientes-search");
         const linhas = document.querySelectorAll("#clientes-table tbody tr[data-nome]");
 

@@ -6,7 +6,9 @@ from sqlmodel import select
 
 from ..database import SessionDep
 from ..dependencies import ActiveUser, Admin
-from ..models import Cliente, Reserva, Vendedor
+from ..models import Cliente, Vendedor
+from ..schemas import ClienteDados, MesclarClientes, VendasPresenciais
+from ..services import clientes as svc_clientes
 from ..services import reservas as svc
 from ..templating import templates
 
@@ -32,24 +34,60 @@ def cliente_page(request: Request, user: ActiveUser, session: SessionDep):
 
 @router.get("/clientes", response_class=HTMLResponse)
 def listar_clientes_page(request: Request, admin: Admin, session: SessionDep):
-    clientes = session.exec(select(Cliente)).all()
-    resumo = {c.id: {"pedidos": 0, "total_gasto": 0.0} for c in clientes}
-
-    for r in session.exec(select(Reserva)).all():
-        dados = resumo.get(r.cliente_id)
-        if dados is None:  # venda presencial ou cliente removido
-            continue
-        dados["pedidos"] += 1
-        if r.concluida:
-            dados["total_gasto"] += r.valor_final
-
+    clientes = svc_clientes.resumo_clientes(session)
     return templates.TemplateResponse(
         request=request,
         name="clientsList.html",
         context={
-            "clientes": [{"id": c.id, "nome": c.nome, **resumo[c.id]} for c in clientes]
+            "clientes": clientes,
+            "total_em_aberto": round(sum(c["em_aberto"] for c in clientes), 2),
         },
     )
+
+
+# o vendedor cadastra um cliente (sem conta no site)
+@router.post("/clientes")
+def criar_cliente(dados: ClienteDados, admin: Admin, session: SessionDep):
+    cliente = Cliente(nome="")
+    svc_clientes.preencher(cliente, dados)
+    session.add(cliente)
+    session.commit()
+    return {"id": cliente.id, "nome": cliente.nome}
+
+
+@router.put("/clientes/{cliente_id}", responses=NOT_FOUND)
+def editar_cliente(
+    cliente_id: int, dados: ClienteDados, admin: Admin, session: SessionDep
+):
+    cliente = svc.buscar_cliente(session, cliente_id)
+    svc_clientes.preencher(cliente, dados)
+    session.add(cliente)
+    session.commit()
+    return {"id": cliente.id, "nome": cliente.nome}
+
+
+# junta outra ficha a esta (ex.: a conta que o cliente criou no site)
+@router.post("/clientes/{cliente_id}/mesclar", responses=NOT_FOUND)
+def mesclar_clientes(
+    cliente_id: int, dados: MesclarClientes, admin: Admin, session: SessionDep
+):
+    cliente = svc.buscar_cliente(session, cliente_id)
+    svc_clientes.mesclar(session, cliente, dados.cliente_id)
+    session.commit()
+    return {"id": cliente.id, "nome": cliente.nome}
+
+
+# vendas presenciais lançadas só com o nome passam para a ficha
+@router.post("/clientes/{cliente_id}/vendas-presenciais", responses=NOT_FOUND)
+def trazer_vendas_presenciais(
+    cliente_id: int, dados: VendasPresenciais, admin: Admin, session: SessionDep
+):
+    cliente = svc.buscar_cliente(session, cliente_id)
+    quantidade = svc_clientes.trazer_vendas_presenciais(
+        session, cliente, dados.nome_comprador
+    )
+    session.commit()
+    return {"vendas": quantidade}
 
 
 @router.get("/clientes/{cliente_id}", response_class=HTMLResponse, responses=NOT_FOUND)
@@ -61,5 +99,12 @@ def perfil_cliente_page(
     return templates.TemplateResponse(
         request=request,
         name="clientProfile.html",
-        context={"cliente": cliente, **svc.historico_cliente(session, cliente_id)},
+        context={
+            "cliente": cliente,
+            **svc.historico_cliente(session, cliente_id),
+            "outros_clientes": session.exec(
+                select(Cliente).where(Cliente.id != cliente_id).order_by(Cliente.nome)
+            ).all(),
+            "nomes_presenciais": svc_clientes.nomes_presenciais(session, cliente),
+        },
     )

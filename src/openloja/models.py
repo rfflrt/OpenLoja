@@ -18,10 +18,22 @@ class Vendedor(SQLModel, table=True):
 
 
 class Cliente(SQLModel, table=True):
+    """Ficha do cliente. O login no site é opcional: o vendedor cadastra
+    clientes sem conta, e quem cria conta no site também vira uma ficha.
+    Duas fichas da mesma pessoa podem ser mescladas (ver services/clientes.py).
+    """
+
     id: int | None = Field(default=None, primary_key=True)
 
+    # nome mostrado nas telas (o vendedor pode mudar)
     nome: str
-    senha: str  # hash (ver security.py)
+    # login no site; None = cliente cadastrado pelo vendedor, sem conta
+    usuario: str | None = Field(default=None, unique=True)
+    senha: str = Field(default="")  # hash (ver security.py); "" = sem conta
+
+    telefone: str = Field(default="", sa_column_kwargs={"server_default": ""})
+    # anotações do vendedor (o cliente não vê)
+    observacoes: str = Field(default="", sa_column_kwargs={"server_default": ""})
 
     reservas: list["Reserva"] = Relationship(back_populates="cliente")
     avaliacoes: list["Avaliacao"] = Relationship(back_populates="cliente")
@@ -149,6 +161,24 @@ class Reserva(SQLModel, table=True):
     produtos: list["Produto"] = Relationship(
         back_populates="reservas", link_model=ReservaProdutoLink
     )
+    pagamentos: list["Pagamento"] = Relationship(
+        back_populates="reserva",
+        sa_relationship_kwargs={
+            "order_by": "Pagamento.id",
+            "cascade": "all, delete-orphan",
+        },
+    )
+
+    @property
+    def valor_pago(self) -> float:
+        return round(sum(p.valor for p in self.pagamentos), 2)
+
+    @property
+    def em_aberto(self) -> float:
+        """Quanto falta receber de uma venda concluída (0 se pendente)."""
+        if not self.concluida:
+            return 0.0
+        return max(round(self.valor_final - self.valor_pago, 2), 0.0)
 
     @property
     def presencial(self) -> bool:
@@ -158,6 +188,25 @@ class Reserva(SQLModel, table=True):
     def valor_final(self) -> float:
         """Valor que de fato entrou no caixa (efetivo, se ajustado)."""
         return self.valor_efetivo if self.valor_efetivo is not None else self.valor
+
+
+class Pagamento(SQLModel, table=True):
+    """Dinheiro recebido por uma venda concluída.
+
+    Uma venda paga na hora tem um pagamento com a data da conclusão; no fiado,
+    os pagamentos chegam depois. As estatísticas somam os pagamentos pela data
+    em que foram recebidos.
+    """
+
+    id: int | None = Field(default=None, primary_key=True)
+
+    reserva_id: int = Field(foreign_key="reserva.id", index=True)
+    valor: float
+    # horário local, sem fuso (como Reserva.data_conclusao). None só em
+    # pagamentos criados para vendas antigas que não tinham data.
+    data: datetime | None = Field(default=None, sa_type=DateTime)
+
+    reserva: "Reserva" = Relationship(back_populates="pagamentos")
 
 
 class Avaliacao(SQLModel, table=True):

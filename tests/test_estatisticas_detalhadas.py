@@ -4,13 +4,13 @@ from datetime import datetime
 
 import pytest
 
-from openloja.models import Reserva
 
 from helpers import (
     criar_produto,
     criar_usuario,
     id_do_cliente,
     login,
+    mudar_data_da_venda,
     sessao_db,
     vendedor_logado,
 )
@@ -25,11 +25,7 @@ def venda_concluida(client, produto_id, quando, quantidade=1, cliente_id=None):
     reserva_id = client.post("/reservas", json=corpo).json()["id"]
     client.put(f"/reservas/{reserva_id}/completar", json={})
 
-    with sessao_db() as session:
-        reserva = session.get(Reserva, reserva_id)
-        reserva.data_conclusao = quando
-        session.add(reserva)
-        session.commit()
+    mudar_data_da_venda(reserva_id, quando)
     return reserva_id
 
 

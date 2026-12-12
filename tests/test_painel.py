@@ -2,9 +2,16 @@
 
 from datetime import datetime
 
-from openloja.models import Reserva
+from openloja.models import Pagamento, Reserva
 
-from helpers import criar_produto, criar_usuario, id_do_cliente, login, sessao_db
+from helpers import (
+    criar_produto,
+    criar_usuario,
+    id_do_cliente,
+    login,
+    mudar_data_da_venda,
+    sessao_db,
+)
 
 
 # ---------------------------------------------------------------------
@@ -158,11 +165,7 @@ def test_receita_mensal_agrupa_por_mes_e_usa_valor_efetivo(client):
     reserva_id = resposta.json()["id"]
     client.put(f"/reservas/{reserva_id}/completar", json={})
 
-    with sessao_db() as session:
-        reserva = session.get(Reserva, reserva_id)
-        reserva.data_conclusao = datetime(2020, 1, 15)
-        session.add(reserva)
-        session.commit()
+    mudar_data_da_venda(reserva_id, datetime(2020, 1, 15))
 
     client.put(f"/reservas/{reserva_id}/valor-efetivo", json={"valor_efetivo": 25.0})
 
@@ -191,11 +194,7 @@ def test_receita_mensal_ordena_meses_cronologicamente(client):
         reserva_id = resposta.json()["id"]
         client.put(f"/reservas/{reserva_id}/completar", json={})
 
-        with sessao_db() as session:
-            reserva = session.get(Reserva, reserva_id)
-            reserva.data_conclusao = data
-            session.add(reserva)
-            session.commit()
+        mudar_data_da_venda(reserva_id, data)
 
     resposta = client.get("/estatisticas/receita-mensal")
     assert resposta.json()["labels"] == ["Jan/2020", "Dez/2020", "Mar/2021"]
@@ -271,11 +270,7 @@ def test_statistics_ignora_reserva_concluida_em_mes_anterior(client):
     reserva_id = resposta.json()["id"]
     client.put(f"/reservas/{reserva_id}/completar", json={})
 
-    with sessao_db() as session:
-        reserva = session.get(Reserva, reserva_id)
-        reserva.data_conclusao = datetime(2020, 1, 1)
-        session.add(reserva)
-        session.commit()
+    mudar_data_da_venda(reserva_id, datetime(2020, 1, 1))
 
     # a venda de 2020 (R$ 100) não entra na receita deste mês
     agora = datetime.now()
@@ -319,16 +314,16 @@ def test_statistics_top_produtos_ordenado_por_vendas(client):
 
 
 def _venda(session, valor, data, valor_efetivo=None):
-    session.add(
-        Reserva(
-            nome_comprador="Maria",
-            valor=valor,
-            valor_efetivo=valor_efetivo,
-            concluida=True,
-            estoque_baixado=True,
-            data_conclusao=data,
-        )
+    reserva = Reserva(
+        nome_comprador="Maria",
+        valor=valor,
+        valor_efetivo=valor_efetivo,
+        concluida=True,
+        estoque_baixado=True,
+        data_conclusao=data,
     )
+    reserva.pagamentos.append(Pagamento(valor=reserva.valor_final, data=data))
+    session.add(reserva)
 
 
 def test_resumo_home_soma_vendas_do_dia(client):

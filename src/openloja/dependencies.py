@@ -14,13 +14,15 @@ Usuario = Cliente | Vendedor
 
 def _buscar_usuario(session: SessionDep, dados: dict) -> Usuario | None:
     if dados["tipo"] == "vendedor":
-        modelo = Vendedor
-    elif dados["tipo"] == "cliente":
-        modelo = Cliente
-    else:
-        return None
-
-    return session.exec(select(modelo).where(modelo.nome == dados["nome"])).first()
+        return session.exec(
+            select(Vendedor).where(Vendedor.nome == dados["nome"])
+        ).first()
+    if dados["tipo"] == "cliente":
+        # a sessão guarda o login do cliente (não o nome, que o vendedor muda)
+        return session.exec(
+            select(Cliente).where(Cliente.usuario == dados["nome"])
+        ).first()
+    return None
 
 
 def get_active_type(session: Annotated[str | None, Cookie()] = None) -> str | None:

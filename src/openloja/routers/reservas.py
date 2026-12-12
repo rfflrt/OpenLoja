@@ -7,8 +7,8 @@ from sqlmodel import select
 
 from ..database import SessionDep
 from ..dependencies import ActiveUser, Admin
-from ..models import Cliente, Produto, Reserva, Vendedor
-from ..schemas import ReservaCreate, ReservaUpdate, ValorEfetivoUpdate
+from ..models import Cliente, Pagamento, Produto, Reserva, Vendedor
+from ..schemas import PagamentoCreate, ReservaCreate, ReservaUpdate, ValorEfetivoUpdate
 from ..services import reservas as svc
 from ..services.atributos import carregar_atributos
 from ..templating import templates
@@ -31,7 +31,7 @@ def orders(request: Request, admin: Admin, session: SessionDep):
         context={
             "reservas": reservas,
             "total": total,
-            "clientes": session.exec(select(Cliente)).all(),
+            "clientes": session.exec(select(Cliente).order_by(Cliente.nome)).all(),
             # para a busca de produtos do modal de venda (sem o preço de custo)
             "produtos_busca": [
                 {
@@ -97,7 +97,7 @@ def criar_reserva(dados: ReservaCreate, user: ActiveUser, session: SessionDep):
         svc.definir_sem_itens(session, reserva, dados.valor)
 
     if dados.concluir:
-        svc.efetivar(session, reserva, dados.valor_efetivo)
+        svc.efetivar(session, reserva, dados.valor_efetivo, dados.valor_pago)
 
     session.commit()
     session.refresh(reserva)
@@ -169,7 +169,8 @@ def concluir_reserva(
     dados: ValorEfetivoUpdate | None = None,
 ):
     reserva = svc.buscar_reserva(session, reserva_id)
-    svc.efetivar(session, reserva, dados.valor_efetivo if dados else None)
+    dados = dados or ValorEfetivoUpdate()
+    svc.efetivar(session, reserva, dados.valor_efetivo, dados.valor_pago)
 
     session.commit()
     session.refresh(reserva)
@@ -199,8 +200,42 @@ def editar_valor_efetivo(
             400, "A reserva precisa estar efetivada para ajustar o valor."
         )
 
-    reserva.valor_efetivo = dados.valor_efetivo
-    session.add(reserva)
+    svc.ajustar_valor_efetivo(session, reserva, dados.valor_efetivo)
     session.commit()
     session.refresh(reserva)
     return reserva
+
+
+# recebe um pagamento (parcial ou total) de uma venda concluída
+@router.post(
+    "/reservas/{reserva_id}/pagamentos",
+    responses={
+        **NOT_FOUND,
+        400: {"description": "Venda pendente ou valor maior que o que falta"},
+    },
+)
+def receber_pagamento(
+    reserva_id: int, dados: PagamentoCreate, admin: Admin, session: SessionDep
+):
+    reserva = svc.buscar_reserva(session, reserva_id)
+    pagamento = svc.registrar_pagamento(session, reserva, dados.valor, dados.data)
+    session.commit()
+    return {
+        "id": pagamento.id,
+        "valor_pago": reserva.valor_pago,
+        "em_aberto": reserva.em_aberto,
+    }
+
+
+# desfaz um pagamento lançado por engano (o valor volta a ficar em aberto)
+@router.delete(
+    "/pagamentos/{pagamento_id}",
+    responses={404: {"description": "Pagamento não encontrado"}},
+)
+def remover_pagamento(pagamento_id: int, admin: Admin, session: SessionDep):
+    pagamento = session.get(Pagamento, pagamento_id)
+    if pagamento is None:
+        raise HTTPException(404, "Pagamento não encontrado")
+    session.delete(pagamento)
+    session.commit()
+    return {"message": "Pagamento removido"}

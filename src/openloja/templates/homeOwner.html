@@ -34,7 +34,7 @@
             <section class="card-group">
                 <h3>Hoje</h3>
                 <a class="card card-link" href="/statistics">
-                    <h2>Vendas</h2>
+                    <h2>Recebido</h2>
                     <div class="value">{{ receita_hoje_fmt }}</div>
                     <small>{{ vendas_hoje }} venda{{ "s" if vendas_hoje != 1 }}</small>
                 </a>
@@ -42,10 +42,17 @@
             <section class="card-group">
                 <h3>Este mês</h3>
                 <a class="card card-link" href="/statistics">
-                    <h2>Receita</h2>
+                    <h2>Recebido</h2>
                     <div class="value">{{ receita_mensal_fmt }}</div>
                     <small>{{ vendas_mes }} venda{{ "s" if vendas_mes != 1 }}</small>
                 </a>
+                {% if a_receber > 0 %}
+                <a class="card card-link" href="/clientes">
+                    <h2>A receber (fiado)</h2>
+                    <div class="value">{{ a_receber|moeda }}</div>
+                    <small>ver clientes</small>
+                </a>
+                {% endif %}
             </section>
             <section class="card-group">
                 <h3>Estoque</h3>

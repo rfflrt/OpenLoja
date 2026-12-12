@@ -1,0 +1,22 @@
+{# ficha do cliente (novo / editar); script em clienteFicha.js #}
+    <div id="cliente-modal" class="modal hidden">
+        <form class="modal-content" id="cliente-form">
+            <h2 id="cliente-modal-titulo">Novo Cliente</h2>
+            <label class="campo">
+                <span>Nome</span>
+                <input type="text" name="nome" maxlength="120" required autocomplete="off" placeholder="Nome do cliente">
+            </label>
+            <label class="campo">
+                <span>Telefone / WhatsApp</span>
+                <input type="tel" name="telefone" maxlength="40" autocomplete="off" placeholder="Ex.: (11) 99999-9999">
+            </label>
+            <label class="campo">
+                <span>Observações</span>
+                <textarea name="observacoes" maxlength="2000" placeholder="Só você vê (endereço, preferências, combinados...)"></textarea>
+            </label>
+            <div class="modal-actions">
+                <button type="button" class="secondary-btn" id="cliente-cancelar">Cancelar</button>
+                <button type="submit" class="primary-btn">Salvar</button>
+            </div>
+        </form>
+    </div>

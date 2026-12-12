@@ -29,6 +29,7 @@ def show_profile(request: Request, admin: Admin, session: SessionDep):
             "receita_mensal_fmt": formatar_moeda(resumo["receita_mensal"]),
             "estoque": resumo["estoque"],
             "vendas_mes": resumo["vendas_mes"],
+            "a_receber": resumo["a_receber"],
         },
     )
 

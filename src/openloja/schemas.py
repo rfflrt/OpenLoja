@@ -1,5 +1,7 @@
 """Modelos de entrada/saída da API (não são tabelas)."""
 
+from datetime import date
+
 from sqlmodel import Field, SQLModel
 
 
@@ -26,6 +28,8 @@ class ReservaCreate(SQLModel):
     # efetiva a venda na hora (desconta estoque), comum em vendas presenciais
     concluir: bool = False
     valor_efetivo: float | None = None
+    # com "concluir": quanto foi pago na hora (None = tudo; menos = fiado)
+    valor_pago: float | None = None
     # valor da venda quando não há itens (só vendedor); ignorado com itens
     valor: float | None = None
 
@@ -40,6 +44,32 @@ class ReservaUpdate(SQLModel):
 
 class ValorEfetivoUpdate(SQLModel):
     valor_efetivo: float | None = None
+    # ao concluir: quanto foi pago na hora (None = tudo; menos = fiado)
+    valor_pago: float | None = None
+
+
+class PagamentoCreate(SQLModel):
+    valor: float
+    # dia em que o dinheiro entrou (hoje se omitido)
+    data: date | None = None
+
+
+class ClienteDados(SQLModel):
+    """Ficha do cliente preenchida pelo vendedor."""
+
+    nome: str = Field(max_length=120)
+    telefone: str = Field(default="", max_length=40)
+    observacoes: str = Field(default="", max_length=2000)
+
+
+class MesclarClientes(SQLModel):
+    # a outra ficha, que some depois de ter tudo passado para esta
+    cliente_id: int
+
+
+class VendasPresenciais(SQLModel):
+    # nome digitado nas vendas presenciais que passam para a ficha
+    nome_comprador: str
 
 
 class AvaliacaoCreate(SQLModel):

@@ -38,3 +38,20 @@ def vendedor_logado(client, nome="dono"):
 def sessao_db():
     """Sessão direta no banco do teste, para preparar cenários."""
     return new_session()
+
+
+def mudar_data_da_venda(reserva_id, quando):
+    """Leva uma venda concluída (e os pagamentos dela) para outra data."""
+    from openloja.models import Pagamento, Reserva
+    from sqlmodel import select
+
+    with new_session() as session:
+        reserva = session.get(Reserva, reserva_id)
+        reserva.data_conclusao = quando
+        session.add(reserva)
+        for pagamento in session.exec(
+            select(Pagamento).where(Pagamento.reserva_id == reserva_id)
+        ).all():
+            pagamento.data = quando
+            session.add(pagamento)
+        session.commit()

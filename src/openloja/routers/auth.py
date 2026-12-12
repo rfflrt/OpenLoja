@@ -74,7 +74,7 @@ def criar_usuario(user: Usuario, session: SessionDep):
     if existe_vendedor:
         ja_existe = (
             session.exec(select(Vendedor).where(Vendedor.nome == nome)).first()
-            or session.exec(select(Cliente).where(Cliente.nome == nome)).first()
+            or session.exec(select(Cliente).where(Cliente.usuario == nome)).first()
         )
         if ja_existe:
             raise HTTPException(status_code=404, detail="Usuário já existente.")
@@ -82,11 +82,14 @@ def criar_usuario(user: Usuario, session: SessionDep):
     else:
         modelo = Vendedor
 
-    usuario = modelo(nome=nome, senha=hash_senha(user.senha))
+    if modelo is Cliente:
+        usuario = Cliente(nome=nome, usuario=nome, senha=hash_senha(user.senha))
+    else:
+        usuario = Vendedor(nome=nome, senha=hash_senha(user.senha))
     session.add(usuario)
     session.commit()
 
-    return {"usuario": usuario.nome}
+    return {"usuario": nome}
 
 
 @router.post(
@@ -96,12 +99,22 @@ def criar_usuario(user: Usuario, session: SessionDep):
 def logar(dados: Usuario, response: Response, session: SessionDep):
     nome = dados.nome.strip()
 
-    for modelo, tipo in ((Vendedor, "vendedor"), (Cliente, "cliente")):
-        usuario = session.exec(select(modelo).where(modelo.nome == nome)).first()
+    candidatos = (
+        (
+            session.exec(select(Vendedor).where(Vendedor.nome == nome)).first(),
+            "vendedor",
+        ),
+        # cliente entra pelo login; fichas sem conta (usuario None) nunca batem
+        (
+            session.exec(select(Cliente).where(Cliente.usuario == nome)).first(),
+            "cliente",
+        ),
+    )
+    for usuario, tipo in candidatos:
         if usuario is None:
             continue
 
-        if not verificar_senha(dados.senha, usuario.senha):
+        if not usuario.senha or not verificar_senha(dados.senha, usuario.senha):
             break
 
         # contas antigas guardavam a senha em texto puro: converte agora
@@ -110,7 +123,7 @@ def logar(dados: Usuario, response: Response, session: SessionDep):
             session.add(usuario)
             session.commit()
 
-        criar_sessao(response, usuario.nome, tipo)
+        criar_sessao(response, nome, tipo)
         return {"message": "Logado", "tipo": tipo}
 
     else:
