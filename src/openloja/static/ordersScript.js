@@ -125,6 +125,7 @@ const modalValorPago = document.getElementById("modal-valor-pago");
 const radiosTipo = document.querySelectorAll('input[name="tipo-comprador"]');
 const campoValorSemItens = document.getElementById("campo-valor-sem-itens");
 const modalValorSemItens = document.getElementById("modal-valor-sem-itens");
+const modalCustoSemItens = document.getElementById("modal-custo-sem-itens");
 const totalRow = document.getElementById("order-total-row");
 
 // [{id, nome, preco, categoria, atributos, estoque}], ordenados por nome
@@ -353,6 +354,7 @@ function abrirModal({
   presencial = false,
   nomeComprador = "",
   valor = "",
+  custo = "",
 } = {}) {
   modalTitle.textContent = id ? "Editar Reserva" : "Nova Venda";
   modalReservaId.value = id;
@@ -382,6 +384,7 @@ function abrirModal({
 
   // reserva existente sem itens: o valor dela vai para o campo de valor
   modalValorSemItens.value = id && itens.length === 0 ? valor : "";
+  modalCustoSemItens.value = id && itens.length === 0 ? custo : "";
 
   buscaProduto.value = "";
   modalQuantidade.value = 1;
@@ -410,6 +413,7 @@ function editarReserva(btn) {
     presencial: linha.dataset.presencial === "true",
     nomeComprador: linha.dataset.nomeComprador,
     valor: linha.dataset.valor,
+    custo: linha.dataset.custo,
   });
 }
 
@@ -445,6 +449,17 @@ document.getElementById("modal-save").addEventListener("click", async () => {
       return;
     }
     dados.valor = valor;
+
+    const entradaCusto = modalCustoSemItens.value.trim();
+    if (entradaCusto !== "") {
+      const custo = Number(entradaCusto.replace(",", "."));
+      if (Number.isNaN(custo) || custo < 0) {
+        alert("Custo inválido.");
+        modalCustoSemItens.focus();
+        return;
+      }
+      dados.custo = custo;
+    }
   }
 
   // cliente não cadastrado: a ficha é criada junto com a venda

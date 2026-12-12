@@ -42,6 +42,8 @@ class ReservaCreate(SQLModel):
     valor_pago: float | None = None
     # valor da venda quando não há itens (só vendedor); ignorado com itens
     valor: float | None = None
+    # custo dessa venda sem itens (opcional; o lucro desconta)
+    custo: float | None = None
 
 
 class ReservaUpdate(SQLModel):
@@ -51,6 +53,7 @@ class ReservaUpdate(SQLModel):
     itens: list[ReservaItemInput] | None = None
     # obrigatório ao deixar a reserva sem itens; ignorado com itens
     valor: float | None = None
+    custo: float | None = None
 
 
 class ValorEfetivoUpdate(SQLModel):

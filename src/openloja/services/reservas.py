@@ -52,6 +52,7 @@ def definir_itens(
     """
     if not itens:
         raise HTTPException(400, "A reserva precisa ter ao menos um produto.")
+    reserva.custo = None  # vem dos produtos, ao efetivar
 
     quantidades = agrupar_itens(itens)
     produtos = carregar_produtos(session, quantidades)
@@ -85,14 +86,21 @@ def definir_itens(
     )
 
 
-def definir_sem_itens(session: Session, reserva: Reserva, valor: float | None) -> None:
-    """Venda sem produtos do catálogo: só o valor, informado pelo vendedor.
+def definir_sem_itens(
+    session: Session,
+    reserva: Reserva,
+    valor: float | None,
+    custo: float | None = None,
+) -> None:
+    """Venda sem produtos do catálogo: valor (e custo, opcional) do vendedor.
 
-    Itens que a reserva tinha voltam para o estoque. Sem produtos não há
-    custo conhecido, então o lucro dessa venda é o valor inteiro.
+    Itens que a reserva tinha voltam para o estoque. Sem custo informado,
+    o lucro dessa venda é o valor inteiro.
     """
     if valor is None or valor <= 0:
         raise HTTPException(400, "Informe o valor da venda sem itens.")
+    if custo is not None and custo < 0:
+        raise HTTPException(400, "O custo não pode ser negativo.")
 
     if reserva.id is None:
         session.add(reserva)
@@ -105,6 +113,7 @@ def definir_sem_itens(session: Session, reserva: Reserva, valor: float | None) -
 
     reserva.estoque_baixado = True  # nada a baixar
     reserva.valor = round(valor, 2)
+    reserva.custo = round(custo, 2) if custo else None
     session.add(reserva)
 
 
@@ -263,7 +272,11 @@ def efetivar(
 
     # guarda o custo no momento da venda, para que mudar o preço de custo
     # (ou remover o produto) depois não altere o lucro de vendas passadas
-    reserva.custo = custo_atual(session, reserva.id)
+    # (venda sem itens: o custo informado pelo vendedor, se houver)
+    if links_da_reserva(session, reserva.id):
+        reserva.custo = custo_atual(session, reserva.id)
+    else:
+        reserva.custo = reserva.custo or 0.0
 
     reserva.concluida = True
     reserva.valor_efetivo = (
@@ -423,6 +436,7 @@ def visao_reserva(reserva: Reserva, itens: list[dict]) -> dict:
         "nome_comprador": reserva.nome_comprador,
         "presencial": reserva.presencial,
         "valor": reserva.valor,
+        "custo": reserva.custo,
         "concluida": reserva.concluida,
         "valor_efetivo": reserva.valor_efetivo,
         "valor_final": reserva.valor_final,

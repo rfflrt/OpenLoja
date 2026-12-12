@@ -5,6 +5,7 @@
                         data-presencial="{{ 'true' if r.presencial else 'false' }}"
                         data-nome-comprador="{{ r.nome_comprador or '' }}"
                         data-valor="{{ r.valor }}"
+                        data-custo="{{ r.custo if r.custo else '' }}"
                         data-em-aberto="{{ r.em_aberto }}"
                         data-itens='{{ r.itens_json }}'>
                         <td class="product-cell">

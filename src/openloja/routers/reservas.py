@@ -84,8 +84,9 @@ def _cliente_da_venda(
 # Cria uma reserva.
 # - cliente: a reserva é sempre dele.
 # - vendedor: informa "cliente_id" (cliente cadastrado) ou "nome_comprador"
-#   (venda presencial, sem cadastro) ou "novo_cliente" (cria a ficha na hora). Com "concluir": true a venda já é
-#   efetivada na hora, descontando o estoque.
+#   (venda presencial, sem cadastro) ou "novo_cliente" (cria a ficha na
+#   hora). Com "concluir": true a venda já é efetivada na hora, descontando
+#   o estoque.
 @router.post(
     "/reservas",
     responses={
@@ -116,7 +117,7 @@ def criar_reserva(dados: ReservaCreate, user: ActiveUser, session: SessionDep):
     if dados.itens:
         svc.definir_itens(session, reserva, dados.itens)
     else:
-        svc.definir_sem_itens(session, reserva, dados.valor)
+        svc.definir_sem_itens(session, reserva, dados.valor, dados.custo)
 
     if dados.concluir:
         svc.efetivar(session, reserva, dados.valor_efetivo, dados.valor_pago)
@@ -161,7 +162,7 @@ def editar_reserva(
     if dados.itens:
         svc.definir_itens(session, reserva, dados.itens)
     elif dados.itens is not None:
-        svc.definir_sem_itens(session, reserva, dados.valor)
+        svc.definir_sem_itens(session, reserva, dados.valor, dados.custo)
 
     session.add(reserva)
     session.commit()

@@ -501,6 +501,76 @@ def test_venda_sem_itens_exige_valor(client):
         assert client.post("/reservas", json=corpo).status_code == 400
 
 
+def test_venda_sem_itens_com_custo_desconta_do_lucro(client):
+    criar_usuario(client, "dono")
+    login(client, "dono")
+
+    resposta = client.post(
+        "/reservas",
+        json={"nome_comprador": "Ana", "valor": 25, "custo": 10, "concluir": True},
+    )
+    assert resposta.status_code == 200, resposta.text
+    dados = resposta.json()
+    assert dados["custo"] == 10
+
+    dia = client.get(f"/estatisticas/dia/{dados['data_conclusao'][:10]}").json()
+    assert dia["vendas"][0]["lucro"] == 15
+    mes = client.get(
+        f"/estatisticas/mes/{dados['data_conclusao'][:4]}/"
+        f"{int(dados['data_conclusao'][5:7])}"
+    ).json()
+    assert mes["resumo"]["lucro"] == 15
+
+
+def test_custo_da_venda_sem_itens_fica_ate_efetivar(client):
+    criar_usuario(client, "dono")
+    login(client, "dono")
+
+    reserva_id = client.post(
+        "/reservas", json={"nome_comprador": "Ana", "valor": 40, "custo": 12.5}
+    ).json()["id"]
+    # aparece no pedido, para o modal de edição
+    assert 'data-custo="12.5"' in client.get("/orders").text
+
+    # editar mudando o custo, e depois efetivar pelo botão
+    client.put(f"/reservas/{reserva_id}", json={"itens": [], "valor": 40, "custo": 15})
+    resposta = client.put(f"/reservas/{reserva_id}/completar", json={})
+    assert resposta.status_code == 200
+    assert resposta.json()["custo"] == 15
+
+
+def test_custo_da_venda_sem_itens_e_trocado_pelo_dos_produtos(client):
+    criar_usuario(client, "dono")
+    login(client, "dono")
+    produto_id = criar_produto(client, nome="Caneca", preco=20, estoque=10)
+    client.put(
+        f"/produtos/{produto_id}",
+        json={
+            "nome": "Caneca",
+            "preco": 20,
+            "preco_custo": 8,
+            "quantidade_em_estoque": 10,
+        },
+    )
+
+    reserva_id = client.post(
+        "/reservas", json={"nome_comprador": "Ana", "valor": 40, "custo": 30}
+    ).json()["id"]
+    client.put(
+        f"/reservas/{reserva_id}",
+        json={"itens": [{"produto_id": produto_id, "quantidade": 2}]},
+    )
+    resposta = client.put(f"/reservas/{reserva_id}/completar", json={})
+    assert resposta.json()["custo"] == 16
+
+
+def test_custo_negativo_e_recusado(client):
+    criar_usuario(client, "dono")
+    login(client, "dono")
+    corpo = {"nome_comprador": "Ana", "valor": 10, "custo": -1}
+    assert client.post("/reservas", json=corpo).status_code == 400
+
+
 def test_cliente_nao_cria_reserva_sem_itens_mesmo_com_valor(client):
     criar_usuario(client, "dono")
     criar_usuario(client, "joao")
