@@ -28,76 +28,96 @@ function atualizarCarrinho(quantidade) {
     }
 }
 
-const linksProduto = document.querySelectorAll(
-    ".product-image, .product-title-link"
-);
+const gradeProdutos = document.getElementById("product-grid");
 
-
-linksProduto.forEach(link => {
-
-    link.addEventListener("click", async function(e){
-
-        e.preventDefault();
-
-        const produtoId = this.dataset.id;
-
-        abrirProduto(produtoId);
-
-    });
-
+// por delegação: vale também para os cards que chegam depois
+gradeProdutos.addEventListener("click", (e) => {
+    const link = e.target.closest(".product-image, .product-title-link");
+    if (!link) return;
+    e.preventDefault();
+    abrirProduto(link.dataset.id);
 });
 
 const inputBusca = document.getElementById("js-search-input");
 const mensagem = document.getElementById("no-results");
 
-// ---- Busca e filtros por atributo ----
-// Tudo vale junto: aparece o produto que bate com o texto buscado e, em cada
-// atributo com algum valor marcado, tem ao menos um dos valores marcados
-// (Cor: Azul ou Vermelho; e Material: Algodão). Nada marcado = todos.
+// ---- Busca, filtros por atributo e carregamento ao rolar ----
+// A busca e os filtros rodam no servidor, em todos os produtos; a lista vem
+// em páginas, e a próxima é buscada quando o fim da lista aparece na tela.
+// Filtros: aparece o produto que tem, em cada atributo com algum valor
+// marcado, ao menos um dos valores marcados (Cor: Azul ou Vermelho; e
+// Material: Algodão). Nada marcado = todos.
 // Cada atributo é um botão que abre a lista dos seus valores.
 
 const caixasFiltro = document.querySelectorAll(".filtro-opcao input");
 const dropdownsFiltro = document.querySelectorAll(".filtro-dropdown");
 const botaoLimpar = document.querySelector(".filtro-limpar");
+const rodapeVitrine = document.getElementById("vitrine-rodape");
+const indicadorCarregando = document.getElementById("vitrine-carregando");
 
-// id do atributo -> chaves marcadas ("3:azul")
-function filtrosMarcados() {
-    const marcados = new Map();
+let carregados = gradeProdutos.querySelectorAll(".product-card").length;
+let totalProdutos = Number(rodapeVitrine.dataset.total) || 0;
+let pedidoAtual = 0; // descarta respostas de buscas antigas
+let carregando = false;
+let rodapeVisivel = false;
+
+async function carregarProdutos({ substituir }) {
+    const params = new URLSearchParams();
+    params.set("busca", inputBusca ? inputBusca.value.trim() : "");
+    params.set("inicio", substituir ? 0 : carregados);
     caixasFiltro.forEach(caixa => {
-        if (!caixa.checked) return;
-        const { atributo } = caixa.dataset;
-        if (!marcados.has(atributo)) marcados.set(atributo, []);
-        marcados.get(atributo).push(caixa.value);
+        if (caixa.checked) params.append("filtro", caixa.value);
     });
-    return marcados;
+
+    const pedido = ++pedidoAtual;
+    carregando = true;
+    indicadorCarregando.hidden = false;
+
+    let dados;
+    try {
+        const resposta = await fetch(`/vitrine/produtos?${params}`);
+        if (!resposta.ok) throw new Error(resposta.status);
+        dados = await resposta.json();
+    } catch {
+        if (pedido === pedidoAtual) {
+            carregando = false;
+            indicadorCarregando.hidden = true;
+        }
+        return;
+    }
+    if (pedido !== pedidoAtual) return;
+    carregando = false;
+    indicadorCarregando.hidden = true;
+
+    if (substituir) {
+        gradeProdutos.innerHTML = dados.html;
+        carregados = dados.quantidade;
+    } else {
+        gradeProdutos.insertAdjacentHTML("beforeend", dados.html);
+        carregados += dados.quantidade;
+    }
+    totalProdutos = dados.total;
+    mensagem.style.display = carregados ? "none" : "block";
+    // a tela ainda não encheu: o rodapé continua visível, então busca mais
+    carregarMaisSeVisivel();
 }
 
+function carregarMaisSeVisivel() {
+    if (rodapeVisivel && !carregando && carregados < totalProdutos) {
+        carregarProdutos({ substituir: false });
+    }
+}
+
+new IntersectionObserver(
+    ([entrada]) => {
+        rodapeVisivel = entrada.isIntersecting;
+        carregarMaisSeVisivel();
+    },
+    { rootMargin: "400px" },
+).observe(rodapeVitrine);
+
 function aplicarFiltros() {
-    const texto = (inputBusca ? inputBusca.value : "").toLowerCase().trim();
-    const marcados = [...filtrosMarcados().values()];
-    let encontrados = 0;
-
-    document.querySelectorAll(".product-card").forEach(card => {
-        const doCard = new Set(JSON.parse(card.dataset.filtros || "[]"));
-        const passaFiltro = marcados.every(chaves => chaves.some(c => doCard.has(c)));
-
-        const nome = card.querySelector(".product-title").textContent.toLowerCase();
-        const categoria = (card.dataset.categoria || "").toLowerCase();
-        const descricao = (card.dataset.descricao || "").toLowerCase();
-        const atributos = (card.dataset.atributos || "").toLowerCase();
-        const passaBusca =
-            !texto ||
-            nome.includes(texto) ||
-            categoria.includes(texto) ||
-            descricao.includes(texto) ||
-            atributos.includes(texto);
-
-        const mostrar = passaFiltro && passaBusca;
-        card.style.display = mostrar ? "" : "none";
-        if (mostrar) encontrados++;
-    });
-
-    mensagem.style.display = encontrados ? "none" : "block";
+    carregarProdutos({ substituir: true });
 }
 
 // o botão de cada atributo mostra quantos valores estão marcados
@@ -159,15 +179,20 @@ if (botaoLimpar) {
     });
 }
 
-// o navegador pode restaurar caixas marcadas ao voltar para a página
+// o navegador pode restaurar caixas marcadas ou o texto da busca ao voltar
+// para a página
 atualizarBotoesFiltro();
-aplicarFiltros();
+if ([...caixasFiltro].some(caixa => caixa.checked) || (inputBusca && inputBusca.value.trim())) {
+    aplicarFiltros();
+}
 
+let esperaBusca;
 if (inputBusca) {
     inputBusca.addEventListener("input", () => {
         // buscar com um produto aberto volta para a lista
         if (produtoAberto()) voltarCatalogo();
-        aplicarFiltros();
+        clearTimeout(esperaBusca);
+        esperaBusca = setTimeout(aplicarFiltros, 250);
     });
 }
 

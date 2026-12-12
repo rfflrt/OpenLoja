@@ -369,3 +369,47 @@ def test_busca_do_estoque_procura_em_todos_os_produtos(client):
 
 def test_linhas_do_estoque_exigem_vendedor(client):
     assert client.get("/stock/linhas").status_code == 401
+
+
+def test_vitrine_mostra_os_mais_novos_primeiro_e_carrega_o_resto(client):
+    _vendedor_com_produtos(client, 30)
+    client.post("/logout")
+
+    pagina = client.get("/homeCliente").text
+    assert pagina.count('class="product-card"') == 24
+    assert 'data-total="30"' in pagina
+    assert pagina.index("Produto 29") < pagina.index("Produto 28")
+    assert "Produto 06" in pagina and "Produto 05" not in pagina
+
+    resto = client.get("/vitrine/produtos", params={"inicio": 24}).json()
+    assert resto["quantidade"] == 6
+    assert resto["total"] == 30
+    assert "Produto 05" in resto["html"] and "Produto 00" in resto["html"]
+
+
+def test_busca_da_vitrine_procura_em_todos_os_produtos(client):
+    criar_usuario(client, "dono")
+    login(client, "dono")
+    client.post(
+        "/produtos",
+        json={
+            "nome": "Caneca",
+            "descricao": "Feita à mão",
+            "categoria": "Cozinha",
+            "preco": 30,
+            "quantidade_em_estoque": 3,
+        },
+    )
+    for i in range(30):
+        criar_produto(client, nome=f"Produto {i:02d}")
+    client.post("/logout")
+
+    # a caneca é a mais antiga: fica fora da primeira página
+    assert "Caneca" not in client.get("/homeCliente").text
+
+    for busca in ("caneca", "COZINHA", "feita a mao"):
+        dados = client.get("/vitrine/produtos", params={"busca": busca}).json()
+        assert dados["total"] == 1, busca
+        assert "Caneca" in dados["html"]
+
+    assert client.get("/vitrine/produtos", params={"busca": "xyz"}).json()["total"] == 0

@@ -60,9 +60,7 @@ def _produto_ou_404(session: Session, produto_id: int) -> Produto:
 # vitrine da loja (acessível sem login)
 @router.get("/homeCliente")
 def home_cliente(request: Request, user: OptionalUser, session: SessionDep):
-    produtos = session.exec(
-        select(Produto).options(svc_atributos.carregar_atributos())
-    ).all()
+    produtos, total = _pagina_vitrine(session, "", [], 0)
     loja = session.exec(select(Loja)).first()
 
     # Filtros agrupados por atributo. Cada valor vira uma chave
@@ -78,10 +76,6 @@ def home_cliente(request: Request, user: OptionalUser, session: SessionDep):
         }
         for a in svc_atributos.listar(session)
     ]
-    filtros_produto = {
-        p.id: [_chave_filtro(pa.atributo_id, pa.valor) for pa in p.atributos]
-        for p in produtos
-    }
 
     return templates.TemplateResponse(
         request=request,
@@ -91,8 +85,8 @@ def home_cliente(request: Request, user: OptionalUser, session: SessionDep):
             # só clientes têm carrinho no servidor; vendedores usam o local
             "usuario_cliente": isinstance(user, Cliente),
             "produtos": produtos,
+            "total": total,
             "filtros": filtros,
-            "filtros_produto": filtros_produto,
             "loja": loja,
         },
     )
@@ -100,6 +94,55 @@ def home_cliente(request: Request, user: OptionalUser, session: SessionDep):
 
 def _chave_filtro(atributo_id: int, valor: str) -> str:
     return f"{atributo_id}:{svc_atributos.chave(valor)}"
+
+
+POR_PAGINA_VITRINE = 24
+
+
+def _pagina_vitrine(
+    session: Session, busca: str, filtros: list[str], inicio: int
+) -> tuple[list[Produto], int]:
+    """Uma página da vitrine, mais novos primeiro.
+
+    A busca procura no nome, categoria, descrição e valores de atributo. Os
+    filtros são chaves "id do atributo:valor": o produto precisa ter, em cada
+    atributo com algum valor marcado, ao menos um dos valores marcados (Cor:
+    Azul ou Vermelho; e Material: Algodão).
+    """
+    produtos = session.exec(
+        select(Produto)
+        .order_by(col(Produto.id).desc())
+        .options(svc_atributos.carregar_atributos())
+    ).all()
+
+    termos = _sem_acentos(busca).split()
+    grupos: dict[str, set[str]] = {}
+    for filtro in filtros:
+        grupos.setdefault(filtro.split(":", 1)[0], set()).add(filtro)
+
+    def mostrar(produto: Produto) -> bool:
+        if termos:
+            texto = f"{_texto_busca(produto)} {_sem_acentos(produto.descricao)}"
+            if not all(t in texto for t in termos):
+                return False
+        chaves = {_chave_filtro(pa.atributo_id, pa.valor) for pa in produto.atributos}
+        return all(chaves & grupo for grupo in grupos.values())
+
+    produtos = [p for p in produtos if mostrar(p)]
+    return produtos[inicio : inicio + POR_PAGINA_VITRINE], len(produtos)
+
+
+# cards da vitrine em HTML: busca, filtros e carregamento ao rolar a página
+@router.get("/vitrine/produtos")
+def vitrine_produtos(
+    session: SessionDep,
+    busca: str = "",
+    filtro: Annotated[list[str], Query()] = [],
+    inicio: Annotated[int, Query(ge=0)] = 0,
+):
+    produtos, total = _pagina_vitrine(session, busca, filtro, inicio)
+    html = templates.get_template("_vitrine_cards.html").render(produtos=produtos)
+    return {"html": html, "quantidade": len(produtos), "total": total}
 
 
 POR_PAGINA_ESTOQUE = 30

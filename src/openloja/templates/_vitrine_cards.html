@@ -1,0 +1,35 @@
+{# cards da vitrine: usados na página e em /vitrine/produtos (busca, filtros e carregamento ao rolar) #}
+                {% for produto in produtos %}
+                <article class="product-card">
+                  <a
+		    href="#"
+		    class="product-image"
+		    data-id="{{ produto.id }}"
+		    >
+		    <span class="card-badge new-badge">Novo</span>
+
+		    {% if produto.imagem %}
+		    <img src="/static/{{ produto.imagem|miniatura }}" alt="{{ produto.nome }}" loading="lazy" decoding="async">
+		    {% endif %}
+		  </a>
+                  <div class="product-info">
+                    <a
+		      href="#"
+		      class="product-title-link"
+		      data-id="{{ produto.id }}"
+		      >
+		      <h3 class="product-title">{{ produto.nome }}</h3>
+		    </a>
+                    <p class="product-category">{{ produto.categoria }}</p>
+                    <p class="product-price">{{ produto.preco|moeda }}</p>
+                    <button
+                        class="buy-btn"
+                        data-id="{{ produto.id }}"
+                        data-nome="{{ produto.nome }}"
+                        data-preco="{{ produto.preco }}"
+                        data-imagem="/static/{{ produto.imagem|miniatura }}">
+                        Adicionar ao Carrinho
+                    </button>
+                  </div>
+                </article>
+                {% endfor %}

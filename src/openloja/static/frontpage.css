@@ -1003,3 +1003,11 @@ body {
     padding: 10px;
   }
 }
+
+/* rodapé da vitrine: ao aparecer na tela, carrega mais produtos */
+.vitrine-rodape {
+  min-height: 1px;
+  padding: 16px;
+  text-align: center;
+  color: #868e96;
+}

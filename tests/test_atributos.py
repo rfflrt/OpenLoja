@@ -1,6 +1,5 @@
 """Atributos dos produtos (Cor: Azul...) e filtros da vitrine."""
 
-import json
 import re
 import threading
 
@@ -131,8 +130,23 @@ def test_vitrine_filtra_por_atributo(client):
         ("2", "2:algodão", "Algodão"),
     ]
 
-    cards = [json.loads(x) for x in re.findall(r"data-filtros='([^']*)'", pagina)]
-    assert cards == [["1:azul", "2:algodão"], ["1:vermelho", "1:azul claro"]]
+    def nomes(**params):
+        html = client.get("/vitrine/produtos", params=params).json()["html"]
+        return re.findall(r'class="product-title">([^<]+)<', html)
+
+    # mais novos primeiro
+    assert nomes() == ["Camiseta Vermelha", "Camiseta Azul"]
+    # um valor: só quem tem
+    assert nomes(filtro=["1:azul"]) == ["Camiseta Azul"]
+    # valores do mesmo atributo: um ou outro
+    assert nomes(filtro=["1:azul", "1:vermelho"]) == [
+        "Camiseta Vermelha",
+        "Camiseta Azul",
+    ]
+    # atributos diferentes: os dois
+    assert nomes(filtro=["1:vermelho", "2:algodão"]) == []
+    # filtro junto com a busca (que também acha valores de atributo)
+    assert nomes(filtro=["1:azul", "1:vermelho"], busca="algodao") == ["Camiseta Azul"]
 
 
 def test_vitrine_sem_atributos_nao_mostra_filtros(client):

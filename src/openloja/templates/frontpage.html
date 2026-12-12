@@ -97,51 +97,15 @@
 	    <section id="catalog-view">
               <div class="product-grid" id="product-grid">
 
-                {% for produto in produtos %}
-                <article
-                    class="product-card"
-                    data-filtros='{{ filtros_produto[produto.id]|tojson }}'
-                    data-atributos="{{ produto.atributos|map(attribute='valor')|join(' ')|lower }}"
-                    data-categoria="{{ produto.categoria|lower }}"
-                    data-descricao="{{ produto.descricao|lower }}"
-                >
-                  <a
-		    href="#"
-		    class="product-image"
-		    data-id="{{ produto.id }}"
-		    >
-		    <span class="card-badge new-badge">Novo</span>
+                {% include "_vitrine_cards.html" %}
 
-		    {% if produto.imagem %}
-		    <img src="/static/{{ produto.imagem|miniatura }}" alt="{{ produto.nome }}" loading="lazy" decoding="async">
-		    {% endif %}
-		  </a>
-                  <div class="product-info">
-                    <a
-		      href="#"
-		      class="product-title-link"
-		      data-id="{{ produto.id }}"
-		      >
-		      <h3 class="product-title">{{ produto.nome }}</h3>
-		    </a>
-                    <p class="product-category">{{ produto.categoria }}</p>
-                    <p class="product-price">{{ produto.preco|moeda }}</p>
-                    <button
-                        class="buy-btn"
-                        data-id="{{ produto.id }}"
-                        data-nome="{{ produto.nome }}"
-                        data-preco="{{ produto.preco }}"
-                        data-imagem="/static/{{ produto.imagem|miniatura }}">
-                        Adicionar ao Carrinho
-                    </button>
-                  </div>
-                </article>
-                {% endfor %}
-
+              </div>
+              <div class="vitrine-rodape" id="vitrine-rodape" data-total="{{ total }}">
+                <span id="vitrine-carregando" hidden>Carregando…</span>
               </div>
 	    </section>
 
-            <div id="no-results" class="hidden-message">
+            <div id="no-results" class="hidden-message"{% if not produtos %} style="display:block"{% endif %}>
                 Nenhum produto encontrado para a sua busca.
             </div>
         </section>
