@@ -224,15 +224,101 @@
   accent-color: var(--cor-primaria, #232978);
 }
 
-/* "Cadastrar este cliente": checkbox e campos extras da ficha */
-.cadastrar-cliente {
-  margin-top: 4px;
+/* cliente não cadastrado: nome e telefone lado a lado, observações curtas */
+.novo-cliente {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
-.novo-cliente-campos {
-  padding: 12px;
-  border-radius: 10px;
-  background: #f6f7fb;
+.novo-cliente[hidden] {
+  display: none;
 }
-.novo-cliente-campos textarea {
-  min-height: 64px;
+.novo-cliente-linha {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 10px;
+}
+.novo-cliente-linha input {
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+.order-modal-content .novo-cliente textarea {
+  min-height: 0;
+  height: auto;
+}
+
+/* ---- Modal de venda: só o meio rola; título e botões ficam à vista ---- */
+.order-modal-content {
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+.order-modal-content > h2 {
+  margin: 0;
+  padding: 18px 22px 12px;
+  border-bottom: 1px solid #eceef6;
+}
+.order-modal-corpo {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.order-modal-corpo > * {
+  flex-shrink: 0; /* quem rola é o corpo; nada é espremido */
+}
+.order-modal-content > .modal-actions {
+  margin: 0;
+  padding: 12px 22px;
+  border-top: 1px solid #eceef6;
+}
+
+@media (max-width: 700px) {
+  #order-modal {
+    align-items: stretch;
+  }
+  .order-modal-content {
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    border-radius: 0;
+  }
+  .order-modal-content > h2 {
+    padding: 14px 16px;
+    font-size: 19px;
+  }
+  .order-modal-corpo {
+    padding: 14px 16px;
+  }
+  .order-modal-content > .modal-actions {
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  }
+  .order-modal-content > .modal-actions button {
+    flex: 1;
+    padding: 12px;
+  }
+  /* 16px evita o zoom automático do iOS ao tocar num campo */
+  .order-modal-content input,
+  .order-modal-content select,
+  .order-modal-content textarea {
+    font-size: 16px;
+  }
+}
+
+/* lista vazia: uma linha só, sem a caixa alta das tabelas */
+.order-items-list .empty-row {
+  padding: 10px 0;
+  font-size: 13px;
+}
+@media (max-width: 420px) {
+  .novo-cliente-linha {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
 }

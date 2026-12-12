@@ -114,8 +114,6 @@ const totalEl = document.getElementById("order-total");
 const campoCliente = document.getElementById("campo-cliente");
 const campoPresencial = document.getElementById("campo-presencial");
 const modalNomeComprador = document.getElementById("modal-nome-comprador");
-const modalCadastrar = document.getElementById("modal-cadastrar");
-const campoNovoCliente = document.getElementById("campo-novo-cliente");
 const modalNovoTelefone = document.getElementById("modal-novo-telefone");
 const modalNovoObservacoes = document.getElementById("modal-novo-observacoes");
 const campoEfetivar = document.getElementById("campo-efetivar");
@@ -143,24 +141,12 @@ function atualizarTipoComprador() {
   campoPresencial.hidden = !presencial;
 }
 
-// não cadastrado + "Cadastrar este cliente": a ficha é criada junto com a venda
-function vaiCadastrar() {
-  return tipoComprador() === "presencial" && modalCadastrar.checked;
-}
-
 function atualizarCampoValor() {
   // sem itens, o "valor da venda" já é o valor cobrado
   campoValorEfetivo.hidden = !modalEfetivar.checked || itensReserva.length === 0;
-  // fiado só para cliente cadastrado (ou que está sendo cadastrado agora)
-  campoValorPago.hidden =
-    !modalEfetivar.checked || (tipoComprador() === "presencial" && !vaiCadastrar());
+  // o comprador sempre tem ficha (o não cadastrado é cadastrado agora): fiado vale
+  campoValorPago.hidden = !modalEfetivar.checked;
 }
-
-modalCadastrar.addEventListener("change", () => {
-  campoNovoCliente.hidden = !modalCadastrar.checked;
-  atualizarCampoValor();
-  if (modalCadastrar.checked) modalNovoTelefone.focus();
-});
 
 radiosTipo.forEach((radio) =>
   radio.addEventListener("change", () => {
@@ -372,8 +358,6 @@ function abrirModal({
   modalReservaId.value = id;
   modalCliente.value = clienteId;
   modalNomeComprador.value = nomeComprador;
-  modalCadastrar.checked = false;
-  campoNovoCliente.hidden = true;
   modalNovoTelefone.value = "";
   modalNovoObservacoes.value = "";
 
@@ -434,7 +418,7 @@ document.getElementById("modal-save").addEventListener("click", async () => {
   const nomeComprador = modalNomeComprador.value.trim();
 
   if (presencial && !nomeComprador) {
-    alert("Informe o nome do comprador.");
+    alert("Informe o nome do cliente.");
     return;
   }
 
@@ -463,14 +447,13 @@ document.getElementById("modal-save").addEventListener("click", async () => {
     dados.valor = valor;
   }
 
-  if (vaiCadastrar()) {
+  // cliente não cadastrado: a ficha é criada junto com a venda
+  if (presencial) {
     dados.novo_cliente = {
       nome: nomeComprador,
       telefone: modalNovoTelefone.value.trim(),
       observacoes: modalNovoObservacoes.value.trim(),
     };
-  } else if (presencial) {
-    dados.nome_comprador = nomeComprador;
   } else {
     dados.cliente_id = Number(modalCliente.value);
   }
@@ -489,7 +472,7 @@ document.getElementById("modal-save").addEventListener("click", async () => {
     }
 
     const pago = modalValorPago.value.trim();
-    if ((!presencial || vaiCadastrar()) && pago !== "") {
+    if (pago !== "") {
       const numero = Number(pago.replace(",", "."));
       if (Number.isNaN(numero) || numero < 0) {
         alert("Valor pago inválido.");

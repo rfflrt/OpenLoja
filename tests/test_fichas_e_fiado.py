@@ -173,7 +173,8 @@ def test_card_da_venda_tem_cadastro_de_cliente(loja):
     client, _ = loja
     pagina = client.get("/orders").text
     assert "Cliente não cadastrado" in pagina
-    assert 'id="modal-cadastrar"' in pagina
+    assert "modal-cadastrar" not in pagina  # o cadastro é obrigatório
+    assert 'id="modal-nome-comprador"' in pagina
     assert 'id="modal-novo-telefone"' in pagina
     assert 'id="modal-novo-observacoes"' in pagina
 
