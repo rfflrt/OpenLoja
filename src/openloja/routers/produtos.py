@@ -214,6 +214,8 @@ def product(request: Request, produto_id: int, user: OptionalUser, session: Sess
             "produto": produto,
             "fotos": galeria,
             "avaliacoes": avaliacoes,
+            # editar/duplicar/remover e o preço de custo: só para o vendedor
+            "vendedor": isinstance(user, Vendedor),
             "mostrar_custo": isinstance(user, Vendedor),
         },
     )
@@ -224,14 +226,30 @@ def product(request: Request, produto_id: int, user: OptionalUser, session: Sess
 # ---------------------------------------------------------------------
 
 
-def _validar_custo(preco_custo: float | None) -> None:
-    if preco_custo is not None and preco_custo < 0:
-        raise HTTPException(400, "O preço de custo não pode ser negativo.")
+def _validar_produto(dados: dict) -> None:
+    """Confere os campos enviados (no PUT, só os que vieram).
+
+    O Produto é uma tabela do SQLModel, que não valida a entrada sozinho.
+    """
+    if "nome" in dados and not str(dados["nome"] or "").strip():
+        raise HTTPException(400, "Informe o nome do produto.")
+    for campo, rotulo in (
+        ("preco", "O preço"),
+        ("preco_custo", "O preço de custo"),
+        ("quantidade_em_estoque", "O estoque"),
+    ):
+        valor = dados.get(campo)
+        if valor is not None and valor < 0:
+            raise HTTPException(400, f"{rotulo} não pode ser negativo.")
 
 
 @router.post("/produtos")
 def criar_produto(produto: Produto, admin: Admin, session: SessionDep):
-    _validar_custo(produto.preco_custo)
+    dados = produto.model_dump()
+    _validar_produto(dados)
+    if dados["preco"] is None or dados["quantidade_em_estoque"] is None:
+        raise HTTPException(400, "Informe o preço e o estoque do produto.")
+    produto.nome = produto.nome.strip()
     produto.id = None
     produto.imagem = None  # fotos entram por /produtos/{id}/imagens
     session.add(produto)
@@ -264,7 +282,9 @@ def atualizar_produto(
 ):
     produto = _produto_ou_404(session, produto_id)
     novos = dados.model_dump(exclude_unset=True, exclude={"id", "imagem"})
-    _validar_custo(novos.get("preco_custo"))
+    _validar_produto(novos)
+    if "nome" in novos:
+        novos["nome"] = novos["nome"].strip()
     produto.sqlmodel_update(novos)
 
     session.add(produto)

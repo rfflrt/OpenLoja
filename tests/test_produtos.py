@@ -455,3 +455,41 @@ def test_pagina_do_produto_usa_o_mesmo_modal_do_estoque(client):
     assert 'class="produto-form"' in pagina
     assert 'id="modal-fotos"' in pagina
     assert "produtoModal.js" in pagina
+
+
+def test_produto_com_valores_invalidos_e_recusado(client):
+    criar_usuario(client, "dono")
+    login(client, "dono")
+    base = {"nome": "Caneca", "preco": 10, "quantidade_em_estoque": 1}
+
+    for campo, valor in (
+        ("nome", "   "),
+        ("preco", -1),
+        ("quantidade_em_estoque", -1),
+        ("preco_custo", -1),
+    ):
+        resposta = client.post("/produtos", json={**base, campo: valor})
+        assert resposta.status_code == 400, campo
+
+    produto_id = criar_produto(client, nome="Caneca")
+    for campo, valor in (("nome", ""), ("preco", -1), ("quantidade_em_estoque", -5)):
+        resposta = client.put(f"/produtos/{produto_id}", json={campo: valor})
+        assert resposta.status_code == 400, campo
+
+    # nome com espaços sobrando é salvo sem eles
+    resposta = client.put(f"/produtos/{produto_id}", json={"nome": "  Xícara  "})
+    assert resposta.json()["nome"] == "Xícara"
+
+
+def test_pagina_do_produto_so_mostra_acoes_para_o_vendedor(client):
+    criar_usuario(client, "dono")
+    login(client, "dono")
+    produto_id = criar_produto(client, nome="Caneca")
+    assert 'id="edit-product-btn"' in client.get(f"/product/{produto_id}").text
+
+    client.post("/logout")
+    pagina = client.get(f"/product/{produto_id}").text
+    assert 'id="edit-product-btn"' not in pagina
+    assert 'id="product-modal"' not in pagina
+    assert "produtoModal.js" not in pagina
+    assert 'href="/homeCliente"' in pagina

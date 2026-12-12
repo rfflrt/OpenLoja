@@ -293,7 +293,8 @@ async function salvarProduto() {
   );
 
   if (!resposta.ok) {
-    alert("Erro ao salvar o produto.");
+    const erro = await resposta.json().catch(() => ({}));
+    alert(typeof erro.detail === "string" ? erro.detail : "Erro ao salvar o produto.");
     return;
   }
 

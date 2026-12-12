@@ -77,3 +77,10 @@ def test_vendedor_acessa_rota_de_admin(client):
     login(client, "dono")
     resposta = client.get("/stock")
     assert resposta.status_code == 200
+
+
+def test_login_nao_revela_se_o_usuario_existe(client):
+    criar_usuario(client, "dono")
+    senha_errada = login(client, "dono", senha="senha-errada")
+    inexistente = login(client, "fantasma")
+    assert senha_errada.json() == inexistente.json()

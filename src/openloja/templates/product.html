@@ -15,7 +15,11 @@
 
 <main class="product-page">
 <div class="breadcrumb">
+{% if vendedor %}
 <a href="/home">Home</a> / <a href="/stock">Estoque</a> / <span>{{ produto.nome }}</span>
+{% else %}
+<a href="/homeCliente">Loja</a> / <span>{{ produto.nome }}</span>
+{% endif %}
 </div>
 
 <section class="product-detail">
@@ -66,6 +70,7 @@
 {% endif %}
 
 
+{% if vendedor %}
 <div class="owner-actions">
 <button
 type="button"
@@ -90,6 +95,7 @@ data-preco="{{ produto.preco }}"
                         Remover Produto
 </button>
 </div>
+{% endif %}
 </div>
 </section>
 
@@ -110,12 +116,16 @@ data-preco="{{ produto.preco }}"
 </section>
 </main>
 
+<script src="{{ static_url('galeria.js') }}"></script>
+<script src="{{ static_url('productScript.js') }}"></script>
+
+{% if vendedor %}
 {% include "_produto_modal.html" %}
 
-<script src="{{ static_url('galeria.js') }}"></script>
 <script src="{{ static_url('recorte.js') }}"></script>
 <script src="{{ static_url('atributos.js') }}"></script>
 <script src="{{ static_url('produtoModal.js') }}"></script>
-<script src="{{ static_url('productScript.js') }}"></script>
+<script src="{{ static_url('productEdicao.js') }}"></script>
+{% endif %}
 </body>
 </html>

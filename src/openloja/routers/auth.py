@@ -1,5 +1,7 @@
 """Criação de conta, login e logout."""
 
+import secrets
+
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlmodel import select
@@ -18,6 +20,8 @@ from ..security import (
 from ..templating import templates
 
 router = APIRouter()
+
+_HASH_FICTICIO = hash_senha(secrets.token_hex(16))
 
 
 # rota inicial: criação da conta do vendedor (primeiro acesso) ou redireciona
@@ -87,7 +91,7 @@ def criar_usuario(user: Usuario, session: SessionDep):
 
 @router.post(
     "/login",
-    responses={404: {"description": "Usuário ou senha incorretos ou inexistente"}},
+    responses={404: {"description": "Usuário ou senha incorretos"}},
 )
 def logar(dados: Usuario, response: Response, session: SessionDep):
     nome = dados.nome.strip()
@@ -98,7 +102,7 @@ def logar(dados: Usuario, response: Response, session: SessionDep):
             continue
 
         if not verificar_senha(dados.senha, usuario.senha):
-            raise HTTPException(404, "Senha incorreta")
+            break
 
         # contas antigas guardavam a senha em texto puro: converte agora
         if not senha_tem_hash(usuario.senha):
@@ -109,7 +113,14 @@ def logar(dados: Usuario, response: Response, session: SessionDep):
         criar_sessao(response, usuario.nome, tipo)
         return {"message": "Logado", "tipo": tipo}
 
-    raise HTTPException(404, "Usuário não encontrado")
+    else:
+        # usuário inexistente: confere a senha mesmo assim, para a resposta
+        # levar o mesmo tempo de uma senha errada
+        verificar_senha(dados.senha, _HASH_FICTICIO)
+
+    # mesma resposta para usuário inexistente e senha errada: não revela
+    # quais nomes de usuário existem
+    raise HTTPException(404, "Usuário ou senha incorretos.")
 
 
 @router.post("/logout")

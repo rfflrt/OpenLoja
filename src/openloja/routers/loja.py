@@ -1,5 +1,7 @@
 """Configurações e tema da loja, página "Sobre"."""
 
+import secrets
+
 from typing import Annotated
 
 from fastapi import APIRouter, File, Request, Response, UploadFile
@@ -8,7 +10,7 @@ from sqlmodel import Session, select
 from ..database import SessionDep
 from ..dependencies import Admin, OptionalUser
 from ..models import Loja
-from ..services.uploads import salvar_imagem
+from ..services.uploads import apagar_imagem, salvar_imagem
 from ..templating import obter_loja_atual, templates
 
 router = APIRouter()
@@ -40,14 +42,22 @@ def atualizar_loja(dados: Loja, admin: Admin, session: SessionDep):
     return loja
 
 
+def _prefixo(nome: str) -> str:
+    # sufixo aleatório: cada envio vira um arquivo novo, então o navegador
+    # não mostra a imagem antiga do cache (o arquivo anterior é apagado)
+    return f"{nome}_{secrets.token_hex(4)}"
+
+
 @router.post("/loja/logo")
 def enviar_logo(
     logo: Annotated[UploadFile, File(...)], admin: Admin, session: SessionDep
 ):
     loja = _loja(session)
-    loja.logo = salvar_imagem(logo, "loja_logo")
+    anterior = loja.logo
+    loja.logo = salvar_imagem(logo, _prefixo("loja_logo"))
     session.add(loja)
     session.commit()
+    apagar_imagem(anterior)
     return {"ok": True, "logo": loja.logo}
 
 
@@ -56,9 +66,11 @@ def enviar_banner(
     banner: Annotated[UploadFile, File(...)], admin: Admin, session: SessionDep
 ):
     loja = _loja(session)
-    loja.banner = salvar_imagem(banner, "loja_banner")
+    anterior = loja.banner
+    loja.banner = salvar_imagem(banner, _prefixo("loja_banner"))
     session.add(loja)
     session.commit()
+    apagar_imagem(anterior)
     return {"ok": True, "banner": loja.banner}
 
 

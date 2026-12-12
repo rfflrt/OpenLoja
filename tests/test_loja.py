@@ -142,3 +142,23 @@ def test_sobre_nos_mostra_instagram_com_link(client):
     assert resposta.status_code == 200
     assert 'href="https://www.instagram.com/minhaloja/"' in resposta.text
     assert "@minhaloja" in resposta.text
+
+
+def test_trocar_logo_cria_arquivo_novo_e_apaga_o_anterior(client):
+    from openloja.config import settings
+
+    criar_usuario(client, "dono")
+    login(client, "dono")
+
+    def enviar():
+        arquivo = io.BytesIO(b"conteudo-fake-de-imagem")
+        resposta = client.post(
+            "/loja/logo", files={"logo": ("image.png", arquivo, "image/png")}
+        )
+        return resposta.json()["logo"]
+
+    primeiro = enviar()
+    segundo = enviar()  # mesmo nome de arquivo, como "image.png" do celular
+    assert primeiro != segundo
+    assert not (settings.upload_dir / primeiro.removeprefix("images/")).exists()
+    assert (settings.upload_dir / segundo.removeprefix("images/")).exists()
