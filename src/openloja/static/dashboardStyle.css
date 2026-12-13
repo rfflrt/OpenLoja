@@ -1104,3 +1104,158 @@
 .ficha-botoes .danger-btn {
   color: #b91c1c;
 }
+
+/* ---- Clientes, Pedidos e vendas do dia no celular: cada linha vira um card ---- */
+@media (max-width: 700px) {
+  #clientes-table,
+  #clientes-table tbody,
+  #orders-table,
+  #orders-table tbody,
+  #dia-table,
+  #dia-table tbody {
+    display: block;
+  }
+  #clientes-table thead,
+  #orders-table thead,
+  #dia-table thead {
+    display: none;
+  }
+  .table-wrapper:has(#clientes-table),
+  .table-wrapper:has(#orders-table) {
+    padding: 4px 14px;
+    overflow-x: visible;
+  }
+  .table-scroll:has(#dia-table) {
+    overflow-x: visible;
+  }
+  #clientes-table tr,
+  #orders-table tr,
+  #dia-table tr {
+    display: grid;
+    gap: 8px;
+    padding: 14px 0;
+    border-bottom: 1px solid #eceef6;
+  }
+  #clientes-table tr:last-child,
+  #orders-table tr:last-child,
+  #dia-table tr:last-child {
+    border-bottom: none;
+  }
+  #clientes-table td,
+  #orders-table td,
+  #dia-table td {
+    display: block;
+    padding: 0;
+    border: none;
+    min-width: 0;
+  }
+  #clientes-table .empty-row,
+  #orders-table .empty-row,
+  #dia-table .empty-row {
+    grid-column: 1 / -1;
+    padding: 24px 0;
+  }
+  #clientes-table .cel-num,
+  #orders-table .cel-num {
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+  #clientes-table .cel-num::before,
+  #orders-table .cel-num::before {
+    content: attr(data-rotulo);
+    display: block;
+    margin-bottom: 2px;
+    color: #6b7280;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+
+  /* Clientes: nome e botão em cima, números embaixo */
+  #clientes-table tr {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-areas:
+      "nome nome acoes"
+      "n1 n2 n3";
+  }
+  #clientes-table .product-cell {
+    grid-area: nome;
+  }
+  #clientes-table .actions-cell {
+    grid-area: acoes;
+    display: flex;
+    justify-content: flex-end;
+    align-self: start;
+  }
+
+  /* Pedidos: cliente, produtos, valores, situação e botões */
+  #orders-table tr {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      "cliente status"
+      "prod prod"
+      "v1 v2"
+      "acoes acoes";
+  }
+  #orders-table .product-cell {
+    grid-area: cliente;
+  }
+  #orders-table .cel-status {
+    grid-area: status;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  #orders-table .cel-prod {
+    grid-area: prod;
+    color: #4b5563;
+    font-size: 14px;
+  }
+  #orders-table .actions-cell {
+    grid-area: acoes;
+    display: flex;
+  }
+  #orders-table .actions-cell .icon-btn {
+    flex: 1;
+    padding: 10px 8px;
+  }
+
+  /* Recebido no dia: hora | comprador e itens | valor e lucro */
+  #dia-table tr {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "hora comprador valor"
+      "canal itens lucro";
+    gap: 4px 10px;
+  }
+  #dia-table .cel-hora {
+    grid-area: hora;
+    color: #6b7280;
+    font-variant-numeric: tabular-nums;
+  }
+  #dia-table .cel-comprador {
+    grid-area: comprador;
+    font-weight: 600;
+  }
+  #dia-table .cel-canal {
+    grid-area: canal;
+  }
+  #dia-table .itens-cell {
+    grid-area: itens;
+    font-size: 13px;
+  }
+  #dia-table .cel-valor {
+    grid-area: valor;
+    font-weight: 600;
+  }
+  #dia-table .cel-lucro {
+    grid-area: lucro;
+    color: #6b7280;
+    font-size: 13px;
+  }
+  #dia-table .cel-lucro::before {
+    content: "lucro ";
+  }
+}

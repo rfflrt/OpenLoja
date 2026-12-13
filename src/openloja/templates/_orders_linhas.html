@@ -19,22 +19,22 @@
                             <a class="product-name" href="/clientes/{{ r.cliente_id }}">{{ r.cliente_nome }}</a>
                             {% endif %}
                         </td>
-                        <td>
+                        <td class="cel-prod">
                             {% if r.itens %}
                             {% for item in r.itens %}{{ item.nome }} ({{ item.quantidade }}x){% if not loop.last %}, {% endif %}{% endfor %}
                             {% else %}
                             —
                             {% endif %}
                         </td>
-                        <td>R$ {{ "%.2f"|format(r.valor) }}</td>
-                        <td>
+                        <td class="nowrap cel-num" data-rotulo="Valor">R$ {{ "%.2f"|format(r.valor) }}</td>
+                        <td class="nowrap cel-num" data-rotulo="Valor efetivo">
                             {% if r.valor_efetivo is not none %}
                             R$ {{ "%.2f"|format(r.valor_efetivo) }}
                             {% else %}
                             —
                             {% endif %}
                         </td>
-                        <td>
+                        <td class="cel-status">
                             {% if r.concluida %}
                             <span class="tag tag-ok">Concluída</span>
                             {% if r.em_aberto > 0 %}

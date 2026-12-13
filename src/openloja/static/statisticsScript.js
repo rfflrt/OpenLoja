@@ -226,14 +226,14 @@ async function selecionarDia(iso, { rolar = false } = {}) {
     ? dados.vendas
         .map(
           (v) => `<tr>
-            <td>${escapar(v.hora)}</td>
-            <td>${escapar(v.comprador)}</td>
-            <td><span class="canal">${v.presencial ? "Presencial" : "Online"}</span></td>
+            <td class="cel-hora">${escapar(v.hora)}</td>
+            <td class="cel-comprador">${escapar(v.comprador)}</td>
+            <td class="cel-canal"><span class="canal">${v.presencial ? "Presencial" : "Online"}</span></td>
             <td class="itens-cell">${v.itens.map((i) => `${i.quantidade}× ${escapar(i.nome)}`).join(", ") || "–"}</td>
-            <td class="num">${moeda.format(v.valor)}${
+            <td class="num cel-valor">${moeda.format(v.valor)}${
               v.parcial ? `<small class="parcial" title="Pagamento de parte de uma venda fiado"> de ${moeda.format(v.valor_venda)}</small>` : ""
             }</td>
-            <td class="num">${moeda.format(v.lucro)}</td>
+            <td class="num cel-lucro" data-rotulo="Lucro">${moeda.format(v.lucro)}</td>
           </tr>`
         )
         .join("")

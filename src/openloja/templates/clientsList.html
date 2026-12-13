@@ -57,9 +57,9 @@
                             {% if not c.tem_conta %}<span class="tag tag-info" title="Cadastrado por você, sem conta no site">Sem conta</span>{% endif %}
                             {% if c.telefone %}<div class="cliente-telefone">{{ c.telefone|telefone }}</div>{% endif %}
                         </td>
-                        <td>{{ c.pedidos }}</td>
-                        <td class="nowrap">{{ c.total_gasto|moeda }}</td>
-                        <td class="nowrap">
+                        <td class="cel-num" data-rotulo="Pedidos">{{ c.pedidos }}</td>
+                        <td class="nowrap cel-num" data-rotulo="Total gasto">{{ c.total_gasto|moeda }}</td>
+                        <td class="nowrap cel-num" data-rotulo="Em aberto">
                             {% if c.em_aberto > 0 %}<span class="tag tag-danger">{{ c.em_aberto|moeda }}</span>{% else %}—{% endif %}
                         </td>
                         <td class="actions-cell">
