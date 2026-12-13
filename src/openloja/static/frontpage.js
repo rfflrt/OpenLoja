@@ -373,6 +373,7 @@ async function abrirProduto(id, { historico = true } = {}){
                 <input
                     id="quantidade"
                     type="number"
+                    inputmode="numeric"
                     value="1"
                     min="1"
                     max="${produto.quantidade_em_estoque}"

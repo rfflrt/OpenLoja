@@ -20,7 +20,7 @@ function receberPagamento(reservaId, emAberto) {
         <h2>Receber pagamento</h2>
         <p class="pagamento-falta">Falta pagar: <strong>${_moedaPagamento.format(emAberto)}</strong></p>
         <label class="campo"><span>Valor recebido</span>
-          <input type="number" name="valor" min="0.01" step="0.01" max="${emAberto}" value="${emAberto}" required>
+          <input type="number" name="valor" min="0.01" step="0.01" inputmode="decimal" max="${emAberto}" value="${emAberto}" required>
         </label>
         <label class="campo"><span>Dia em que recebeu</span>
           <input type="date" name="data" max="${_hojeISO()}" value="${_hojeISO()}" required>

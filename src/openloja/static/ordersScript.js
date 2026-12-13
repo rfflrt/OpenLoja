@@ -153,11 +153,6 @@ radiosTipo.forEach((radio) =>
   radio.addEventListener("change", () => {
     atualizarTipoComprador();
     atualizarCampoValor();
-    // vendas presenciais normalmente são pagas na hora
-    if (!modalReservaId.value) {
-      modalEfetivar.checked = tipoComprador() === "presencial";
-      atualizarCampoValor();
-    }
     (tipoComprador() === "presencial" ? modalNomeComprador : modalCliente).focus();
   }),
 );
@@ -370,7 +365,7 @@ function abrirModal({
 
   // efetivar na hora só ao criar; reservas existentes usam o botão "Efetivar"
   campoEfetivar.hidden = Boolean(id);
-  modalEfetivar.checked = !id && presencial;
+  modalEfetivar.checked = !id; // venda nova já sai efetivada; desmarque para só reservar
   modalValorEfetivo.value = "";
   modalValorPago.value = "";
   atualizarCampoValor();
@@ -515,56 +510,65 @@ document.getElementById("modal-save").addEventListener("click", async () => {
 });
 
 // ---- Efetivar reserva ----
-async function efetivarReserva(btn) {
+function efetivarReserva(btn) {
   const linha = btn.closest("tr");
-  const valorCheio = linha.dataset.valor;
-
-  const entrada = prompt(
-    `Valor efetivo da venda (deixe em branco para usar o valor cheio: R$ ${Number(valorCheio).toFixed(2)}):`,
-    "",
-  );
-
-  if (entrada === null) return; // cancelado
-
-  const corpo = {};
-  if (entrada.trim() !== "") {
-    const numero = Number(entrada.replace(",", "."));
-    if (Number.isNaN(numero) || numero < 0) {
-      alert("Valor inválido.");
-      return;
-    }
-    corpo.valor_efetivo = numero;
-  }
-
-  // cliente cadastrado pode levar fiado
-  if (linha.dataset.presencial !== "true") {
-    const pago = prompt(
-      "Quanto foi pago agora? Em branco = tudo; menos que o total = fiado (o resto fica em aberto na ficha do cliente).",
-      "",
-    );
-    if (pago === null) return;
-    if (pago.trim() !== "") {
-      const numero = Number(pago.replace(",", "."));
-      if (Number.isNaN(numero) || numero < 0) {
-        alert("Valor inválido.");
-        return;
+  const valorCheio = Number(linha.dataset.valor);
+  // cliente cadastrado pode levar fiado; presencial paga tudo na hora
+  const podeFiado = linha.dataset.presencial !== "true";
+  const fundo = document.createElement("div");
+  fundo.className = "modal";
+  fundo.innerHTML = `
+    <form class="modal-content">
+      <h2>Efetivar venda</h2>
+      <label class="campo"><span>Valor cobrado (R$)</span>
+        <input type="number" name="valor" min="0" step="0.01" inputmode="decimal" placeholder="Em branco = R$ ${valorCheio.toFixed(2)}">
+      </label>
+      ${
+        podeFiado
+          ? `<label class="campo"><span>Pago agora (fiado: o resto fica em aberto)</span>
+        <input type="number" name="pago" min="0" step="0.01" inputmode="decimal" placeholder="Em branco = pago tudo">
+      </label>`
+          : ""
       }
-      corpo.valor_pago = numero;
+      <div class="modal-actions">
+        <button type="button" class="secondary-btn" data-cancelar>Cancelar</button>
+        <button type="submit" class="primary-btn">Efetivar</button>
+      </div>
+    </form>`;
+  document.body.appendChild(fundo);
+  const form = fundo.querySelector("form");
+  form.valor.focus();
+
+  function fechar() {
+    fundo.remove();
+    document.removeEventListener("keydown", aoTeclar);
+  }
+  function aoTeclar(e) {
+    if (e.key === "Escape") fechar();
+  }
+  document.addEventListener("keydown", aoTeclar);
+  fundo.querySelector("[data-cancelar]").addEventListener("click", fechar);
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const botao = form.querySelector('[type="submit"]');
+    botao.disabled = true;
+    const corpo = {};
+    if (form.valor.value !== "") corpo.valor_efetivo = Number(form.valor.value);
+    if (podeFiado && form.pago.value !== "") corpo.valor_pago = Number(form.pago.value);
+    const resposta = await fetch(`/reservas/${btn.dataset.id}/completar`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(corpo),
+    });
+    if (resposta.ok) {
+      window.location.reload();
+    } else {
+      botao.disabled = false;
+      const erro = await resposta.json().catch(() => ({}));
+      alert(erro.detail || "Erro ao efetivar a reserva.");
     }
-  }
-
-  const resposta = await fetch(`/reservas/${btn.dataset.id}/completar`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(corpo),
   });
-
-  if (resposta.ok) {
-    window.location.reload();
-  } else {
-    const erro = await resposta.json().catch(() => ({}));
-    alert(erro.detail || "Erro ao efetivar a reserva.");
-  }
 }
 
 // ---- Ajustar valor e custo de uma venda concluída (ex.: desconto depois) ----
