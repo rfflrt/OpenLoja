@@ -90,10 +90,17 @@ def test_filtro_por_situacao(client):
     assert total == 1 and "Quitado Quim" in html
     assert nomes("")[0] == 3
     assert nomes("qualquer")[0] == 3  # filtro desconhecido: mostra todos
+    # várias tags marcadas: pedidos de qualquer uma delas
+    total, html = nomes("pendente,fiado")
+    assert total == 2 and "Quitado Quim" not in html
+    assert nomes("pendente,fiado,concluida")[0] == 3
 
     pagina = client.get("/orders", params={"status": "fiado"}).text
     assert "Fiadeira" in pagina and "Pendente Pedro" not in pagina
     assert 'value="fiado" checked' in pagina
+    assert 'value="pendente" checked' not in pagina
+    # as tags dos pedidos filtram ao clicar
+    assert 'data-filtro="fiado"' in pagina
 
 
 def test_migracao_usa_a_data_de_conclusao(tmp_path):

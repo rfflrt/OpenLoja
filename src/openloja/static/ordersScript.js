@@ -31,8 +31,14 @@ function atualizarContagem() {
 
 const filtrosStatus = document.querySelectorAll('input[name="filtro-status"]');
 
+const botaoLimparFiltro = document.getElementById("filtro-limpar");
+
+// situações marcadas, separadas por vírgula ("" = todas)
 function statusAtual() {
-  return document.querySelector('input[name="filtro-status"]:checked')?.value ?? "";
+  return [...filtrosStatus]
+    .filter((f) => f.checked)
+    .map((f) => f.value)
+    .join(",");
 }
 
 // a página seguinte pode começar no mesmo dia em que a anterior terminou:
@@ -117,15 +123,33 @@ campoBusca.addEventListener("input", () => {
 
 // o filtro fica no endereço: sobrevive ao recarregar depois de efetivar,
 // receber etc.
-filtrosStatus.forEach((filtro) =>
-  filtro.addEventListener("change", () => {
-    const url = new URL(window.location.href);
-    if (filtro.value) url.searchParams.set("status", filtro.value);
-    else url.searchParams.delete("status");
-    history.replaceState(null, "", url);
-    carregarLinhas({ substituir: true });
-  }),
-);
+function aplicarFiltro() {
+  const status = statusAtual();
+  const url = new URL(window.location.href);
+  if (status) url.searchParams.set("status", status);
+  else url.searchParams.delete("status");
+  history.replaceState(null, "", url);
+  botaoLimparFiltro.hidden = !status;
+  carregarLinhas({ substituir: true });
+}
+
+filtrosStatus.forEach((filtro) => filtro.addEventListener("change", aplicarFiltro));
+
+botaoLimparFiltro.addEventListener("click", () => {
+  filtrosStatus.forEach((f) => (f.checked = false));
+  aplicarFiltro();
+});
+
+// clicar na tag de um pedido mostra só os daquela situação
+// (clicar de novo, com ela já sendo o único filtro, volta a mostrar todos)
+corpoTabela.addEventListener("click", (evento) => {
+  const tag = evento.target.closest(".tag-filtravel");
+  if (!tag) return;
+  const sozinha = statusAtual() === tag.dataset.filtro;
+  filtrosStatus.forEach((f) => (f.checked = !sozinha && f.value === tag.dataset.filtro));
+  aplicarFiltro();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
 
 // ao voltar para a página (botão "voltar" ou recarregar), a busca é
 // cancelada e a lista volta completa

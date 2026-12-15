@@ -23,13 +23,15 @@ POR_PAGINA_PEDIDOS = 30
 
 
 # página de pedidos do vendedor
-def _status_valido(status: str) -> str:
-    return status if status in svc.STATUS_PEDIDO else ""
+def _status_validos(status: str) -> list[str]:
+    """ "pendente,fiado" -> ["pendente", "fiado"]; ignora o que não existe."""
+    pedidos = set(status.split(","))
+    return [s for s in svc.STATUS_PEDIDO if s in pedidos]
 
 
 @router.get("/orders")
 def orders(request: Request, admin: Admin, session: SessionDep, status: str = ""):
-    status = _status_valido(status)
+    status = _status_validos(status)
     reservas, total = svc.pagina_visoes(session, "", 0, POR_PAGINA_PEDIDOS, status)
     return templates.TemplateResponse(
         request=request,
@@ -67,7 +69,7 @@ def orders_linhas(
     status: str = "",
 ):
     reservas, total = svc.pagina_visoes(
-        session, busca, inicio, POR_PAGINA_PEDIDOS, _status_valido(status)
+        session, busca, inicio, POR_PAGINA_PEDIDOS, _status_validos(status)
     )
     html = templates.get_template("_orders_linhas.html").render(reservas=reservas)
     return {"html": html, "quantidade": len(reservas), "total": total}

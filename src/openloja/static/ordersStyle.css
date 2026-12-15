@@ -339,16 +339,20 @@
 }
 
 /* ---- Lista: separação por dia e filtro de situação ---- */
-.dia-sep th {
-  padding: 20px 16px 8px;
+/* dia: só um rótulo pequeno em cinza sobre uma linha fina */
+.data-table .dia-sep th {
+  padding: 22px 10px 6px;
   text-align: left;
-  font-size: 13px;
-  font-weight: 700;
-  color: #374151;
+  font-size: 12px;
+  font-weight: 600;
+  color: #6b7280;
   text-transform: none;
-  letter-spacing: 0;
-  background: #f8f9fc;
-  border-bottom: 1px solid #dde1ec;
+  letter-spacing: 0.2px;
+  background: none;
+  border-bottom: none;
+}
+.data-table tbody .dia-sep:first-child th {
+  padding-top: 14px;
 }
 .dia-sep th::first-letter {
   text-transform: uppercase;
@@ -370,58 +374,94 @@
   font-variant-numeric: tabular-nums;
 }
 
-.filtro-status {
+/* filtro: as próprias tags, apagadas até serem marcadas */
+.filtro-tags {
   display: flex;
-  gap: 4px;
-  padding: 4px;
-  margin: -6px 0 18px;
-  border-radius: 10px;
-  background: #f3f4f6;
-  width: fit-content;
-  max-width: 100%;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.filtro-status label {
-  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  padding: 7px 14px;
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 600;
-  color: #4b5563;
-  cursor: pointer;
-  white-space: nowrap;
+  gap: 8px;
+  margin: -6px 0 18px;
 }
-.filtro-status input {
-  /* só o rótulo aparece; o rádio continua acessível pelo teclado */
+.filtro-rotulo {
+  color: #6b7280;
+  font-size: 13px;
+  margin-right: 2px;
+}
+.tag.filtro-tag {
+  margin: 0;
+  padding: 5px 10px;
+  font-size: 13px;
+  cursor: pointer;
+  user-select: none;
+  background: #fff;
+  color: #4b5563;
+  box-shadow: inset 0 0 0 1px #dde1ec;
+}
+.tag.filtro-tag:hover {
+  box-shadow: inset 0 0 0 1px #9ca3af;
+}
+.tag.filtro-tag:has(input:checked) {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.tag-ok.filtro-tag:has(input:checked) {
+  background: #dcfce7;
+  color: #15803d;
+}
+.tag-warning.filtro-tag:has(input:checked) {
+  background: #fef9c3;
+  color: #a16207;
+}
+.tag-danger.filtro-tag:has(input:checked) {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+.filtro-tag input {
+  /* só a tag aparece; a caixa continua acessível pelo teclado */
   position: absolute;
   opacity: 0;
   pointer-events: none;
 }
-.filtro-status label:has(input:checked) {
-  background: #fff;
-  color: #111827;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
-}
-.filtro-status label:has(input:focus-visible) {
+.filtro-tag:has(input:focus-visible) {
   outline: 2px solid var(--cor-primaria, #232978);
-  outline-offset: -2px;
+  outline-offset: 2px;
+}
+.filtro-limpar {
+  border: none;
+  background: none;
+  padding: 4px 6px;
+  color: var(--cor-primaria, #232978);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.filtro-limpar[hidden] {
+  display: none;
+}
+
+/* tags de situação nas linhas: clicáveis, filtram por elas */
+button.tag-filtravel {
+  border: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+button.tag-filtravel:hover {
+  filter: brightness(0.96);
+  box-shadow: inset 0 0 0 1px currentColor;
 }
 
 @media (max-width: 700px) {
   .toolbar-actions {
     flex: 1;
   }
-  .filtro-status {
-    width: auto;
+  .filtro-tags {
     margin-top: -4px;
   }
-  .filtro-status label {
-    flex: 1;
-    justify-content: center;
-    padding: 9px 6px;
-    font-size: 13px;
+  .filtro-rotulo {
+    display: none;
+  }
+  .tag.filtro-tag {
+    padding: 7px 11px;
   }
 }
 

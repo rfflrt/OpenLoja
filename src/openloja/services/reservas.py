@@ -544,10 +544,15 @@ def listar_visoes(session: Session, cliente_id: int | None = None) -> list[dict]
 
 
 def pagina_visoes(
-    session: Session, busca: str, inicio: int, por_pagina: int, status: str = ""
+    session: Session,
+    busca: str,
+    inicio: int,
+    por_pagina: int,
+    status: Iterable[str] = (),
 ) -> tuple[list[dict], int]:
     """Uma página dos pedidos (mais recentes primeiro), buscando pelo nome do
-    cliente ou comprador em todos eles e, com status, só os daquela situação."""
+    cliente ou comprador em todos eles e, com status, só os dessas situações."""
+    status = set(status)
     reservas = session.exec(
         select(Reserva)
         .options(selectinload(Reserva.cliente), selectinload(Reserva.pagamentos))
@@ -556,7 +561,7 @@ def pagina_visoes(
     reservas = [
         r
         for r in reservas
-        if bate(busca, nome_do_comprador(r)) and (not status or situacao(r) == status)
+        if bate(busca, nome_do_comprador(r)) and (not status or situacao(r) in status)
     ]
     pagina = reservas[inicio : inicio + por_pagina]
     itens = itens_por_reserva(session, (r.id for r in pagina))

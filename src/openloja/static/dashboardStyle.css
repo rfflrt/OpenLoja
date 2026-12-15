@@ -1222,11 +1222,11 @@ td > .tag {
   #orders-table .cel-status .tag {
     margin: 0;
   }
-  /* cabeçalho do dia: faixa de largura total entre os cartões */
+  /* cabeçalho do dia: rótulo discreto entre os cartões */
   #orders-table tr.dia-sep {
     display: block;
-    padding: 18px 0 6px;
-    border-bottom: 1px solid #dde1ec;
+    padding: 22px 0 0;
+    border-bottom: none;
   }
   #orders-table tr.dia-sep:first-child {
     padding-top: 10px;
@@ -1234,7 +1234,6 @@ td > .tag {
   #orders-table tr.dia-sep th {
     display: block;
     padding: 0;
-    background: none;
     border: none;
   }
   #orders-table .cel-prod {

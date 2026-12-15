@@ -36,13 +36,15 @@
             </div>
         </div>
 
-        <div class="filtro-status" role="radiogroup" aria-label="Filtrar por situação">
-            {% for valor, rotulo in [("", "Todos"), ("pendente", "Pendentes"), ("fiado", "Fiado"), ("concluida", "Concluídas")] %}
-            <label>
-                <input type="radio" name="filtro-status" value="{{ valor }}" {% if status == valor %}checked{% endif %}>
+        <div class="filtro-tags" role="group" aria-label="Filtrar por situação">
+            <span class="filtro-rotulo">Mostrar</span>
+            {% for valor, rotulo, cor in [("pendente", "Pendente", "warning"), ("fiado", "Fiado", "danger"), ("concluida", "Concluída", "ok")] %}
+            <label class="tag tag-{{ cor }} filtro-tag">
+                <input type="checkbox" name="filtro-status" value="{{ valor }}" {% if valor in status %}checked{% endif %}>
                 {{ rotulo }}
             </label>
             {% endfor %}
+            <button type="button" id="filtro-limpar" class="filtro-limpar" {% if not status %}hidden{% endif %}>Limpar</button>
         </div>
 
         <div class="table-wrapper">

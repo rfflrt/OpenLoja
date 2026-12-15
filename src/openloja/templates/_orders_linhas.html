@@ -48,11 +48,11 @@
                         </td>
                         <td class="cel-status">
                             {% if r.concluida and r.em_aberto > 0 %}
-                            <span class="tag tag-danger" title="Pago {{ r.valor_pago|moeda }} de {{ r.valor_final|moeda }}">Fiado · falta {{ r.em_aberto|moeda }}</span>
+                            <button type="button" class="tag tag-danger tag-filtravel" data-filtro="fiado" title="Pago {{ r.valor_pago|moeda }} de {{ r.valor_final|moeda }}. Clique para ver só os fiado">Fiado · falta {{ r.em_aberto|moeda }}</button>
                             {% elif r.concluida %}
-                            <span class="tag tag-ok">Concluída</span>
+                            <button type="button" class="tag tag-ok tag-filtravel" data-filtro="concluida" title="Clique para ver só as concluídas">Concluída</button>
                             {% else %}
-                            <span class="tag tag-warning">Pendente</span>
+                            <button type="button" class="tag tag-warning tag-filtravel" data-filtro="pendente" title="Clique para ver só as pendentes">Pendente</button>
                             {% endif %}
                         </td>
                         <td class="actions-cell">
