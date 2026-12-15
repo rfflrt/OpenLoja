@@ -436,9 +436,57 @@ def nome_do_comprador(reserva: Reserva) -> str:
     return "—"  # cliente removido
 
 
+DIAS_SEMANA = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"]
+MESES = [
+    "janeiro",
+    "fevereiro",
+    "março",
+    "abril",
+    "maio",
+    "junho",
+    "julho",
+    "agosto",
+    "setembro",
+    "outubro",
+    "novembro",
+    "dezembro",
+]
+
+
+def rotulo_dia(dia: date | None, hoje: date | None = None) -> str:
+    """ "Hoje", "Ontem" ou "segunda, 14 de dezembro" (com o ano, se outro)."""
+    if dia is None:
+        return "Sem data"
+    hoje = hoje or date.today()
+    diferenca = (hoje - dia).days
+    if diferenca == 0:
+        return "Hoje"
+    if diferenca == 1:
+        return "Ontem"
+    texto = f"{DIAS_SEMANA[dia.weekday()]}, {dia.day} de {MESES[dia.month - 1]}"
+    if dia.year != hoje.year:
+        texto += f" de {dia.year}"
+    return texto
+
+
+# filtros da lista de Pedidos
+STATUS_PEDIDO = ("pendente", "fiado", "concluida")
+
+
+def situacao(reserva: Reserva) -> str:
+    """pendente, fiado (concluída com saldo em aberto) ou concluida (quitada)."""
+    if not reserva.concluida:
+        return "pendente"
+    return "fiado" if reserva.em_aberto > 0 else "concluida"
+
+
 def visao_reserva(reserva: Reserva, itens: list[dict]) -> dict:
+    dia = reserva.criada_em.date() if reserva.criada_em else None
     return {
         "id": reserva.id,
+        "criada_em": reserva.criada_em,
+        "dia": dia.isoformat() if dia else "",
+        "dia_rotulo": rotulo_dia(dia),
         "cliente_id": reserva.cliente_id,
         "cliente_nome": nome_do_comprador(reserva),
         "nome_comprador": reserva.nome_comprador,
@@ -474,16 +522,20 @@ def listar_visoes(session: Session, cliente_id: int | None = None) -> list[dict]
 
 
 def pagina_visoes(
-    session: Session, busca: str, inicio: int, por_pagina: int
+    session: Session, busca: str, inicio: int, por_pagina: int, status: str = ""
 ) -> tuple[list[dict], int]:
     """Uma página dos pedidos (mais recentes primeiro), buscando pelo nome do
-    cliente ou comprador em todos eles."""
+    cliente ou comprador em todos eles e, com status, só os daquela situação."""
     reservas = session.exec(
         select(Reserva)
         .options(selectinload(Reserva.cliente), selectinload(Reserva.pagamentos))
         .order_by(col(Reserva.id).desc())
     ).all()
-    reservas = [r for r in reservas if bate(busca, nome_do_comprador(r))]
+    reservas = [
+        r
+        for r in reservas
+        if bate(busca, nome_do_comprador(r)) and (not status or situacao(r) == status)
+    ]
     pagina = reservas[inicio : inicio + por_pagina]
     itens = itens_por_reserva(session, (r.id for r in pagina))
     return [visao_reserva(r, itens.get(r.id, [])) for r in pagina], len(reservas)

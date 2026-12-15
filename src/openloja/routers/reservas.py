@@ -23,15 +23,21 @@ POR_PAGINA_PEDIDOS = 30
 
 
 # página de pedidos do vendedor
+def _status_valido(status: str) -> str:
+    return status if status in svc.STATUS_PEDIDO else ""
+
+
 @router.get("/orders")
-def orders(request: Request, admin: Admin, session: SessionDep):
-    reservas, total = svc.pagina_visoes(session, "", 0, POR_PAGINA_PEDIDOS)
+def orders(request: Request, admin: Admin, session: SessionDep, status: str = ""):
+    status = _status_valido(status)
+    reservas, total = svc.pagina_visoes(session, "", 0, POR_PAGINA_PEDIDOS, status)
     return templates.TemplateResponse(
         request=request,
         name="orders.html",
         context={
             "reservas": reservas,
             "total": total,
+            "status": status,
             "clientes": session.exec(select(Cliente).order_by(Cliente.nome)).all(),
             # para a busca de produtos do modal de venda (sem o preço de custo)
             "produtos_busca": [
@@ -58,8 +64,11 @@ def orders_linhas(
     session: SessionDep,
     busca: str = "",
     inicio: Annotated[int, Query(ge=0)] = 0,
+    status: str = "",
 ):
-    reservas, total = svc.pagina_visoes(session, busca, inicio, POR_PAGINA_PEDIDOS)
+    reservas, total = svc.pagina_visoes(
+        session, busca, inicio, POR_PAGINA_PEDIDOS, _status_valido(status)
+    )
     html = templates.get_template("_orders_linhas.html").render(reservas=reservas)
     return {"html": html, "quantidade": len(reservas), "total": total}
 

@@ -1,0 +1,139 @@
+"""Lista de Pedidos: separada pelo dia em que o pedido foi feito e filtrável
+pela situação (pendente, fiado, concluída)."""
+
+import sqlite3
+from datetime import date, datetime, timedelta
+
+from openloja import database
+from openloja.models import Reserva
+from openloja.services.reservas import rotulo_dia
+
+from helpers import criar_produto, sessao_db, vendedor_logado
+
+
+def pedido(client, produto_id, nome, **extra):
+    corpo = {
+        "nome_comprador": nome,
+        "itens": [{"produto_id": produto_id, "quantidade": 1}],
+        **extra,
+    }
+    if "cliente_id" in extra:
+        corpo.pop("nome_comprador")
+    resposta = client.post("/reservas", json=corpo)
+    assert resposta.status_code == 200, resposta.text
+    return resposta.json()["id"]
+
+
+def mudar_criacao(reserva_id, quando):
+    with sessao_db() as session:
+        reserva = session.get(Reserva, reserva_id)
+        reserva.criada_em = quando
+        session.add(reserva)
+        session.commit()
+
+
+def test_pedido_guarda_quando_foi_feito(client):
+    vendedor_logado(client)
+    produto_id = criar_produto(client, estoque=10)
+    antes = datetime.now()
+    reserva_id = pedido(client, produto_id, "Ana")
+
+    with sessao_db() as session:
+        criada = session.get(Reserva, reserva_id).criada_em
+    assert antes - timedelta(seconds=1) <= criada <= datetime.now()
+
+
+def test_pedidos_separados_por_dia(client):
+    vendedor_logado(client)
+    produto_id = criar_produto(client, estoque=10)
+    antigo = pedido(client, produto_id, "Bruno")
+    mudar_criacao(antigo, datetime(2025, 3, 4, 10, 30))
+    ontem = pedido(client, produto_id, "Carla")
+    mudar_criacao(ontem, datetime.now() - timedelta(days=1))
+    pedido(client, produto_id, "Davi")
+    pedido(client, produto_id, "Eva")
+
+    pagina = client.get("/orders").text
+    assert pagina.count('class="dia-sep"') == 3
+    assert pagina.index(">Hoje<") < pagina.index("Eva") < pagina.index("Davi")
+    assert pagina.index("Davi") < pagina.index(">Ontem<") < pagina.index("Carla")
+    assert "terça, 4 de março de 2025" in pagina
+    assert "10:30" in pagina
+
+
+def test_rotulo_do_dia():
+    hoje = date(2026, 12, 15)
+    assert rotulo_dia(hoje, hoje) == "Hoje"
+    assert rotulo_dia(date(2026, 12, 14), hoje) == "Ontem"
+    assert rotulo_dia(date(2026, 12, 10), hoje) == "quinta, 10 de dezembro"
+    assert rotulo_dia(date(2025, 12, 10), hoje) == "quarta, 10 de dezembro de 2025"
+    assert rotulo_dia(None, hoje) == "Sem data"
+
+
+def test_filtro_por_situacao(client):
+    vendedor_logado(client)
+    produto_id = criar_produto(client, estoque=10)
+    cliente_id = client.post("/clientes", json={"nome": "Fiadeira"}).json()["id"]
+    pedido(client, produto_id, "Pendente Pedro")
+    pedido(client, produto_id, "Quitado Quim", concluir=True)
+    pedido(client, produto_id, "", cliente_id=cliente_id, concluir=True, valor_pago=0)
+
+    def nomes(status):
+        dados = client.get("/orders/linhas", params={"status": status}).json()
+        return dados["total"], dados["html"]
+
+    total, html = nomes("pendente")
+    assert total == 1 and "Pendente Pedro" in html
+    total, html = nomes("fiado")
+    assert total == 1 and "Fiadeira" in html and "Fiado · falta" in html
+    total, html = nomes("concluida")
+    assert total == 1 and "Quitado Quim" in html
+    assert nomes("")[0] == 3
+    assert nomes("qualquer")[0] == 3  # filtro desconhecido: mostra todos
+
+    pagina = client.get("/orders", params={"status": "fiado"}).text
+    assert "Fiadeira" in pagina and "Pendente Pedro" not in pagina
+    assert 'value="fiado" checked' in pagina
+
+
+def test_migracao_usa_a_data_de_conclusao(tmp_path):
+    caminho = tmp_path / "antigo.db"
+    with sqlite3.connect(caminho) as conn:
+        conn.executescript(
+            """
+            CREATE TABLE cliente (id INTEGER PRIMARY KEY, nome VARCHAR NOT NULL,
+                                  senha VARCHAR NOT NULL);
+            CREATE TABLE reserva (
+                id INTEGER NOT NULL PRIMARY KEY,
+                cliente_id INTEGER REFERENCES cliente (id),
+                nome_comprador VARCHAR,
+                valor FLOAT NOT NULL,
+                concluida BOOLEAN NOT NULL,
+                estoque_baixado BOOLEAN NOT NULL DEFAULT 0,
+                valor_efetivo FLOAT,
+                custo FLOAT,
+                data_conclusao DATETIME
+            );
+            INSERT INTO reserva VALUES
+                (1, NULL, 'Ana', 50.0, 1, 1, NULL, NULL, '2026-01-10 14:00:00.000000');
+            INSERT INTO reserva VALUES (2, NULL, 'Bia', 30.0, 0, 1, NULL, NULL, NULL);
+            """
+        )
+
+    original = database.engine
+    try:
+        engine = database.configure_engine(f"sqlite:///{caminho}")
+        database.init_db()
+        database.init_db()  # idempotente
+
+        with engine.connect() as conn:
+            linhas = conn.exec_driver_sql(
+                "SELECT id, criada_em FROM reserva ORDER BY id"
+            ).all()
+        assert [tuple(linha) for linha in linhas] == [
+            (1, "2026-01-10 14:00:00.000000"),
+            (2, None),
+        ]
+        engine.dispose()
+    finally:
+        database.engine = original

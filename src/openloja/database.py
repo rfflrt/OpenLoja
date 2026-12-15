@@ -129,6 +129,17 @@ def _migrate_sqlite() -> None:
                 )
         _adicionar_coluna(inspector, "reserva", "custo", "FLOAT")
 
+    # data em que o pedido foi feito: os antigos ficam com a da conclusão
+    if "criada_em" not in colunas:
+        _adicionar_coluna(inspect(engine), "reserva", "criada_em", "DATETIME")
+        with engine.begin() as conn:
+            conn.execute(
+                text(
+                    "UPDATE reserva SET criada_em = data_conclusao "
+                    "WHERE criada_em IS NULL"
+                )
+            )
+
     # reservas pendentes passaram a descontar o estoque. As concluídas
     # antes disso já tinham descontado; as pendentes antigas ainda não.
     if "estoque_baixado" not in colunas:

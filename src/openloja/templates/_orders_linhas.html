@@ -1,5 +1,12 @@
 {# linhas da tabela de Pedidos: usadas na página e em /orders/linhas (busca e carregamento ao rolar) #}
+                    {% set ns = namespace(dia=None) %}
                     {% for r in reservas %}
+                    {% if r.dia != ns.dia %}
+                    {% set ns.dia = r.dia %}
+                    <tr class="dia-sep" data-dia="{{ r.dia }}">
+                        <th colspan="6" scope="colgroup">{{ r.dia_rotulo }}</th>
+                    </tr>
+                    {% endif %}
                     <tr data-id="{{ r.id }}"
                         data-cliente-id="{{ r.cliente_id if r.cliente_id is not none else '' }}"
                         data-presencial="{{ 'true' if r.presencial else 'false' }}"
@@ -12,11 +19,16 @@
                         <td class="product-cell">
                             {% if r.presencial %}
                             <span class="product-name">{{ r.cliente_nome }}</span>
-                            <span class="tag tag-info">Presencial</span>
                             {% elif r.cliente_nome == "—" %}
                             —
                             {% else %}
                             <a class="product-name" href="/clientes/{{ r.cliente_id }}">{{ r.cliente_nome }}</a>
+                            {% endif %}
+                            {% if r.criada_em or r.presencial %}
+                            <div class="pedido-meta">
+                                {% if r.criada_em %}<span class="pedido-hora">{{ r.criada_em.strftime("%H:%M") }}</span>{% endif %}
+                                {% if r.presencial %}<span class="tag tag-info">Presencial</span>{% endif %}
+                            </div>
                             {% endif %}
                         </td>
                         <td class="cel-prod">
@@ -35,11 +47,10 @@
                             {% endif %}
                         </td>
                         <td class="cel-status">
-                            {% if r.concluida %}
+                            {% if r.concluida and r.em_aberto > 0 %}
+                            <span class="tag tag-danger" title="Pago {{ r.valor_pago|moeda }} de {{ r.valor_final|moeda }}">Fiado · falta {{ r.em_aberto|moeda }}</span>
+                            {% elif r.concluida %}
                             <span class="tag tag-ok">Concluída</span>
-                            {% if r.em_aberto > 0 %}
-                            <span class="tag tag-danger" title="Pago {{ r.valor_pago|moeda }} de {{ r.valor_final|moeda }}">Falta {{ r.em_aberto|moeda }}</span>
-                            {% endif %}
                             {% else %}
                             <span class="tag tag-warning">Pendente</span>
                             {% endif %}

@@ -29,8 +29,29 @@ function atualizarContagem() {
   avisoVazio.hidden = carregados > 0;
 }
 
+const filtrosStatus = document.querySelectorAll('input[name="filtro-status"]');
+
+function statusAtual() {
+  return document.querySelector('input[name="filtro-status"]:checked')?.value ?? "";
+}
+
+// a página seguinte pode começar no mesmo dia em que a anterior terminou:
+// o cabeçalho desse dia não se repete
+function acrescentarLinhas(html) {
+  const modelo = document.createElement("template");
+  modelo.innerHTML = html;
+  const primeiro = modelo.content.querySelector("tr");
+  const separadores = corpoTabela.querySelectorAll("tr.dia-sep");
+  const ultimo = separadores[separadores.length - 1];
+  if (primeiro?.classList.contains("dia-sep") && ultimo?.dataset.dia === primeiro.dataset.dia) {
+    primeiro.remove();
+  }
+  corpoTabela.append(modelo.content);
+}
+
 async function carregarLinhas({ substituir }) {
   const busca = campoBusca.value.trim();
+  const status = statusAtual();
   const inicio = substituir ? 0 : carregados;
   const pedido = ++pedidoAtual;
   carregando = true;
@@ -39,7 +60,8 @@ async function carregarLinhas({ substituir }) {
   let dados;
   try {
     const resposta = await fetch(
-      `/orders/linhas?busca=${encodeURIComponent(busca)}&inicio=${inicio}`,
+      `/orders/linhas?busca=${encodeURIComponent(busca)}&inicio=${inicio}` +
+        `&status=${encodeURIComponent(status)}`,
     );
     if (!resposta.ok) throw new Error(resposta.status);
     dados = await resposta.json();
@@ -60,11 +82,12 @@ async function carregarLinhas({ substituir }) {
     carregados = dados.quantidade;
     listaFiltrada = busca !== "";
   } else {
-    corpoTabela.insertAdjacentHTML("beforeend", dados.html);
+    acrescentarLinhas(dados.html);
     carregados += dados.quantidade;
   }
   totalPedidos = dados.total;
-  avisoVazio.textContent = busca ? "Nenhum pedido encontrado." : "Nenhum pedido registrado.";
+  avisoVazio.textContent =
+    busca || status ? "Nenhum pedido encontrado." : "Nenhum pedido registrado.";
   atualizarContagem();
   // a tela ainda não encheu: o rodapé continua visível, então busca mais
   carregarMaisSeVisivel();
@@ -91,6 +114,18 @@ campoBusca.addEventListener("input", () => {
   clearTimeout(esperaBusca);
   esperaBusca = setTimeout(() => carregarLinhas({ substituir: true }), 250);
 });
+
+// o filtro fica no endereço: sobrevive ao recarregar depois de efetivar,
+// receber etc.
+filtrosStatus.forEach((filtro) =>
+  filtro.addEventListener("change", () => {
+    const url = new URL(window.location.href);
+    if (filtro.value) url.searchParams.set("status", filtro.value);
+    else url.searchParams.delete("status");
+    history.replaceState(null, "", url);
+    carregarLinhas({ substituir: true });
+  }),
+);
 
 // ao voltar para a página (botão "voltar" ou recarregar), a busca é
 // cancelada e a lista volta completa
@@ -648,7 +683,14 @@ async function removerReserva(btn) {
   });
 
   if (resposta.ok) {
-    btn.closest("tr").remove();
+    const linha = btn.closest("tr");
+    const anterior = linha.previousElementSibling;
+    linha.remove();
+    // era o único pedido do dia: o cabeçalho do dia sai junto
+    const seguinte = anterior?.nextElementSibling;
+    if (anterior?.classList.contains("dia-sep") && (!seguinte || seguinte.classList.contains("dia-sep"))) {
+      anterior.remove();
+    }
     carregados -= 1;
     totalPedidos -= 1;
     atualizarContagem();

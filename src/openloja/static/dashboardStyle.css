@@ -115,10 +115,21 @@
 }
 
 .tag {
-  padding: 4px 10px;
-  border-radius: 20px;
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 6px;
   font-size: 12px;
   font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+/* tags lado a lado (ou quebrando linha) não se encostam */
+.tag + .tag {
+  margin-left: 8px;
+}
+td > .tag {
+  margin-block: 2px;
 }
 .tag-ok {
   background: #dcfce7;
@@ -1206,7 +1217,25 @@
     flex-wrap: wrap;
     justify-content: flex-end;
     align-items: flex-start;
-    gap: 4px;
+    gap: 6px;
+  }
+  #orders-table .cel-status .tag {
+    margin: 0;
+  }
+  /* cabeçalho do dia: faixa de largura total entre os cartões */
+  #orders-table tr.dia-sep {
+    display: block;
+    padding: 18px 0 6px;
+    border-bottom: 1px solid #dde1ec;
+  }
+  #orders-table tr.dia-sep:first-child {
+    padding-top: 10px;
+  }
+  #orders-table tr.dia-sep th {
+    display: block;
+    padding: 0;
+    background: none;
+    border: none;
   }
   #orders-table .cel-prod {
     grid-area: prod;

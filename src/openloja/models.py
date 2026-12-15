@@ -156,6 +156,9 @@ class Reserva(SQLModel, table=True):
     custo: float | None = Field(default=None)
     # horário local, sem fuso (mesmo formato das versões anteriores)
     data_conclusao: datetime | None = Field(default=None, sa_type=DateTime)
+    # quando o pedido foi feito (horário local). Pedidos anteriores a este
+    # campo recebem a data de conclusão; pendentes antigos ficam sem data.
+    criada_em: datetime | None = Field(default_factory=datetime.now, sa_type=DateTime)
 
     cliente: Optional["Cliente"] = Relationship(back_populates="reservas")
     produtos: list["Produto"] = Relationship(
