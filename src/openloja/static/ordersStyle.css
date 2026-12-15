@@ -547,7 +547,8 @@ button.tag-filtravel:hover {
   }
   .order-form {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    /* comprador ocupa pouco; o pedido fica com a maior parte */
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
     gap: 24px;
     align-items: start;
   }
@@ -555,20 +556,67 @@ button.tag-filtravel:hover {
     padding-left: 24px;
     border-left: 1px solid #eceef6;
   }
-  /* a lista de itens aproveita a altura da coluna */
-  .order-items-list {
-    max-height: 260px;
+  /* valor cobrado e pago lado a lado: a coluna do pedido não cresce tanto */
+  #campo-efetivar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px 10px;
+    align-items: end;
+  }
+  #campo-efetivar[hidden] {
+    display: none;
+  }
+  #campo-efetivar .checkbox-row {
+    grid-column: 1 / -1;
   }
 }
 
-/* coluna única (celular e telas médias): comprador, produtos e total
-   primeiro; data e efetivar no fim, perto do botão Salvar */
+/* coluna única (celular e telas médias): comprador e depois o pedido */
 @media (max-width: 899px) {
   .order-form-coluna {
     display: contents;
   }
-  .order-form #campo-data,
-  .order-form #campo-efetivar {
-    order: 1;
+}
+
+/* ---- Ações de cada pedido: uma linha, alinhada à direita ---- */
+#orders-table .actions-cell {
+  width: 1%;
+  white-space: nowrap;
+}
+#orders-table .th-acoes {
+  text-align: right;
+}
+#orders-table .actions-cell .acoes {
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+}
+.icon-btn.acao-principal {
+  height: 34px;
+  padding: 0 14px;
+  border-color: var(--cor-primaria, #232978);
+  color: var(--cor-primaria, #232978);
+}
+.icon-btn.acao-principal:hover {
+  background: var(--cor-primaria, #232978);
+  color: #fff;
+}
+
+@media (max-width: 700px) {
+  #orders-table .actions-cell {
+    width: auto;
+  }
+  #orders-table .actions-cell .acoes .icon-btn {
+    flex: 0 0 auto;
+  }
+  #orders-table .actions-cell .acoes .acao-principal {
+    flex: 1;
+    height: 40px;
+  }
+  #orders-table .actions-cell .icone-btn {
+    width: 40px;
+    height: 40px;
+    padding: 0;
   }
 }

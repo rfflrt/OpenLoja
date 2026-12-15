@@ -215,7 +215,7 @@ def test_pedidos_mostram_os_mais_novos_primeiro_e_carregam_o_resto(client):
         venda_presencial(client, produto_id, nome_comprador=f"Comprador {i:02d}")
 
     pagina = client.get("/orders").text
-    assert pagina.count('class="icon-btn danger-btn delete-btn"') == 30
+    assert pagina.count('<tr data-id=') == 30
     assert "30 de 35 pedidos" in pagina
     assert pagina.index("Comprador 34") < pagina.index("Comprador 33")
     assert "Comprador 05" in pagina and "Comprador 04" not in pagina
