@@ -154,3 +154,56 @@ def test_login_e_cadastro_enviam_com_enter():
         assert html.index('type="submit" id="enviar"') < html.index(
             'id="botao_criarconta"'
         )
+
+
+def test_venda_retroativa_entra_no_dia_dela(client):
+    vendedor_logado(client)
+    produto_id = criar_produto(client, estoque=10)
+    dia = date.today() - timedelta(days=3)
+    pedido(client, produto_id, "Hoje Henrique")
+    reserva_id = pedido(
+        client, produto_id, "Antes Ana", concluir=True, data=dia.isoformat()
+    )
+
+    with sessao_db() as session:
+        reserva = session.get(Reserva, reserva_id)
+        assert reserva.criada_em == datetime.combine(dia, datetime.min.time()).replace(
+            hour=12
+        )
+        assert reserva.data_conclusao == reserva.criada_em
+        assert [p.data for p in reserva.pagamentos] == [reserva.criada_em]
+
+    # criada depois, mas aparece depois da de hoje, no dia em que aconteceu
+    pagina = client.get("/orders").text
+    assert pagina.index("Hoje Henrique") < pagina.index("Antes Ana")
+    assert pagina.count('class="dia-sep"') == 2
+
+
+def test_venda_retroativa_pendente_e_data_de_hoje(client):
+    vendedor_logado(client)
+    produto_id = criar_produto(client, estoque=10)
+    ontem = date.today() - timedelta(days=1)
+    pendente = pedido(client, produto_id, "Ana", data=ontem.isoformat())
+    hoje = pedido(client, produto_id, "Bia", data=date.today().isoformat())
+
+    with sessao_db() as session:
+        assert session.get(Reserva, pendente).criada_em.date() == ontem
+        assert session.get(Reserva, pendente).data_conclusao is None
+        # hoje: guarda o horário real, não meio-dia
+        assert session.get(Reserva, hoje).criada_em.date() == date.today()
+
+
+def test_venda_retroativa_nao_aceita_futuro(client):
+    vendedor_logado(client)
+    produto_id = criar_produto(client, estoque=10)
+    amanha = (date.today() + timedelta(days=1)).isoformat()
+    resposta = client.post(
+        "/reservas",
+        json={
+            "nome_comprador": "Ana",
+            "itens": [{"produto_id": produto_id, "quantidade": 1}],
+            "data": amanha,
+        },
+    )
+    assert resposta.status_code == 400
+    assert client.get("/orders/linhas").json()["total"] == 0

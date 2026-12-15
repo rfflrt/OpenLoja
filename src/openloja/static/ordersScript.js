@@ -152,6 +152,20 @@ const modalNomeComprador = document.getElementById("modal-nome-comprador");
 const modalNovoTelefone = document.getElementById("modal-novo-telefone");
 const modalNovoObservacoes = document.getElementById("modal-novo-observacoes");
 const campoEfetivar = document.getElementById("campo-efetivar");
+const campoData = document.getElementById("campo-data");
+const modalData = document.getElementById("modal-data");
+const avisoRetroativa = document.getElementById("aviso-retroativa");
+
+// "AAAA-MM-DD" de hoje no fuso do aparelho (toISOString usaria UTC)
+function hojeLocal() {
+  const agora = new Date();
+  agora.setMinutes(agora.getMinutes() - agora.getTimezoneOffset());
+  return agora.toISOString().slice(0, 10);
+}
+
+modalData.addEventListener("input", () => {
+  avisoRetroativa.hidden = !modalData.value || modalData.value === hojeLocal();
+});
 const modalEfetivar = document.getElementById("modal-efetivar");
 const campoValorEfetivo = document.getElementById("campo-valor-efetivo");
 const modalValorEfetivo = document.getElementById("modal-valor-efetivo");
@@ -400,6 +414,10 @@ function abrirModal({
 
   // efetivar na hora só ao criar; reservas existentes usam o botão "Efetivar"
   campoEfetivar.hidden = Boolean(id);
+  // a data só se escolhe ao criar (hoje por padrão; dias passados = retroativa)
+  campoData.hidden = Boolean(id);
+  modalData.value = modalData.max = hojeLocal();
+  avisoRetroativa.hidden = true;
   modalEfetivar.checked = !id; // venda nova já sai efetivada; desmarque para só reservar
   modalValorEfetivo.value = "";
   modalValorPago.value = "";
@@ -501,6 +519,15 @@ document.getElementById("modal-save").addEventListener("click", async () => {
     };
   } else {
     dados.cliente_id = Number(modalCliente.value);
+  }
+
+  if (!reservaId && modalData.value !== hojeLocal()) {
+    if (!modalData.value || modalData.value > hojeLocal()) {
+      alert("Informe uma data de hoje ou de um dia passado.");
+      modalData.focus();
+      return;
+    }
+    dados.data = modalData.value;
   }
 
   if (!reservaId && modalEfetivar.checked) {

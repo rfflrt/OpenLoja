@@ -44,6 +44,9 @@ class ReservaCreate(SQLModel):
     valor: float | None = None
     # custo dessa venda sem itens (opcional; o lucro desconta)
     custo: float | None = None
+    # venda retroativa (só vendedor): o dia em que aconteceu. Vale para o
+    # pedido e, com "concluir", para a conclusão e o pagamento feito na hora.
+    data: date | None = None
 
 
 class ReservaUpdate(SQLModel):

@@ -424,3 +424,17 @@
     font-size: 13px;
   }
 }
+
+/* data da venda: campo curto; o aviso de retroativa aparece logo abaixo */
+.campo-data input {
+  max-width: 200px;
+}
+.campo-data .field-hint {
+  margin: 0;
+  color: #a16207;
+}
+@media (max-width: 700px) {
+  .campo-data input {
+    max-width: none;
+  }
+}

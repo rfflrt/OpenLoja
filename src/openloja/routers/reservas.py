@@ -120,7 +120,13 @@ def criar_reserva(dados: ReservaCreate, user: ActiveUser, session: SessionDep):
             raise HTTPException(400, "A reserva precisa ter ao menos um produto.")
         if dados.concluir:
             raise HTTPException(403, "Apenas vendedores podem efetivar vendas.")
+        if dados.data is not None:
+            raise HTTPException(403, "Apenas vendedores registram vendas passadas.")
         reserva.cliente_id = user.id
+
+    quando = svc.momento_retroativo(dados.data)
+    if quando is not None:
+        reserva.criada_em = quando
 
     # o vendedor pode registrar uma venda sem itens, informando só o valor
     if dados.itens:
@@ -129,7 +135,7 @@ def criar_reserva(dados: ReservaCreate, user: ActiveUser, session: SessionDep):
         svc.definir_sem_itens(session, reserva, dados.valor, dados.custo)
 
     if dados.concluir:
-        svc.efetivar(session, reserva, dados.valor_efetivo, dados.valor_pago)
+        svc.efetivar(session, reserva, dados.valor_efetivo, dados.valor_pago, quando)
 
     session.commit()
     session.refresh(reserva)

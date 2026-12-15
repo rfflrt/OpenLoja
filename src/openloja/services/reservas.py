@@ -242,8 +242,11 @@ def efetivar(
     reserva: Reserva,
     valor_efetivo: float | None,
     valor_pago: float | None = None,
+    quando: datetime | None = None,
 ) -> None:
     """Conclui a venda e registra valor, data e o que foi pago na hora.
+
+    quando: data da conclusão (venda retroativa); agora se omitido.
 
     valor_pago None = pago por inteiro; menos que o valor da venda = fiado,
     só para clientes cadastrados (o resto fica em aberto na ficha).
@@ -282,7 +285,7 @@ def efetivar(
     reserva.valor_efetivo = (
         valor_efetivo if valor_efetivo is not None else reserva.valor
     )
-    reserva.data_conclusao = datetime.now()
+    reserva.data_conclusao = quando or datetime.now()
 
     total = round(reserva.valor_final, 2)
     pago = total if valor_pago is None else round(valor_pago, 2)
@@ -297,6 +300,17 @@ def efetivar(
     if pago > 0:
         reserva.pagamentos.append(Pagamento(valor=pago, data=reserva.data_conclusao))
     session.add(reserva)
+
+
+def momento_retroativo(dia: date | None) -> datetime | None:
+    """Horário guardado para algo que aconteceu em `dia`: None se for hoje
+    (fica o horário real), meio-dia de um dia passado; futuro é recusado."""
+    hoje = date.today()
+    if dia is None or dia == hoje:
+        return None
+    if dia > hoje:
+        raise HTTPException(400, "A data da venda não pode estar no futuro.")
+    return datetime.combine(dia, time(12, 0))
 
 
 def registrar_pagamento(
@@ -507,6 +521,14 @@ def visao_reserva(reserva: Reserva, itens: list[dict]) -> dict:
     }
 
 
+# mais recentes primeiro pela data do pedido (uma venda retroativa entra no
+# seu dia); os sem data, de versões antigas, vão para o fim
+ORDEM_PEDIDOS = (
+    col(Reserva.criada_em).desc().nulls_last(),
+    col(Reserva.id).desc(),
+)
+
+
 def listar_visoes(session: Session, cliente_id: int | None = None) -> list[dict]:
     """Reservas (mais recentes primeiro) prontas para os templates."""
     consulta = select(Reserva).options(
@@ -515,7 +537,7 @@ def listar_visoes(session: Session, cliente_id: int | None = None) -> list[dict]
     if cliente_id is not None:
         consulta = consulta.where(Reserva.cliente_id == cliente_id)
 
-    reservas = session.exec(consulta.order_by(col(Reserva.id).desc())).all()
+    reservas = session.exec(consulta.order_by(*ORDEM_PEDIDOS)).all()
     itens = itens_por_reserva(session, (r.id for r in reservas))
 
     return [visao_reserva(r, itens.get(r.id, [])) for r in reservas]
@@ -529,7 +551,7 @@ def pagina_visoes(
     reservas = session.exec(
         select(Reserva)
         .options(selectinload(Reserva.cliente), selectinload(Reserva.pagamentos))
-        .order_by(col(Reserva.id).desc())
+        .order_by(*ORDEM_PEDIDOS)
     ).all()
     reservas = [
         r
