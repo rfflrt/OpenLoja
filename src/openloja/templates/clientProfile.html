@@ -22,7 +22,7 @@
             </div>
             <nav class="action-buttons">
                 <a href="/clientes">&larr; Clientes</a>
-                <a href="/orders">Pedidos</a>
+                {% include "_link_vendas.html" %}
                 <a href="/home">Home</a>
             </nav>
         </header>
@@ -55,7 +55,7 @@
         <!-- Cards de resumo -->
         <div class="dashboard-grid resumo-cliente">
             <div class="card">
-                <h2>Pedidos</h2>
+                <h2>Vendas</h2>
                 <div class="value">{{ total_pedidos }}</div>
                 <small>{{ total_pendentes }} pendente{{ "s" if total_pendentes != 1 }}</small>
             </div>
@@ -76,7 +76,7 @@
             <h2>Histórico de Compras</h2>
 
             <div class="toolbar">
-                <input type="search" id="pedidos-search" placeholder="Buscar por produto..." aria-label="Buscar pedidos">
+                <input type="search" id="pedidos-search" placeholder="Buscar por produto..." aria-label="Buscar vendas">
             </div>
 
             <div class="table-wrapper">
@@ -136,7 +136,7 @@
                         </tr>
                         {% else %}
                         <tr>
-                            <td colspan="6" class="empty-row">Este cliente ainda não fez nenhum pedido.</td>
+                            <td colspan="6" class="empty-row">Este cliente ainda não tem vendas.</td>
                         </tr>
                         {% endfor %}
                     </tbody>
@@ -175,7 +175,7 @@
                 </label>
                 <button type="submit" class="secondary-btn">Mesclar</button>
             </form>
-            <p class="field-hint">Os pedidos, pagamentos e avaliações do outro cliente passam para esta ficha, que mantém o nome "{{ cliente.nome }}"; o outro cadastro é apagado. {% if not cliente.usuario %}Se ele tiver conta no site, o login passa para esta ficha.{% endif %}</p>
+            <p class="field-hint">As vendas, pagamentos e avaliações do outro cliente passam para esta ficha, que mantém o nome "{{ cliente.nome }}"; o outro cadastro é apagado. {% if not cliente.usuario %}Se ele tiver conta no site, o login passa para esta ficha.{% endif %}</p>
             {% endif %}
         </div>
 
@@ -210,7 +210,7 @@
                 `Excluir ${cliente.nome}?`,
                 {% if cliente.usuario %}"A conta no site também será apagada (não poderá mais entrar).",{% endif %}
                 "As vendas continuam no sistema como vendas presenciais com o nome do cliente, e as estatísticas não mudam.",
-                {% if em_aberto %}"Ainda falta receber {{ em_aberto|moeda }}: essas vendas continuam em Pedidos para receber.",{% endif %}
+                {% if em_aberto %}"Ainda falta receber {{ em_aberto|moeda }}: essas vendas continuam em Vendas para receber.",{% endif %}
             ].join("\n\n");
             if (!confirm(aviso)) return;
             const resposta = await fetch(`/clientes/${cliente.id}`, { method: "DELETE" });

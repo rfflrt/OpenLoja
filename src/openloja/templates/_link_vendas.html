@@ -1,0 +1,16 @@
+{# link "Vendas" do menu do vendedor, com a bolinha de pedidos novos do site #}
+{% set novas = vendas_novas() %}
+<a href="/orders" class="link-vendas">Vendas<span class="bolinha-novas" id="bolinha-novas" {% if not novas %}hidden{% endif %} title="Pedidos novos do site">{{ novas or "" }}</span></a>
+<script>
+  // confere a cada minuto se chegou pedido do site, sem recarregar a página
+  setInterval(async () => {
+    try {
+      const resposta = await fetch("/orders/novas");
+      if (!resposta.ok) return;
+      const { novas } = await resposta.json();
+      const bolinha = document.getElementById("bolinha-novas");
+      bolinha.textContent = novas || "";
+      bolinha.hidden = !novas;
+    } catch {}
+  }, 60000);
+</script>

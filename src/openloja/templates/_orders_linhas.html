@@ -7,7 +7,7 @@
                         <th colspan="6" scope="colgroup">{{ r.dia_rotulo }}</th>
                     </tr>
                     {% endif %}
-                    <tr data-id="{{ r.id }}"
+                    <tr data-id="{{ r.id }}"{% if r.nova %} class="venda-nova"{% endif %}
                         data-cliente-id="{{ r.cliente_id if r.cliente_id is not none else '' }}"
                         data-presencial="{{ 'true' if r.presencial else 'false' }}"
                         data-nome-comprador="{{ r.nome_comprador or '' }}"
@@ -24,9 +24,11 @@
                             {% else %}
                             <a class="product-name" href="/clientes/{{ r.cliente_id }}">{{ r.cliente_nome }}</a>
                             {% endif %}
-                            {% if r.criada_em or r.presencial %}
+                            {% if r.criada_em or r.presencial or r.do_site %}
                             <div class="pedido-meta">
                                 {% if r.criada_em %}<span class="pedido-hora">{{ r.criada_em.strftime("%H:%M") }}</span>{% endif %}
+                                {% if r.nova %}<span class="tag tag-novo">Novo</span>{% endif %}
+                                {% if r.do_site %}<span class="tag tag-info" title="Pedido feito pelo cliente no site">Site</span>{% endif %}
                                 {% if r.presencial %}<span class="tag tag-info">Presencial</span>{% endif %}
                             </div>
                             {% endif %}

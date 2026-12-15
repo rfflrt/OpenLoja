@@ -156,6 +156,10 @@ class Reserva(SQLModel, table=True):
     custo: float | None = Field(default=None)
     # horário local, sem fuso (mesmo formato das versões anteriores)
     data_conclusao: datetime | None = Field(default=None, sa_type=DateTime)
+    # pedido feito pelo cliente no site (não lançado pelo vendedor)
+    do_site: bool = Field(default=False, sa_column_kwargs={"server_default": text("0")})
+    # pedido do site que o vendedor ainda não viu (bolinha em "Vendas")
+    nova: bool = Field(default=False, sa_column_kwargs={"server_default": text("0")})
     # quando o pedido foi feito (horário local). Pedidos anteriores a este
     # campo recebem a data de conclusão; pendentes antigos ficam sem data.
     criada_em: datetime | None = Field(default_factory=datetime.now, sa_type=DateTime)

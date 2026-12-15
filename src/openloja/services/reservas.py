@@ -505,6 +505,8 @@ def visao_reserva(reserva: Reserva, itens: list[dict]) -> dict:
         "cliente_nome": nome_do_comprador(reserva),
         "nome_comprador": reserva.nome_comprador,
         "presencial": reserva.presencial,
+        "do_site": reserva.do_site,
+        "nova": reserva.nova,
         "valor": reserva.valor,
         "custo": reserva.custo,
         "concluida": reserva.concluida,
@@ -578,6 +580,13 @@ def pagina_visoes(
     pagina = reservas[inicio : inicio + por_pagina]
     itens = itens_por_reserva(session, (r.id for r in pagina))
     return [visao_reserva(r, itens.get(r.id, [])) for r in pagina], len(reservas)
+
+
+def marcar_vistas(session: Session) -> None:
+    for reserva in session.exec(select(Reserva).where(col(Reserva.nova))).all():
+        reserva.nova = False
+        session.add(reserva)
+    session.commit()
 
 
 def historico_cliente(session: Session, cliente_id: int) -> dict:

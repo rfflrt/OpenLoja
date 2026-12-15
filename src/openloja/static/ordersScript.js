@@ -25,7 +25,7 @@ let carregando = false;
 let rodapeVisivel = false;
 
 function atualizarContagem() {
-  contagem.textContent = `${carregados} de ${totalPedidos} pedidos`;
+  contagem.textContent = `${carregados} de ${totalPedidos} vendas`;
   avisoVazio.hidden = carregados > 0;
 }
 
@@ -86,7 +86,7 @@ async function carregarLinhas({ substituir }) {
     if (pedido === pedidoAtual) {
       carregando = false;
       indicadorCarregando.hidden = true;
-      alert("Erro ao carregar os pedidos.");
+      alert("Erro ao carregar as vendas.");
     }
     return;
   }
@@ -104,7 +104,7 @@ async function carregarLinhas({ substituir }) {
   }
   totalPedidos = dados.total;
   avisoVazio.textContent =
-    busca || filtros.toString() ? "Nenhum pedido encontrado." : "Nenhum pedido registrado.";
+    busca || filtros.toString() ? "Nenhuma venda encontrada." : "Nenhuma venda registrada.";
   atualizarContagem();
   // a tela ainda não encheu: o rodapé continua visível, então busca mais
   carregarMaisSeVisivel();

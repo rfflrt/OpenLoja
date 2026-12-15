@@ -140,6 +140,12 @@ def _migrate_sqlite() -> None:
                 )
             )
 
+    # pedidos do site e aviso de pedido novo
+    _adicionar_coluna(
+        inspect(engine), "reserva", "do_site", "BOOLEAN NOT NULL DEFAULT 0"
+    )
+    _adicionar_coluna(inspect(engine), "reserva", "nova", "BOOLEAN NOT NULL DEFAULT 0")
+
     # reservas pendentes passaram a descontar o estoque. As concluídas
     # antes disso já tinham descontado; as pendentes antigas ainda não.
     if "estoque_baixado" not in colunas:

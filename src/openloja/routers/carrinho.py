@@ -180,7 +180,7 @@ def checkout(user: ClienteLogado, session: SessionDep):
         session, ((link.produto_id, link.quantidade) for link in validos)
     )
 
-    reserva = Reserva(cliente_id=user.id)
+    reserva = Reserva(cliente_id=user.id, do_site=True, nova=True)
     definir_itens(
         session,
         reserva,

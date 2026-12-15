@@ -13,7 +13,7 @@ from ..schemas import PagamentoCreate, ReservaCreate, ReservaUpdate, ValorEfetiv
 from ..services import clientes as svc_clientes
 from ..services import reservas as svc
 from ..services.atributos import carregar_atributos
-from ..templating import templates
+from ..templating import templates, vendas_novas
 
 router = APIRouter()
 
@@ -51,6 +51,9 @@ def orders(
     reservas, total = svc.pagina_visoes(
         session, "", 0, POR_PAGINA_PEDIDOS, status, _dia(de), _dia(ate)
     )
+    # abriu Vendas: os pedidos novos do site aparecem destacados desta vez
+    # e a bolinha do menu some
+    svc.marcar_vistas(session)
     return templates.TemplateResponse(
         request=request,
         name="orders.html",
@@ -78,6 +81,13 @@ def orders(
             ],
         },
     )
+
+
+# quantos pedidos do site ainda não foram vistos (a bolinha do menu se
+# atualiza sozinha nas páginas do vendedor)
+@router.get("/orders/novas")
+def orders_novas(admin: Admin):
+    return {"novas": vendas_novas()}
 
 
 # linhas dos Pedidos em HTML: busca e carregamento ao rolar a página
@@ -154,6 +164,8 @@ def criar_reserva(dados: ReservaCreate, user: ActiveUser, session: SessionDep):
         if dados.data is not None:
             raise HTTPException(403, "Apenas vendedores registram vendas passadas.")
         reserva.cliente_id = user.id
+        reserva.do_site = True
+        reserva.nova = True
 
     quando = svc.momento_retroativo(dados.data)
     if quando is not None:

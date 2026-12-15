@@ -620,3 +620,16 @@ button.tag-filtravel:hover {
     padding: 0;
   }
 }
+
+/* pedido do site que chegou desde a última visita */
+.tag.tag-novo {
+  margin: 0;
+  font-size: 11px;
+  background: #dc2626;
+  color: #fff;
+}
+@media (min-width: 701px) {
+  #orders-table tr.venda-nova > td:first-child {
+    box-shadow: inset 3px 0 0 #dc2626;
+  }
+}

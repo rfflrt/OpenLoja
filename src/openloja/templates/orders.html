@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>{{ loja_atual().nome }} · Pedidos</title>
+    <title>{{ loja_atual().nome }} · Vendas</title>
     {% include "_favicon.html" %}
     <link rel="stylesheet" href="/theme.css">
     <link rel="stylesheet" href="{{ static_url('homeStyle.css') }}">
@@ -17,7 +17,7 @@
             <div class="brand">
                 <div class="brand-icon">{{ loja.nome[0]|upper if loja.nome else "S" }}</div>
                 <div class="brand-info">
-                    <h1>Pedidos</h1>
+                    <h1>Vendas</h1>
                 </div>
             </div>
             <nav class="action-buttons">
@@ -67,9 +67,9 @@
                     {% include "_orders_linhas.html" %}
                 </tbody>
             </table>
-            <p class="empty-row" id="orders-vazio" {% if reservas %}hidden{% endif %}>{{ "Nenhum pedido encontrado." if status or de or ate else "Nenhum pedido registrado." }}</p>
+            <p class="empty-row" id="orders-vazio" {% if reservas %}hidden{% endif %}>{{ "Nenhuma venda encontrada." if status or de or ate else "Nenhuma venda registrada." }}</p>
             <div class="paginacao">
-                <span id="orders-contagem" aria-live="polite">{{ reservas|length }} de {{ total }} pedidos</span>
+                <span id="orders-contagem" aria-live="polite">{{ reservas|length }} de {{ total }} vendas</span>
                 <span id="orders-carregando" hidden>Carregando…</span>
             </div>
         </div>
@@ -166,7 +166,7 @@
                     <div id="campo-data" class="modal-field campo-data">
                         <label for="modal-data">Data da venda</label>
                         <input type="date" id="modal-data" required>
-                        <p class="field-hint" id="aviso-retroativa" hidden>Venda retroativa: entra nos pedidos e nas estatísticas desse dia.</p>
+                        <p class="field-hint" id="aviso-retroativa" hidden>Venda retroativa: entra nas vendas e nas estatísticas desse dia.</p>
                     </div>
 
                     <div id="campo-efetivar" class="modal-field">

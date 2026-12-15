@@ -1,11 +1,11 @@
 """Configuração do Jinja2 compartilhada pelas rotas."""
 
 from fastapi.templating import Jinja2Templates
-from sqlmodel import select
+from sqlmodel import col, func, select
 
 from . import database
 from .config import STATIC_DIR, TEMPLATES_DIR
-from .models import Loja
+from .models import Loja, Reserva
 from .services.miniaturas import miniatura
 
 templates = Jinja2Templates(directory=TEMPLATES_DIR)
@@ -82,6 +82,14 @@ def obter_loja_atual() -> Loja:
         return loja if loja else Loja()
 
 
+def vendas_novas() -> int:
+    """Pedidos do site ainda não vistos: a bolinha no link "Vendas"."""
+    with database.new_session() as session:
+        return session.exec(
+            select(func.count()).select_from(Reserva).where(col(Reserva.nova))
+        ).one()
+
+
 def static_url(caminho: str) -> str:
     """URL de um arquivo em /static com a data de modificação como versão.
 
@@ -101,6 +109,7 @@ ESTOQUE_BAIXO = 2
 templates.env.globals["static_url"] = static_url
 templates.env.globals["ESTOQUE_BAIXO"] = ESTOQUE_BAIXO
 templates.env.globals["loja_atual"] = obter_loja_atual
+templates.env.globals["vendas_novas"] = vendas_novas
 templates.env.filters["moeda"] = formatar_moeda
 templates.env.filters["miniatura"] = miniatura
 templates.env.filters["telefone"] = formatar_telefone

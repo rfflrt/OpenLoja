@@ -23,7 +23,7 @@
             <nav class="action-buttons">
                 <a href="/home">Home</a>
                 <a href="/stock">Estoque</a>
-                <a href="/orders">Pedidos</a>
+                {% include "_link_vendas.html" %}
                 <a href="/statistics">Estatísticas</a>
                 <a href="/settings">Configurações</a>
             </nav>
@@ -43,7 +43,7 @@
                 <thead>
                     <tr>
                         <th>Cliente</th>
-                        <th>Pedidos</th>
+                        <th>Vendas</th>
                         <th>Total Gasto</th>
                         <th>Em aberto</th>
                         <th>Ações</th>
@@ -57,7 +57,7 @@
                             {% if not c.tem_conta %}<span class="tag tag-info" title="Cadastrado por você, sem conta no site">Sem conta</span>{% endif %}
                             {% if c.telefone %}<div class="cliente-telefone">{{ c.telefone|telefone }}</div>{% endif %}
                         </td>
-                        <td class="cel-num" data-rotulo="Pedidos">{{ c.pedidos }}</td>
+                        <td class="cel-num" data-rotulo="Vendas">{{ c.pedidos }}</td>
                         <td class="nowrap cel-num" data-rotulo="Total gasto">{{ c.total_gasto|moeda }}</td>
                         <td class="nowrap cel-num" data-rotulo="Em aberto">
                             {% if c.em_aberto > 0 %}<span class="tag tag-danger">{{ c.em_aberto|moeda }}</span>{% else %}—{% endif %}
