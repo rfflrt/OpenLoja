@@ -1,5 +1,6 @@
 """Reservas (pedidos) e vendas, incluindo vendas presenciais."""
 
+from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, Request
@@ -29,10 +30,27 @@ def _status_validos(status: str) -> list[str]:
     return [s for s in svc.STATUS_PEDIDO if s in pedidos]
 
 
+def _dia(texto: str) -> date | None:
+    """ "AAAA-MM-DD" -> date; vazio ou inválido -> None (sem limite)."""
+    try:
+        return date.fromisoformat(texto) if texto else None
+    except ValueError:
+        return None
+
+
 @router.get("/orders")
-def orders(request: Request, admin: Admin, session: SessionDep, status: str = ""):
+def orders(
+    request: Request,
+    admin: Admin,
+    session: SessionDep,
+    status: str = "",
+    de: str = "",
+    ate: str = "",
+):
     status = _status_validos(status)
-    reservas, total = svc.pagina_visoes(session, "", 0, POR_PAGINA_PEDIDOS, status)
+    reservas, total = svc.pagina_visoes(
+        session, "", 0, POR_PAGINA_PEDIDOS, status, _dia(de), _dia(ate)
+    )
     return templates.TemplateResponse(
         request=request,
         name="orders.html",
@@ -40,6 +58,9 @@ def orders(request: Request, admin: Admin, session: SessionDep, status: str = ""
             "reservas": reservas,
             "total": total,
             "status": status,
+            "de": _dia(de),
+            "ate": _dia(ate),
+            "hoje": date.today(),
             "clientes": session.exec(select(Cliente).order_by(Cliente.nome)).all(),
             # para a busca de produtos do modal de venda (sem o preço de custo)
             "produtos_busca": [
@@ -67,9 +88,17 @@ def orders_linhas(
     busca: str = "",
     inicio: Annotated[int, Query(ge=0)] = 0,
     status: str = "",
+    de: str = "",
+    ate: str = "",
 ):
     reservas, total = svc.pagina_visoes(
-        session, busca, inicio, POR_PAGINA_PEDIDOS, _status_validos(status)
+        session,
+        busca,
+        inicio,
+        POR_PAGINA_PEDIDOS,
+        _status_validos(status),
+        _dia(de),
+        _dia(ate),
     )
     html = templates.get_template("_orders_linhas.html").render(reservas=reservas)
     return {"html": html, "quantidade": len(reservas), "total": total}

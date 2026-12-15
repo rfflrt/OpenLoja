@@ -32,6 +32,18 @@ function atualizarContagem() {
 const filtrosStatus = document.querySelectorAll('input[name="filtro-status"]');
 
 const botaoLimparFiltro = document.getElementById("filtro-limpar");
+const filtroDe = document.getElementById("filtro-de");
+const filtroAte = document.getElementById("filtro-ate");
+
+// parâmetros de filtro (situação e período) para a URL e as buscas
+function parametrosFiltro() {
+  const params = new URLSearchParams();
+  const status = statusAtual();
+  if (status) params.set("status", status);
+  if (filtroDe.value) params.set("de", filtroDe.value);
+  if (filtroAte.value) params.set("ate", filtroAte.value);
+  return params;
+}
 
 // situações marcadas, separadas por vírgula ("" = todas)
 function statusAtual() {
@@ -57,7 +69,7 @@ function acrescentarLinhas(html) {
 
 async function carregarLinhas({ substituir }) {
   const busca = campoBusca.value.trim();
-  const status = statusAtual();
+  const filtros = parametrosFiltro();
   const inicio = substituir ? 0 : carregados;
   const pedido = ++pedidoAtual;
   carregando = true;
@@ -66,8 +78,7 @@ async function carregarLinhas({ substituir }) {
   let dados;
   try {
     const resposta = await fetch(
-      `/orders/linhas?busca=${encodeURIComponent(busca)}&inicio=${inicio}` +
-        `&status=${encodeURIComponent(status)}`,
+      `/orders/linhas?busca=${encodeURIComponent(busca)}&inicio=${inicio}&${filtros}`,
     );
     if (!resposta.ok) throw new Error(resposta.status);
     dados = await resposta.json();
@@ -93,7 +104,7 @@ async function carregarLinhas({ substituir }) {
   }
   totalPedidos = dados.total;
   avisoVazio.textContent =
-    busca || status ? "Nenhum pedido encontrado." : "Nenhum pedido registrado.";
+    busca || filtros.toString() ? "Nenhum pedido encontrado." : "Nenhum pedido registrado.";
   atualizarContagem();
   // a tela ainda não encheu: o rodapé continua visível, então busca mais
   carregarMaisSeVisivel();
@@ -124,19 +135,34 @@ campoBusca.addEventListener("input", () => {
 // o filtro fica no endereço: sobrevive ao recarregar depois de efetivar,
 // receber etc.
 function aplicarFiltro() {
-  const status = statusAtual();
+  const filtros = parametrosFiltro();
   const url = new URL(window.location.href);
-  if (status) url.searchParams.set("status", status);
-  else url.searchParams.delete("status");
+  url.search = filtros.toString();
   history.replaceState(null, "", url);
-  botaoLimparFiltro.hidden = !status;
+  botaoLimparFiltro.hidden = filtros.toString() === "";
   carregarLinhas({ substituir: true });
 }
 
 filtrosStatus.forEach((filtro) => filtro.addEventListener("change", aplicarFiltro));
 
+// período: "até" não fica antes de "de" (escolher um ajusta o outro)
+filtroDe.addEventListener("change", () => {
+  if (filtroDe.value && filtroAte.value && filtroAte.value < filtroDe.value) {
+    filtroAte.value = filtroDe.value;
+  }
+  aplicarFiltro();
+});
+filtroAte.addEventListener("change", () => {
+  if (filtroDe.value && filtroAte.value && filtroAte.value < filtroDe.value) {
+    filtroDe.value = filtroAte.value;
+  }
+  aplicarFiltro();
+});
+
 botaoLimparFiltro.addEventListener("click", () => {
   filtrosStatus.forEach((f) => (f.checked = false));
+  filtroDe.value = "";
+  filtroAte.value = "";
   aplicarFiltro();
 });
 

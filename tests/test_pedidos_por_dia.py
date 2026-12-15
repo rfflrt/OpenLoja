@@ -214,3 +214,37 @@ def test_venda_retroativa_nao_aceita_futuro(client):
     )
     assert resposta.status_code == 400
     assert client.get("/orders/linhas").json()["total"] == 0
+
+
+def test_filtro_por_periodo(client):
+    vendedor_logado(client)
+    produto_id = criar_produto(client, estoque=10)
+    hoje = date.today()
+    for nome, dias in (("Recente Rui", 0), ("Meio Mara", 5), ("Velho Vito", 20)):
+        reserva_id = pedido(client, produto_id, nome)
+        mudar_criacao(
+            reserva_id,
+            datetime.combine(hoje - timedelta(days=dias), datetime.min.time()).replace(
+                hour=23, minute=59
+            ),
+        )
+
+    def periodo(**params):
+        dados = client.get("/orders/linhas", params=params).json()
+        return dados["total"], dados["html"]
+
+    total, html = periodo(de=(hoje - timedelta(days=7)).isoformat())
+    assert total == 2 and "Velho Vito" not in html
+    # "até" inclui o dia inteiro
+    total, html = periodo(ate=(hoje - timedelta(days=5)).isoformat())
+    assert total == 2 and "Recente Rui" not in html
+    dia = (hoje - timedelta(days=5)).isoformat()
+    total, html = periodo(de=dia, ate=dia)
+    assert total == 1 and "Meio Mara" in html
+    # combina com a situação e ignora datas inválidas
+    assert periodo(de=dia, ate=dia, status="concluida")[0] == 0
+    assert periodo(de="ontem")[0] == 3
+
+    pagina = client.get("/orders", params={"de": dia, "ate": dia}).text
+    assert "Meio Mara" in pagina and "Recente Rui" not in pagina
+    assert f'value="{dia}"' in pagina

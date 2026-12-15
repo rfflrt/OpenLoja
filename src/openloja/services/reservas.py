@@ -2,7 +2,7 @@
 
 import json
 from collections.abc import Iterable, Sequence
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 
 from fastapi import HTTPException
 from sqlalchemy.orm import selectinload
@@ -549,14 +549,26 @@ def pagina_visoes(
     inicio: int,
     por_pagina: int,
     status: Iterable[str] = (),
+    de: date | None = None,
+    ate: date | None = None,
 ) -> tuple[list[dict], int]:
     """Uma página dos pedidos (mais recentes primeiro), buscando pelo nome do
-    cliente ou comprador em todos eles e, com status, só os dessas situações."""
+    cliente ou comprador em todos eles; com status, só os dessas situações;
+    com de/até, só os feitos nesses dias (inclusive)."""
     status = set(status)
+    consulta = select(Reserva)
+    if de is not None:
+        consulta = consulta.where(
+            col(Reserva.criada_em) >= datetime.combine(de, time.min)
+        )
+    if ate is not None:
+        consulta = consulta.where(
+            col(Reserva.criada_em) < datetime.combine(ate + timedelta(days=1), time.min)
+        )
     reservas = session.exec(
-        select(Reserva)
-        .options(selectinload(Reserva.cliente), selectinload(Reserva.pagamentos))
-        .order_by(*ORDEM_PEDIDOS)
+        consulta.options(
+            selectinload(Reserva.cliente), selectinload(Reserva.pagamentos)
+        ).order_by(*ORDEM_PEDIDOS)
     ).all()
     reservas = [
         r

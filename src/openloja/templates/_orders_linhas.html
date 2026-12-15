@@ -56,6 +56,7 @@
                             {% endif %}
                         </td>
                         <td class="actions-cell">
+                            <div class="acoes">
                             {% if not r.concluida %}
                             <button type="button" class="icon-btn complete-btn" data-id="{{ r.id }}" title="Efetivar">Efetivar</button>
                             <button type="button" class="icon-btn edit-btn" data-id="{{ r.id }}" title="Edit">Editar</button>
@@ -66,6 +67,7 @@
                             <button type="button" class="icon-btn edit-value-btn" data-id="{{ r.id }}" title="Ajustar valor e custo">Ajustar Valor</button>
                             {% endif %}
                             <button type="button" class="icon-btn danger-btn delete-btn" data-id="{{ r.id }}" title="Delete">Deletar</button>
+                            </div>
                         </td>
                     </tr>
                     {% endfor %}

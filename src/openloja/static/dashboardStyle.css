@@ -144,7 +144,9 @@ td > .tag {
   color: #b91c1c;
 }
 
-.actions-cell {
+/* a célula continua sendo de tabela (com flex a linha divisória desalinha);
+   quem enfileira os botões é o .acoes dentro dela */
+.actions-cell .acoes {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
@@ -1243,7 +1245,9 @@ td > .tag {
   }
   #orders-table .actions-cell {
     grid-area: acoes;
-    display: flex;
+  }
+  #orders-table .actions-cell .acoes {
+    flex-wrap: nowrap;
   }
   #orders-table .actions-cell .icon-btn {
     flex: 1;

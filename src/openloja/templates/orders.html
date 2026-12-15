@@ -44,7 +44,11 @@
                 {{ rotulo }}
             </label>
             {% endfor %}
-            <button type="button" id="filtro-limpar" class="filtro-limpar" {% if not status %}hidden{% endif %}>Limpar</button>
+            <div class="filtro-periodo" role="group" aria-label="Período">
+                <label><span>De</span> <input type="date" id="filtro-de" value="{{ de or '' }}" max="{{ hoje }}"></label>
+                <label><span>até</span> <input type="date" id="filtro-ate" value="{{ ate or '' }}" max="{{ hoje }}"></label>
+            </div>
+            <button type="button" id="filtro-limpar" class="filtro-limpar" {% if not (status or de or ate) %}hidden{% endif %}>Limpar</button>
         </div>
 
         <div class="table-wrapper">
@@ -63,7 +67,7 @@
                     {% include "_orders_linhas.html" %}
                 </tbody>
             </table>
-            <p class="empty-row" id="orders-vazio" {% if reservas %}hidden{% endif %}>{{ "Nenhum pedido encontrado." if status else "Nenhum pedido registrado." }}</p>
+            <p class="empty-row" id="orders-vazio" {% if reservas %}hidden{% endif %}>{{ "Nenhum pedido encontrado." if status or de or ate else "Nenhum pedido registrado." }}</p>
             <div class="paginacao">
                 <span id="orders-contagem" aria-live="polite">{{ reservas|length }} de {{ total }} pedidos</span>
                 <span id="orders-carregando" hidden>Carregando…</span>
