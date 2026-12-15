@@ -45,7 +45,7 @@ function parametrosFiltro() {
   return params;
 }
 
-// situações marcadas, separadas por vírgula ("" = todas)
+// situação marcada ("" = todas)
 function statusAtual() {
   return [...filtrosStatus]
     .filter((f) => f.checked)
@@ -143,7 +143,18 @@ function aplicarFiltro() {
   carregarLinhas({ substituir: true });
 }
 
-filtrosStatus.forEach((filtro) => filtro.addEventListener("change", aplicarFiltro));
+// uma situação por vez: marcar uma tag desmarca as outras
+// (clicar na marcada a desmarca e volta a mostrar todas)
+filtrosStatus.forEach((filtro) =>
+  filtro.addEventListener("change", () => {
+    if (filtro.checked) {
+      filtrosStatus.forEach((outro) => {
+        if (outro !== filtro) outro.checked = false;
+      });
+    }
+    aplicarFiltro();
+  }),
+);
 
 // período: "até" não fica antes de "de" (escolher um ajusta o outro)
 filtroDe.addEventListener("change", () => {

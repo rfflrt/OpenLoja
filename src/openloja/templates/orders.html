@@ -82,101 +82,107 @@
             <div class="order-modal-corpo">
             <input type="hidden" id="modal-reserva-id">
 
-            <div class="buyer-type" role="radiogroup" aria-label="Tipo de comprador">
-                <label>
-                    <input type="radio" name="tipo-comprador" value="cliente" checked>
-                    Cliente cadastrado
-                </label>
-                <label>
-                    <input type="radio" name="tipo-comprador" value="presencial">
-                    Cliente não cadastrado
-                </label>
-            </div>
-
-            <div id="campo-cliente" class="modal-field">
-                <label for="modal-cliente">Cliente</label>
-                <select id="modal-cliente">
-                    <option value="" disabled selected>Selecione um cliente</option>
-                    {% for c in clientes %}
-                    <option value="{{ c.id }}">{{ c.nome }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-
-            <div id="campo-presencial" class="novo-cliente" hidden>
-                <div class="novo-cliente-linha">
-                    <div class="modal-field">
-                        <label for="modal-nome-comprador">Nome</label>
-                        <input type="text" id="modal-nome-comprador" maxlength="120" placeholder="Ex.: Maria Silva" autocomplete="off">
+            <div class="order-form">
+                <!-- comprador, data e pagamento | produtos e total -->
+                <div class="order-form-coluna">
+                    <div class="buyer-type" role="radiogroup" aria-label="Tipo de comprador">
+                        <label>
+                            <input type="radio" name="tipo-comprador" value="cliente" checked>
+                            Cliente cadastrado
+                        </label>
+                        <label>
+                            <input type="radio" name="tipo-comprador" value="presencial">
+                            Cliente não cadastrado
+                        </label>
                     </div>
-                    <div class="modal-field">
-                        <label for="modal-novo-telefone">Telefone</label>
-                        <input type="tel" id="modal-novo-telefone" maxlength="40" placeholder="(11) 99999-9999" autocomplete="off" inputmode="tel">
+
+                    <div id="campo-cliente" class="modal-field">
+                        <label for="modal-cliente">Cliente</label>
+                        <select id="modal-cliente">
+                            <option value="" disabled selected>Selecione um cliente</option>
+                            {% for c in clientes %}
+                            <option value="{{ c.id }}">{{ c.nome }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div id="campo-presencial" class="novo-cliente" hidden>
+                        <div class="novo-cliente-linha">
+                            <div class="modal-field">
+                                <label for="modal-nome-comprador">Nome</label>
+                                <input type="text" id="modal-nome-comprador" maxlength="120" placeholder="Ex.: Maria Silva" autocomplete="off">
+                            </div>
+                            <div class="modal-field">
+                                <label for="modal-novo-telefone">Telefone</label>
+                                <input type="tel" id="modal-novo-telefone" maxlength="40" placeholder="(11) 99999-9999" autocomplete="off" inputmode="tel">
+                            </div>
+                        </div>
+                        <div class="modal-field">
+                            <label for="modal-novo-observacoes">Observações</label>
+                            <textarea id="modal-novo-observacoes" maxlength="2000" rows="1" placeholder="Opcional; só você vê"></textarea>
+                        </div>
+                        <p class="field-hint">O cliente é cadastrado junto com a venda.</p>
+                    </div>
+
+                    <div id="campo-data" class="modal-field campo-data">
+                        <label for="modal-data">Data da venda</label>
+                        <input type="date" id="modal-data" required>
+                        <p class="field-hint" id="aviso-retroativa" hidden>Venda retroativa: entra nos pedidos e nas estatísticas desse dia.</p>
+                    </div>
+
+                    <div id="campo-efetivar" class="modal-field">
+                        <label class="checkbox-row">
+                            <input type="checkbox" id="modal-efetivar">
+                            Efetivar venda agora
+                        </label>
+                        <div id="campo-valor-efetivo" class="modal-field" hidden>
+                            <label for="modal-valor-efetivo">Valor cobrado (opcional)</label>
+                            <input type="number" id="modal-valor-efetivo" min="0" step="0.01" inputmode="decimal" placeholder="Em branco = valor total">
+                        </div>
+                        <div id="campo-valor-pago" class="modal-field" hidden>
+                            <label for="modal-valor-pago">Pago agora (fiado: o resto fica em aberto)</label>
+                            <input type="number" id="modal-valor-pago" min="0" step="0.01" inputmode="decimal" placeholder="Em branco = pago tudo">
+                        </div>
                     </div>
                 </div>
-                <div class="modal-field">
-                    <label for="modal-novo-observacoes">Observações</label>
-                    <textarea id="modal-novo-observacoes" maxlength="2000" rows="1" placeholder="Opcional; só você vê"></textarea>
-                </div>
-                <p class="field-hint">O cliente é cadastrado junto com a venda.</p>
-            </div>
+                <div class="order-form-coluna">
+                    <label for="modal-produto-busca">Adicionar produto</label>
+                    <div class="item-adder">
+                        <div class="product-search">
+                            <input
+                                type="search"
+                                id="modal-produto-busca"
+                                placeholder="Pesquisar por nome, categoria ou atributo..."
+                                autocomplete="off"
+                                role="combobox"
+                                aria-expanded="false"
+                                aria-controls="modal-produto-resultados"
+                                aria-autocomplete="list">
+                            <ul id="modal-produto-resultados" class="product-results" role="listbox" hidden></ul>
+                        </div>
+                        <input type="number" id="modal-quantidade" min="1" value="1" inputmode="numeric" aria-label="Quantidade" title="Quantidade">
+                    </div>
+                    <p class="field-hint">Defina a quantidade e clique no produto (ou ↑ ↓ e Enter).</p>
 
-            <label for="modal-produto-busca">Adicionar produto</label>
-            <div class="item-adder">
-                <div class="product-search">
-                    <input
-                        type="search"
-                        id="modal-produto-busca"
-                        placeholder="Pesquisar por nome, categoria ou atributo..."
-                        autocomplete="off"
-                        role="combobox"
-                        aria-expanded="false"
-                        aria-controls="modal-produto-resultados"
-                        aria-autocomplete="list">
-                    <ul id="modal-produto-resultados" class="product-results" role="listbox" hidden></ul>
-                </div>
-                <input type="number" id="modal-quantidade" min="1" value="1" inputmode="numeric" aria-label="Quantidade" title="Quantidade">
-            </div>
-            <p class="field-hint">Defina a quantidade e clique no produto (ou ↑ ↓ e Enter).</p>
+                    <div id="order-items-list" class="order-items-list">
+                        <p class="empty-row" id="order-items-empty">Nenhum produto adicionado: a venda será registrada só com o valor abaixo.</p>
+                    </div>
 
-            <div id="order-items-list" class="order-items-list">
-                <p class="empty-row" id="order-items-empty">Nenhum produto adicionado: a venda será registrada só com o valor abaixo.</p>
-            </div>
+                    <div id="campo-valor-sem-itens" class="valor-custo">
+                        <div class="modal-field">
+                            <label for="modal-valor-sem-itens">Valor da venda</label>
+                            <input type="number" id="modal-valor-sem-itens" min="0.01" step="0.01" placeholder="Ex.: 25,00" inputmode="decimal">
+                        </div>
+                        <div class="modal-field">
+                            <label for="modal-custo-sem-itens">Custo (opcional)</label>
+                            <input type="number" id="modal-custo-sem-itens" min="0" step="0.01" placeholder="Ex.: 10,00" inputmode="decimal">
+                        </div>
+                    </div>
 
-            <div id="campo-valor-sem-itens" class="valor-custo">
-                <div class="modal-field">
-                    <label for="modal-valor-sem-itens">Valor da venda</label>
-                    <input type="number" id="modal-valor-sem-itens" min="0.01" step="0.01" placeholder="Ex.: 25,00" inputmode="decimal">
-                </div>
-                <div class="modal-field">
-                    <label for="modal-custo-sem-itens">Custo (opcional)</label>
-                    <input type="number" id="modal-custo-sem-itens" min="0" step="0.01" placeholder="Ex.: 10,00" inputmode="decimal">
-                </div>
-            </div>
-
-            <div class="order-total-row" id="order-total-row">
-                <span>Total</span>
-                <strong id="order-total">R$ 0.00</strong>
-            </div>
-
-            <div id="campo-data" class="modal-field campo-data">
-                <label for="modal-data">Data da venda</label>
-                <input type="date" id="modal-data" required>
-                <p class="field-hint" id="aviso-retroativa" hidden>Venda retroativa: entra nos pedidos e nas estatísticas desse dia.</p>
-            </div>
-
-            <div id="campo-efetivar" class="modal-field">
-                <label class="checkbox-row">
-                    <input type="checkbox" id="modal-efetivar">
-                    Efetivar venda agora
-                </label>
-                <div id="campo-valor-efetivo" class="modal-field" hidden>
-                    <label for="modal-valor-efetivo">Valor cobrado (opcional)</label>
-                    <input type="number" id="modal-valor-efetivo" min="0" step="0.01" inputmode="decimal" placeholder="Em branco = valor total">
-                </div>
-                <div id="campo-valor-pago" class="modal-field" hidden>
-                    <label for="modal-valor-pago">Pago agora (fiado: o resto fica em aberto)</label>
-                    <input type="number" id="modal-valor-pago" min="0" step="0.01" inputmode="decimal" placeholder="Em branco = pago tudo">
+                    <div class="order-total-row" id="order-total-row">
+                        <span>Total</span>
+                        <strong id="order-total">R$ 0.00</strong>
+                    </div>
                 </div>
             </div>
 

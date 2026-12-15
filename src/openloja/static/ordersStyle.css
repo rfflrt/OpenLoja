@@ -520,3 +520,55 @@ button.tag-filtravel:hover {
     max-width: none;
   }
 }
+
+/* ---- Modal de venda: duas colunas no desktop, como o de produto ---- */
+.order-form,
+.order-form-coluna {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.order-form-coluna > * {
+  flex-shrink: 0;
+}
+/* rótulos discretos, no estilo dos campos do Estoque */
+.order-form label[for] {
+  font-size: 13px;
+  font-weight: 600;
+  color: #4b5563;
+}
+.order-form .modal-field {
+  gap: 5px;
+}
+
+@media (min-width: 900px) {
+  .order-modal-content {
+    max-width: 880px;
+  }
+  .order-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+  }
+  .order-form-coluna + .order-form-coluna {
+    padding-left: 24px;
+    border-left: 1px solid #eceef6;
+  }
+  /* a lista de itens aproveita a altura da coluna */
+  .order-items-list {
+    max-height: 260px;
+  }
+}
+
+/* coluna única (celular e telas médias): comprador, produtos e total
+   primeiro; data e efetivar no fim, perto do botão Salvar */
+@media (max-width: 899px) {
+  .order-form-coluna {
+    display: contents;
+  }
+  .order-form #campo-data,
+  .order-form #campo-efetivar {
+    order: 1;
+  }
+}
