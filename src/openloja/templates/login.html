@@ -23,13 +23,13 @@
     </div>
     
     <div>
-      <form>
-	<input type="text" id="usuario" placeholder="Usuario">
-	<input type="password" id="senha" placeholder="Senha"> 
+      <form onsubmit="event.preventDefault(); login()">
+	<input type="text" id="usuario" autocomplete="username" autocapitalize="none" autofocus placeholder="Usuario">
+	<input type="password" id="senha" autocomplete="current-password" placeholder="Senha"> 
 
 	<div id="divisao">
+	  <button type="submit" id="enviar">Entrar</button>
 	  <button type="button" id="botao_criarconta" onclick="pagina_criarconta()">Criar Conta</button>
-	  <button type="button" id="enviar" onclick="login()" >Entrar</button>
 	</div>
 	
       </form>

@@ -77,6 +77,41 @@ header {
     grid-template-columns: 1fr;
   }
 }
+/* fiado: faixa baixa de largura total, abaixo dos três grupos */
+.card.card-fiado {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px 20px;
+  flex-wrap: wrap;
+  padding: 16px 22px;
+}
+.card.card-fiado h2 {
+  margin: 0;
+}
+.card.card-fiado .value {
+  margin: 0;
+  font-size: 24px;
+  color: #b91c1c;
+}
+.card.card-fiado small {
+  margin-left: auto;
+  font-weight: 600;
+  color: var(--cor-primaria, #232978);
+}
+@media (max-width: 700px) {
+  .card.card-fiado {
+    display: grid;
+    grid-template-columns: 1fr auto;
+  }
+  .card.card-fiado .value {
+    grid-row: 2;
+  }
+  .card.card-fiado small {
+    grid-row: 2;
+    margin-left: 0;
+  }
+}
 .card-group {
   display: flex;
   flex-direction: column;

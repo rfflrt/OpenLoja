@@ -137,3 +137,20 @@ def test_migracao_usa_a_data_de_conclusao(tmp_path):
         engine.dispose()
     finally:
         database.engine = original
+
+
+def test_login_e_cadastro_enviam_com_enter():
+    """Os campos ficam num <form> com botão submit: Enter envia, e o Tab
+    depois da senha cai no botão principal (vem antes do outro no HTML)."""
+    from pathlib import Path
+
+    pasta = Path(__file__).parents[1] / "src/openloja/templates"
+    for nome, acao in (
+        ("login.html", "login()"),
+        ("createAccount.html", "criarconta()"),
+    ):
+        html = (pasta / nome).read_text()
+        assert f'onsubmit="event.preventDefault(); {acao}"' in html
+        assert html.index('type="submit" id="enviar"') < html.index(
+            'id="botao_criarconta"'
+        )

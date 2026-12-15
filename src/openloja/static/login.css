@@ -100,7 +100,9 @@ input {
   margin-top: 4vh;
 }
 
+/* vem depois de "Entrar" no HTML (ordem do Tab), mas aparece antes */
 #botao_criarconta {
+  order: -1;
   width: 7vw;
   height: 5vh;
   font-size: 16px;

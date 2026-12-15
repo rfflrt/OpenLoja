@@ -46,13 +46,6 @@
                     <div class="value">{{ receita_mensal_fmt }}</div>
                     <small>{{ vendas_mes }} venda{{ "s" if vendas_mes != 1 }}</small>
                 </a>
-                {% if a_receber > 0 %}
-                <a class="card card-link" href="/clientes">
-                    <h2>A receber (fiado)</h2>
-                    <div class="value">{{ a_receber|moeda }}</div>
-                    <small>ver clientes</small>
-                </a>
-                {% endif %}
             </section>
             <section class="card-group">
                 <h3>Estoque</h3>
@@ -62,6 +55,13 @@
                     <small>{{ estoque.itens }} ite{{ "ns" if estoque.itens != 1 else "m" }}</small>
                 </a>
             </section>
+            {% if a_receber > 0 %}
+            <a class="card card-link card-fiado" href="/orders?status=fiado">
+                <h2>A receber (fiado)</h2>
+                <div class="value">{{ a_receber|moeda }}</div>
+                <small>ver vendas fiado →</small>
+            </a>
+            {% endif %}
         </div>
 
         <div class="panel">

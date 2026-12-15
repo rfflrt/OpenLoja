@@ -29,14 +29,14 @@
     </div>
 
     <div>
-      <form>
-	<input type="text" id="usuario" placeholder="Usuário">
-	<input type="password" id="senha" placeholder="Senha">
-	<input type="password" id="confirma_senha" placeholder="Confirme sua Senha">
+      <form onsubmit="event.preventDefault(); criarconta()">
+	<input type="text" id="usuario" autocomplete="username" autocapitalize="none" autofocus placeholder="Usuário">
+	<input type="password" id="senha" autocomplete="new-password" placeholder="Senha">
+	<input type="password" id="confirma_senha" autocomplete="new-password" placeholder="Confirme sua Senha">
 
 	<div id="divisao">
+	  <button type="submit" id="enviar">Criar Conta</button>
 	  <button type="button" id="botao_criarconta" onclick="pagina_login()">Login</button>
-	  <button type="button" id="enviar" onclick="criarconta()">Criar Conta</button>
 	</div>
 
       </form>
