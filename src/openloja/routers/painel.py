@@ -4,14 +4,14 @@ from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Path, Query, Request
-from sqlmodel import select
+from sqlmodel import col, select
 
 from ..database import SessionDep
 from ..dependencies import Admin
 from ..models import Avaliacao, Cliente, Produto, Reserva, Vendedor
 from ..schemas import UsuarioPublico
-from ..services import estatisticas
-from ..templating import formatar_moeda, templates
+from ..services import clientes, estatisticas, reservas
+from ..templating import ESTOQUE_BAIXO, formatar_moeda, templates
 
 router = APIRouter()
 
@@ -19,6 +19,19 @@ router = APIRouter()
 @router.get("/home")
 def show_profile(request: Request, admin: Admin, session: SessionDep):
     resumo = estatisticas.resumo_home(session)
+    anterior = resumo["receita_mes_anterior"]
+    variacao = (
+        round((resumo["receita_mensal"] - anterior) / anterior * 100)
+        if anterior
+        else None
+    )
+    repor = session.exec(
+        select(Produto)
+        .where(Produto.quantidade_em_estoque <= ESTOQUE_BAIXO)
+        .order_by(col(Produto.quantidade_em_estoque), col(Produto.nome))
+        .limit(6)
+    ).all()
+    devendo = [c for c in clientes.resumo_clientes(session) if c["em_aberto"] > 0]
 
     return templates.TemplateResponse(
         request=request,
@@ -27,9 +40,14 @@ def show_profile(request: Request, admin: Admin, session: SessionDep):
             "receita_hoje_fmt": formatar_moeda(resumo["receita_hoje"]),
             "vendas_hoje": resumo["vendas_hoje"],
             "receita_mensal_fmt": formatar_moeda(resumo["receita_mensal"]),
+            "variacao_mes": variacao,
             "estoque": resumo["estoque"],
             "vendas_mes": resumo["vendas_mes"],
             "a_receber": resumo["a_receber"],
+            "novas": reservas.visoes_recentes(session, 6, so_novas=True),
+            "ultimas": reservas.visoes_recentes(session, 6),
+            "repor": repor,
+            "devendo": devendo[:6],
         },
     )
 

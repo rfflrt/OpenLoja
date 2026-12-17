@@ -178,6 +178,8 @@ function desenharDias() {
     valores: d.dias[estado.metricaDias],
     metrica: estado.metricaDias,
     destaque,
+    // mês em andamento: a linha para em hoje
+    ate: d.parcial ? new Date().getDate() - 1 : undefined,
     aoClicar: (i) => selecionarDia(dataIso(new Date(ano, mes - 1, i + 1)), { rolar: true }),
     titulos: (i) => {
       const data = new Date(ano, mes - 1, i + 1);

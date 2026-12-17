@@ -1,39 +1,15 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ loja_atual().nome }} · Configurações</title>
-    {% include "_favicon.html" %}
+{% extends "_painel.html" %}
+{% set aba = "configuracoes" %}
+{% block titulo %}Configurações{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{{ static_url('recorte.css') }}">{% endblock %}
 
-    <link rel="stylesheet" href="/theme.css">
-    <link rel="stylesheet" href="{{ static_url('homeStyle.css') }}">
-    <link rel="stylesheet" href="{{ static_url('dashboardStyle.css') }}">
-    <link rel="stylesheet" href="{{ static_url('settingsStyle.css') }}">
-    <link rel="stylesheet" href="{{ static_url('recorte.css') }}">
-</head>
-<body>
-
-<div class="container">
-
-    <header>
-        <div class="brand">
-            <div class="brand-icon">⚙</div>
-
-            <div class="brand-info">
-                <h1>Configurações da Loja</h1>
-            </div>
+{% block conteudo %}
+    <div class="cabecalho">
+        <div>
+            <h1>Configurações</h1>
+            <p class="sub">O que aparece na loja para os clientes</p>
         </div>
-
-        <nav class="action-buttons">
-            <a href="/home">Home</a>
-            <a href="/stock">Estoque</a>
-            <a href="/clientes">Clientes</a>
-            <a href="/statistics">Estatísticas</a>
-            {% include "_link_vendas.html" %}
-            {% include "_sair.html" %}
-        </nav>
-    </header>
+    </div>
 
     <form id="settings-form">
 
@@ -44,7 +20,7 @@
 
                 <h2>Identidade</h2>
 
-                <label for="nome-loja">Nome da Loja</label>
+                <label for="nome-loja">Nome da loja</label>
                 <input type="text" id="nome-loja">
 
                 <label for="slogan">Slogan</label>
@@ -88,15 +64,12 @@
                     alt="Pré-visualização do banner"
                     style="display:none;"
                 >
-
-                <label for="cor-primaria">Cor Primária</label>
-                <input type="color" id="cor-primaria">
-
-                <label for="cor-secundaria">Cor Secundária</label>
-                <input type="color" id="cor-secundaria">
-
-                <label for="cor-destaque">Cor de Destaque</label>
-                <input type="color" id="cor-destaque">
+                <div class="cores">
+                    <div><label for="cor-primaria">Cor primária</label><input type="color" id="cor-primaria"></div>
+                    <div><label for="cor-secundaria">Cor secundária</label><input type="color" id="cor-secundaria"></div>
+                    <div><label for="cor-destaque">Cor de destaque</label><input type="color" id="cor-destaque"></div>
+                </div>
+                <small class="field-hint">A cor primária também colore o painel.</small>
 
             </section>
 
@@ -123,7 +96,7 @@
             <!-- Redes -->
             <section class="card">
 
-                <h2>Redes Sociais</h2>
+                <h2>Redes sociais</h2>
 
                 <label for="instagram">Instagram</label>
                 <input type="text" id="instagram">
@@ -136,15 +109,15 @@
             <!-- Informações -->
             <section class="card">
 
-                <h2>Informações da Loja</h2>
+                <h2>Informações da loja</h2>
 
-                <label for="horario">Horário de Funcionamento</label>
+                <label for="horario">Horário de funcionamento</label>
                 <input type="text" id="horario">
 
-                <label for="trocas">Política de Trocas</label>
+                <label for="trocas">Política de trocas</label>
                 <textarea id="trocas" rows="3"></textarea>
 
-                <label for="devolucao">Política de Devolução</label>
+                <label for="devolucao">Política de devolução</label>
                 <textarea id="devolucao" rows="3"></textarea>
 
             </section>
@@ -155,16 +128,14 @@
             <button
                 type="submit"
                 class="primary-btn">
-                Salvar Alterações
+                Salvar alterações
             </button>
         </div>
 
     </form>
+{% endblock %}
 
-</div>
-
+{% block depois %}
 <script src="{{ static_url('recorte.js') }}"></script>
 <script src="{{ static_url('settingsScript.js') }}"></script>
-
-</body>
-</html>
+{% endblock %}

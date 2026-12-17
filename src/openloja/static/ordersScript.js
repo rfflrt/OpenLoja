@@ -806,3 +806,11 @@ corpoTabela.addEventListener("click", (evento) => {
     }
   }
 });
+
+// "Nova venda" do Início chega como /orders?nova=1: abre o painel da venda
+if (new URLSearchParams(location.search).has("nova")) {
+  const url = new URL(location.href);
+  url.searchParams.delete("nova");
+  history.replaceState(history.state, "", url);
+  document.getElementById("add-order-btn").click();
+}

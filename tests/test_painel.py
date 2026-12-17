@@ -353,7 +353,7 @@ def test_home_do_lojista_mostra_vendas_de_hoje(client):
         session.commit()
 
     resposta = client.get("/home")
-    assert "Hoje" in resposta.text
+    assert "Recebido hoje" in resposta.text
     assert "R$ 1.234,50" in resposta.text
     assert "1 venda<" in resposta.text
 
@@ -373,3 +373,75 @@ def test_statistics_mostra_nota_media_nas_avaliacoes(client):
     login(client, "dono")
 
     assert "Média geral: <strong>★ 4,5</strong>" in client.get("/statistics").text
+
+
+def test_resumo_home_compara_com_o_mes_anterior_ate_o_mesmo_dia(client):
+    from openloja.services import estatisticas
+
+    agora = datetime(2026, 3, 15, 18, 0)
+    with sessao_db() as session:
+        _venda(session, 80, datetime(2026, 3, 2, 10, 0))
+        _venda(session, 50, datetime(2026, 2, 10, 10, 0))  # entra: até o dia 15
+        _venda(session, 999, datetime(2026, 2, 20, 10, 0))  # depois do dia 15
+        session.commit()
+        resumo = estatisticas.resumo_home(session, agora)
+
+    assert resumo["receita_mensal"] == 80
+    assert resumo["receita_mes_anterior"] == 50
+
+
+def test_home_mostra_estoque_acabando_fiado_e_ultimas_vendas(client):
+    criar_usuario(client, "dono")
+    login(client, "dono")
+    criar_produto(client, nome="Caneca", estoque=0)
+    criar_produto(client, nome="Copo Azul", estoque=30)
+    client.post("/clientes", json={"nome": "Joana"})
+    joana = id_do_cliente(client, "Joana")
+    with sessao_db() as session:
+        reserva = Reserva(
+            cliente_id=joana,
+            valor=100,
+            concluida=True,
+            estoque_baixado=True,
+            data_conclusao=datetime.now(),
+            criada_em=datetime.now(),
+        )
+        reserva.pagamentos.append(Pagamento(valor=40, data=datetime.now()))
+        session.add(reserva)
+        session.commit()
+
+    home = client.get("/home").text
+    repor = home.split("<h2>Repor estoque</h2>")[1].split("</section>")[0]
+    assert "Caneca" in repor and "Esgotado" in repor
+    assert "Copo Azul" not in repor
+    fiado = home.split("<h2>Fiado por cliente</h2>")[1].split("</section>")[0]
+    assert "Joana" in fiado and "R$ 60,00" in fiado
+    ultimas = home.split("<h2>Últimas vendas</h2>")[1].split("</section>")[0]
+    assert "Joana" in ultimas
+
+
+def test_barra_do_topo_mostra_a_logo_da_loja(client):
+    from openloja.models import Loja
+    from sqlmodel import select
+
+    criar_usuario(client, "dono")
+    login(client, "dono")
+    # sem logo: a inicial do nome no lugar
+    assert 'class="monograma"' in client.get("/home").text
+
+    with sessao_db() as session:
+        loja = session.exec(select(Loja)).first() or Loja(nome="Aurora")
+        loja.logo = "images/logo_teste.png"
+        session.add(loja)
+        session.commit()
+
+    for pagina in (
+        "/home",
+        "/orders",
+        "/stock",
+        "/clientes",
+        "/statistics",
+        "/settings",
+    ):
+        topo = client.get(pagina).text.split("</header>")[0]
+        assert '<img src="/static/images/logo_teste.png"' in topo, pagina

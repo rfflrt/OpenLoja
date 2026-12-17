@@ -1,83 +1,143 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>{{ loja_atual().nome }} · Dashboard</title>
-    {% include "_favicon.html" %}
-    <link rel="stylesheet" href="/theme.css">
-    <link rel="stylesheet" href="{{ static_url('homeStyle.css') }}">
-    <link rel="stylesheet" href="{{ static_url('dashboardStyle.css') }}">
-</head>
-<body>
-{% set loja = loja_atual() %}
-    <div class="container">
-        <header>
-            <div class="brand">
-                <div class="brand-icon">{{ loja.nome[0]|upper if loja.nome else "S" }}</div>
-                <div class="brand-info">
-                    <h1>Painel</h1>
-                </div>
-            </div>
-            <nav class="action-buttons">
-                <a href="/home">Home</a>
-                <a href="/stock">Estoque</a>
-                <a href="/clientes">Clientes</a>
-                <a href="/statistics">Estatísticas</a>
-                {% include "_link_vendas.html" %}
-                <a href="/homeCliente" class="primary-btn">Visualizar Loja</a>
-                <a href="/settings">Configurações</a>
-            </nav>
-        </header>
+{% extends "_painel.html" %}
+{% set aba = "inicio" %}
+{% block titulo %}Início{% endblock %}
 
-        <div class="dashboard-grid home-grid">
-            <section class="card-group">
-                <h3>Hoje</h3>
-                <a class="card card-link" href="/statistics">
-                    <h2>Recebido</h2>
-                    <div class="value">{{ receita_hoje_fmt }}</div>
-                    <small>{{ vendas_hoje }} venda{{ "s" if vendas_hoje != 1 }}</small>
-                </a>
-            </section>
-            <section class="card-group">
-                <h3>Este mês</h3>
-                <a class="card card-link" href="/statistics">
-                    <h2>Recebido</h2>
-                    <div class="value">{{ receita_mensal_fmt }}</div>
-                    <small>{{ vendas_mes }} venda{{ "s" if vendas_mes != 1 }}</small>
-                </a>
-            </section>
-            <section class="card-group">
-                <h3>Estoque</h3>
-                <a class="card card-link" href="/stock">
-                    <h2>Valor do Estoque</h2>
-                    <div class="value">{{ estoque.valor|moeda }}</div>
-                    <small>{{ estoque.itens }} ite{{ "ns" if estoque.itens != 1 else "m" }}</small>
-                </a>
-            </section>
-            {% if a_receber > 0 %}
-            <a class="card card-link card-fiado" href="/orders?status=fiado">
-                <h2>A receber (fiado)</h2>
-                <div class="value">{{ a_receber|moeda }}</div>
-                <small>ver vendas fiado →</small>
-            </a>
+{% block conteudo %}
+<div class="cabecalho">
+    <div>
+        <h1>Início</h1>
+        <p class="sub" id="hoje-rotulo"></p>
+    </div>
+    <a class="primary-btn" href="/orders?nova=1">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        Nova venda
+    </a>
+</div>
+
+<section class="metricas" aria-label="Resumo">
+    <a href="/statistics">
+        <div class="rotulo">Recebido hoje</div>
+        <div class="valor">{{ receita_hoje_fmt }}</div>
+        <small>{{ vendas_hoje }} venda{{ "s" if vendas_hoje != 1 }}</small>
+    </a>
+    <a href="/statistics">
+        <div class="rotulo">Recebido no mês</div>
+        <div class="valor">{{ receita_mensal_fmt }}</div>
+        <small>
+            {% if variacao_mes is not none %}<span class="delta {{ 'sobe' if variacao_mes >= 0 else 'desce' }}">{{ "↑" if variacao_mes >= 0 else "↓" }} {{ variacao_mes|abs }}%</span> sobre o mês passado até hoje · {% endif %}{{ vendas_mes }} venda{{ "s" if vendas_mes != 1 }}
+        </small>
+    </a>
+    <a href="/stock">
+        <div class="rotulo">Valor do estoque</div>
+        <div class="valor">{{ estoque.valor|moeda }}</div>
+        <small>{{ estoque.itens }} ite{{ "ns" if estoque.itens != 1 else "m" }}</small>
+    </a>
+    {% if a_receber > 0 %}
+    <a href="/orders?status=fiado" class="devendo">
+        <div class="rotulo">A receber (fiado)</div>
+        <div class="valor">{{ a_receber|moeda }}</div>
+        <small>ver vendas fiado →</small>
+    </a>
+    {% endif %}
+</section>
+
+<div class="stats-panel two-col">
+    <section class="panel">
+        <div class="panel-header">
+            <h2 id="home-grafico-titulo">Vendas por dia</h2>
+            <div class="segmented" data-grupo="metrica-home" role="group" aria-label="Métrica">
+                <button type="button" data-valor="receita" class="ativo">Receita</button>
+                <button type="button" data-valor="vendas">Vendas</button>
+            </div>
+        </div>
+        <div class="chart-box"><canvas id="home-days-chart" aria-label="Gráfico de vendas por dia do mês atual" role="img"></canvas></div>
+    </section>
+
+    <section class="panel">
+        <div class="panel-header">
+            <h2>Pedidos novos do site</h2>
+            <a class="link-discreto" href="/orders">Ver vendas</a>
+        </div>
+        {% for r in novas %}
+        <div class="stat-row">
+            <span>
+                {{ r.cliente_nome }}
+                <small>{% for item in r.itens %}{{ item.nome }} ({{ item.quantidade }}x){% if not loop.last %}, {% endif %}{% endfor %}</small>
+            </span>
+            <span>{{ r.valor|moeda }}</span>
+        </div>
+        {% else %}
+        <p class="empty-row">Nenhum pedido novo.</p>
+        {% endfor %}
+    </section>
+</div>
+
+<div class="grade-3">
+    <section class="panel">
+        <div class="panel-header">
+            <h2>Últimas vendas</h2>
+            <a class="link-discreto" href="/orders">Todas</a>
+        </div>
+        {% for r in ultimas %}
+        <div class="stat-row">
+            <span>
+                {{ r.cliente_nome }}
+                <small>{{ r.criada_em.strftime("%d/%m %H:%M") if r.criada_em else "—" }}{% if not r.concluida %} · pendente{% endif %}</small>
+            </span>
+            <span>{{ r.valor_final|moeda }}</span>
+        </div>
+        {% else %}
+        <p class="empty-row">Nenhuma venda ainda.</p>
+        {% endfor %}
+    </section>
+
+    <section class="panel">
+        <div class="panel-header">
+            <h2>Repor estoque</h2>
+            <a class="link-discreto" href="/stock">Estoque</a>
+        </div>
+        {% for p in repor %}
+        <div class="stat-row">
+            <span class="stock-produto">
+                {% if p.imagem %}<img class="stock-thumb" src="/static/{{ p.imagem|miniatura }}" alt="" loading="lazy">{% else %}<span class="stock-thumb stock-thumb-vazia" aria-hidden="true"></span>{% endif %}
+                <a class="product-name" href="/product/{{ p.id }}">{{ p.nome }}</a>
+            </span>
+            {% if p.quantidade_em_estoque == 0 %}
+            <span class="status status-esgotado">Esgotado</span>
+            {% else %}
+            <span class="status status-baixo">{{ p.quantidade_em_estoque }} restante{{ "s" if p.quantidade_em_estoque != 1 }}</span>
             {% endif %}
         </div>
+        {% else %}
+        <p class="empty-row">Nada acabando.</p>
+        {% endfor %}
+    </section>
 
-        <div class="panel">
-            <div class="panel-header">
-                <h2 id="home-grafico-titulo">Vendas por dia</h2>
-                <div class="segmented" data-grupo="metrica-home" role="group" aria-label="Métrica">
-                    <button type="button" data-valor="receita" class="ativo">Receita</button>
-                    <button type="button" data-valor="vendas">Vendas</button>
-                </div>
-            </div>
-            <div class="chart-box"><canvas id="home-days-chart" aria-label="Gráfico de vendas por dia do mês atual" role="img"></canvas></div>
+    <section class="panel">
+        <div class="panel-header">
+            <h2>Fiado por cliente</h2>
+            <a class="link-discreto" href="/clientes">Clientes</a>
         </div>
-    </div>
+        {% for c in devendo %}
+        <div class="stat-row">
+            <a class="product-name" href="/clientes/{{ c.id }}">{{ c.nome }}</a>
+            <span class="devido">{{ c.em_aberto|moeda }}</span>
+        </div>
+        {% else %}
+        <p class="empty-row">Ninguém devendo.</p>
+        {% endfor %}
+    </section>
+</div>
+{% endblock %}
 
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
-    <script src="{{ static_url('graficos.js') }}"></script>
-    <script src="{{ static_url('homeGrafico.js') }}"></script>
-</body>
-</html>
+{% block depois %}
+<script>
+  // data de hoje no subtítulo, no relógio de quem está vendo
+  document.getElementById("hoje-rotulo").textContent = new Date().toLocaleDateString("pt-BR", {
+    weekday: "long", day: "numeric", month: "long",
+  }).replace(/^./, (c) => c.toUpperCase());
+</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="{{ static_url('graficos.js') }}"></script>
+<script src="{{ static_url('homeGrafico.js') }}"></script>
+{% endblock %}

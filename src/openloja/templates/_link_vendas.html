@@ -1,6 +1,10 @@
-{# link "Vendas" do menu do vendedor, com a bolinha de pedidos novos do site #}
+{# aba "Vendas" do painel, com o contador de pedidos novos do site #}
 {% set novas = vendas_novas() %}
-<a href="/orders" class="link-vendas">Vendas<span class="bolinha-novas" id="bolinha-novas" {% if not novas %}hidden{% endif %} title="Pedidos novos do site">{{ novas or "" }}</span></a>
+<a href="/orders" class="link-vendas" {% if aba == "vendas" %}aria-current="page"{% endif %}>
+    <svg class="ic" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h2l2.2 11.2a1.5 1.5 0 0 0 1.5 1.3h7.6a1.5 1.5 0 0 0 1.5-1.2L20 8H7"/><circle cx="10" cy="20" r="1.2"/><circle cx="17" cy="20" r="1.2"/></svg>
+    <span>Vendas</span>
+    <span class="bolinha-novas" id="bolinha-novas" {% if not novas %}hidden{% endif %} title="Pedidos novos do site">{{ novas or "" }}</span>
+</a>
 <script>
   // confere a cada minuto se chegou pedido do site, sem recarregar a página
   setInterval(async () => {

@@ -179,9 +179,18 @@ def resumo_home(session: Session, agora: datetime | None = None) -> dict:
     recebidos = recebimentos(session)
     do_mes = [r for r in recebidos if _mesmo_mes(r.data, agora)]
     de_hoje = [r for r in do_mes if r.data.date() == agora.date()]
+    # o mês anterior até o mesmo dia, para comparar o mês corrente de forma justa
+    ano, mes = _mes_anterior(agora.year, agora.month)
+    ate_dia = min(agora.day, calendar.monthrange(ano, mes)[1])
+    mes_anterior = [
+        r
+        for r in recebidos
+        if (r.data.year, r.data.month) == (ano, mes) and r.data.day <= ate_dia
+    ]
 
     return {
         "receita_mensal": round(sum(r.valor for r in do_mes), 2),
+        "receita_mes_anterior": round(sum(r.valor for r in mes_anterior), 2),
         "vendas_mes": len(_vendas(do_mes)),
         "receita_hoje": round(sum(r.valor for r in de_hoje), 2),
         "vendas_hoje": len(_vendas(de_hoje)),

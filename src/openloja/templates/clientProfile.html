@@ -1,83 +1,66 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>{{ loja_atual().nome }} · {{ cliente.nome }}</title>
-    {% include "_favicon.html" %}
-    <link rel="stylesheet" href="/theme.css">
-    <link rel="stylesheet" href="{{ static_url('homeStyle.css') }}">
-    <link rel="stylesheet" href="{{ static_url('dashboardStyle.css') }}">
-    <link rel="stylesheet" href="{{ static_url('clientStyle.css') }}">
-</head>
-<body>
-{% set loja = loja_atual() %}
-    <div class="container">
-        <header>
-            <div class="brand">
-                <div class="brand-icon">{{ cliente.nome[0]|upper }}</div>
-                <div class="brand-info">
-                    <h1>{{ cliente.nome }}</h1>
-                </div>
-            </div>
-            <nav class="action-buttons">
-                <a href="/clientes">&larr; Clientes</a>
-                {% include "_link_vendas.html" %}
-                <a href="/home">Home</a>
-            </nav>
-        </header>
+{% extends "_painel.html" %}
+{% set aba = "clientes" %}
+{% block titulo %}{{ cliente.nome }}{% endblock %}
 
-        <!-- Ficha -->
-        <div class="panel ficha-cliente">
-            <div class="ficha-topo">
+{% block conteudo %}
+        <a class="voltar" href="/clientes">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+            Clientes
+        </a>
+        <div class="ficha">
+            <div>
+                <h1>{{ cliente.nome }}</h1>
                 <div class="ficha-dados">
-                    <p>
+                    <span>
                         {% if cliente.usuario %}
                         <span class="tag tag-ok">Conta no site</span> login: <strong>{{ cliente.usuario }}</strong>
                         {% else %}
                         <span class="tag tag-info">Sem conta no site</span>
                         {% endif %}
-                    </p>
+                    </span>
                     {% if cliente.telefone %}
-                    <p>Telefone: <a href="{{ cliente.telefone|link_whatsapp }}" target="_blank" rel="noopener">{{ cliente.telefone|telefone }}</a></p>
-                    {% endif %}
-                    {% if cliente.observacoes %}
-                    <p class="ficha-observacoes">{{ cliente.observacoes }}</p>
+                    <a href="{{ cliente.telefone|link_whatsapp }}" target="_blank" rel="noopener" title="Abrir no WhatsApp">
+                        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20l1.2-4.2A8.5 8.5 0 1 1 20 11.5Z"/></svg>
+                        {{ cliente.telefone|telefone }}
+                    </a>
                     {% endif %}
                 </div>
-                <div class="ficha-botoes">
-                    <button type="button" class="secondary-btn" id="editar-ficha-btn">Editar ficha</button>
-                    <button type="button" class="secondary-btn danger-btn" id="excluir-cliente-btn">Excluir cliente</button>
-                </div>
+                {% if cliente.observacoes %}
+                <p class="ficha-observacoes">{{ cliente.observacoes }}</p>
+                {% endif %}
+            </div>
+            <div class="ficha-botoes">
+                <button type="button" class="secondary-btn" id="editar-ficha-btn">Editar ficha</button>
+                <button type="button" class="secondary-btn danger-btn" id="excluir-cliente-btn">Excluir cliente</button>
             </div>
         </div>
 
-        <!-- Cards de resumo -->
-        <div class="dashboard-grid resumo-cliente">
-            <div class="card">
-                <h2>Vendas</h2>
-                <div class="value">{{ total_pedidos }}</div>
+        <section class="metricas" aria-label="Resumo do cliente">
+            <div>
+                <div class="rotulo">Vendas</div>
+                <div class="valor">{{ total_pedidos }}</div>
                 <small>{{ total_pendentes }} pendente{{ "s" if total_pendentes != 1 }}</small>
             </div>
-            <div class="card">
-                <h2>Total Gasto</h2>
-                <div class="value">{{ total_gasto|moeda }}</div>
+            <div>
+                <div class="rotulo">Total gasto</div>
+                <div class="valor">{{ total_gasto|moeda }}</div>
                 <small>em compras concluídas</small>
             </div>
-            <div class="card{% if em_aberto > 0 %} card-devendo{% endif %}">
-                <h2>Em aberto</h2>
-                <div class="value">{{ em_aberto|moeda }}</div>
+            <div{% if em_aberto > 0 %} class="devendo"{% endif %}>
+                <div class="rotulo">Em aberto</div>
+                <div class="valor">{{ em_aberto|moeda }}</div>
                 <small>{{ "falta receber" if em_aberto > 0 else "nada a receber" }}</small>
             </div>
-        </div>
+        </section>
 
         <!-- Histórico de compras -->
-        <div class="panel">
-            <h2>Histórico de Compras</h2>
-
-            <div class="toolbar">
-                <input type="search" id="pedidos-search" placeholder="Buscar por produto..." aria-label="Buscar vendas">
-            </div>
+        <div class="section-header">
+            <h2>Histórico de compras</h2>
+        </div>
+        <div class="toolbar">
+            <input type="search" id="pedidos-search" placeholder="Buscar por produto" aria-label="Buscar vendas">
+        </div>
+        <div>
 
             <div class="table-wrapper">
                 <table class="data-table" id="pedidos-table">
@@ -86,9 +69,9 @@
                             <th>#</th>
                             <th>Data</th>
                             <th>Produtos</th>
-                            <th>Valor</th>
+                            <th class="num">Valor</th>
                             <th>Pagamento</th>
-                            <th>Status</th>
+                            <th>Situação</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -145,8 +128,10 @@
         </div>
 
         <!-- Juntar cadastros -->
-        <div class="panel">
+        <div class="section-header">
             <h2>Juntar cadastros</h2>
+        </div>
+        <div class="panel">
             {% if nomes_presenciais %}
             <form class="juntar-form" id="presenciais-form">
                 <label class="campo">
@@ -178,9 +163,9 @@
             <p class="field-hint">As vendas, pagamentos e avaliações do outro cliente passam para esta ficha, que mantém o nome "{{ cliente.nome }}"; o outro cadastro é apagado. {% if not cliente.usuario %}Se ele tiver conta no site, o login passa para esta ficha.{% endif %}</p>
             {% endif %}
         </div>
+{% endblock %}
 
-    </div>
-
+{% block depois %}
     {% include "_cliente_modal.html" %}
 
     <script type="application/json" id="cliente-dados">{{ {"id": cliente.id, "nome": cliente.nome, "telefone": cliente.telefone, "observacoes": cliente.observacoes}|tojson }}</script>
@@ -266,5 +251,4 @@
             filtrar();
         });
     </script>
-</body>
-</html>
+{% endblock %}

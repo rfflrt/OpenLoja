@@ -1,0 +1,67 @@
+{# Moldura das páginas do vendedor: barra do topo com a logo da loja, as abas
+   (no celular elas vão para o rodapé), "Ver loja", Configurações e Sair.
+   Cada página define {% set aba = "..." %} e preenche os blocos. #}
+{%- set loja = loja_atual() -%}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ loja.nome }} · {% block titulo %}{% endblock %}</title>
+    {% include "_favicon.html" %}
+    <link rel="preload" href="/static/fontes/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/theme.css">
+    <link rel="stylesheet" href="{{ static_url('painel.css') }}">
+    {% block estilos %}{% endblock %}
+</head>
+<body>
+    <header class="topbar">
+        <div class="topbar-in">
+            <a class="marca" href="/home">
+                {% if loja.logo %}
+                <img src="/static/{{ loja.logo }}" alt="">
+                {% else %}
+                <span class="monograma" aria-hidden="true">{{ loja.nome[0]|upper if loja.nome else "L" }}</span>
+                {% endif %}
+                <span>{{ loja.nome or "Minha loja" }}</span>
+            </a>
+            <nav class="abas" aria-label="Painel">
+                <a href="/home" {% if aba == "inicio" %}aria-current="page"{% endif %}>
+                    <svg class="ic" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg>
+                    <span>Início</span>
+                </a>
+                {% include "_link_vendas.html" %}
+                <a href="/stock" {% if aba == "estoque" %}aria-current="page"{% endif %}>
+                    <svg class="ic" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5Z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/></svg>
+                    <span>Estoque</span>
+                </a>
+                <a href="/clientes" {% if aba == "clientes" %}aria-current="page"{% endif %}>
+                    <svg class="ic" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18.5 14.5A6.5 6.5 0 0 1 21.5 20"/></svg>
+                    <span>Clientes</span>
+                </a>
+                <a href="/statistics" {% if aba == "estatisticas" %}aria-current="page"{% endif %}>
+                    <svg class="ic" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg>
+                    <span>Estatísticas</span>
+                </a>
+            </nav>
+            <div class="topbar-acoes">
+                <a class="secondary-btn btn-fantasma ver-loja" href="/homeCliente" title="Ver a loja como o cliente vê">
+                    <svg class="ic" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>
+                    <span>Ver loja</span>
+                </a>
+                <a class="btn-icone secondary-btn" href="/settings" title="Configurações" aria-label="Configurações" {% if aba == "configuracoes" %}aria-current="page"{% endif %}>
+                    <svg class="ic" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10"/><path d="M18 7h2"/><circle cx="16" cy="7" r="2"/><path d="M4 17h4"/><path d="M12 17h8"/><circle cx="10" cy="17" r="2"/></svg>
+                </a>
+                {# "Sair" fica só nas Configurações, longe dos cliques do dia a dia #}
+                {% if aba == "configuracoes" %}{% include "_sair.html" %}{% endif %}
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        {% block conteudo %}{% endblock %}
+    </main>
+
+    {% block depois %}{% endblock %}
+</body>
+</html>

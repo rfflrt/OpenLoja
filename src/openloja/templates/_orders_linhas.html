@@ -40,10 +40,10 @@
                             —
                             {% endif %}
                         </td>
-                        <td class="nowrap cel-num" data-rotulo="Valor">R$ {{ "%.2f"|format(r.valor) }}</td>
+                        <td class="nowrap cel-num" data-rotulo="Valor">{{ r.valor|moeda }}</td>
                         <td class="nowrap cel-num" data-rotulo="Valor efetivo">
                             {% if r.valor_efetivo is not none %}
-                            R$ {{ "%.2f"|format(r.valor_efetivo) }}
+                            {{ r.valor_efetivo|moeda }}
                             {% else %}
                             —
                             {% endif %}

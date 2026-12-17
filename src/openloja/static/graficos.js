@@ -31,12 +31,27 @@ function formatar(metrica, valor) {
 }
 
 // gráfico de linha de uma série só; destaque opcional de um ponto
-function graficoLinha(id, { labels, valores, metrica, destaque = -1, aoClicar, titulos }) {
+// "ate": último índice com dado (ex.: hoje no mês corrente); a linha para ali
+// em vez de cair a zero nos dias que ainda não chegaram.
+function graficoLinha(id, { labels, valores, metrica, destaque = -1, aoClicar, titulos, ate }) {
   const canvas = document.getElementById(id);
   if (!canvas || typeof Chart === "undefined") return;
+  if (ate !== undefined && ate >= 0) valores = valores.map((v, i) => (i > ate ? null : v));
 
   const primaria = cssVar("--cor-primaria", "#232978");
-  const tamanhoPonto = valores.map((_, i) => (i === destaque ? 7 : 4));
+  const texto = cssVar("--ink-3", "#6b7280");
+  const linhas = cssVar("--line", "#eceef6");
+  const fundo = cssVar("--surface", "#ffffff");
+
+  // área em degradê da cor da loja até transparente
+  const area = (contexto) => {
+    const { ctx, chartArea } = contexto.chart;
+    if (!chartArea) return comAlpha(primaria, 0.1);
+    const degrade = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+    degrade.addColorStop(0, comAlpha(primaria, 0.2));
+    degrade.addColorStop(1, comAlpha(primaria, 0));
+    return degrade;
+  };
 
   const dados = {
     labels,
@@ -46,17 +61,17 @@ function graficoLinha(id, { labels, valores, metrica, destaque = -1, aoClicar, t
         data: valores,
         borderColor: primaria,
         borderWidth: 2,
-        // área suave sob a linha, até o zero (o lucro pode ficar negativo)
-        backgroundColor: comAlpha(primaria, 0.08),
+        backgroundColor: area,
+        // área até o zero (o lucro pode ficar negativo)
         fill: "origin",
-        // retas entre os pontos: curvas suavizadas exageram os picos
-        tension: 0,
-        pointRadius: tamanhoPonto,
-        pointHoverRadius: valores.map((_, i) => (i === destaque ? 8 : 6)),
-        pointBackgroundColor: valores.map((_, i) => (i === destaque ? primaria : "#ffffff")),
-        pointBorderColor: primaria,
+        // curva que não passa dos pontos: suaviza sem inventar picos
+        cubicInterpolationMode: "monotone",
+        pointRadius: valores.map((_, i) => (i === destaque ? 5 : 0)),
+        pointHoverRadius: 5,
+        pointBackgroundColor: valores.map((_, i) => (i === destaque ? fundo : primaria)),
+        pointBorderColor: valores.map((_, i) => (i === destaque ? cssVar("--ink", "#111") : fundo)),
         pointBorderWidth: 2,
-        pointHitRadius: 14,
+        pointHitRadius: 16,
       },
     ],
   };
@@ -67,6 +82,9 @@ function graficoLinha(id, { labels, valores, metrica, destaque = -1, aoClicar, t
     graficos[id].update();
     return;
   }
+
+  Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+  Chart.defaults.font.size = 12.5;
 
   graficos[id] = new Chart(canvas, {
     type: "line",
@@ -85,22 +103,34 @@ function graficoLinha(id, { labels, valores, metrica, destaque = -1, aoClicar, t
         legend: { display: false },
         tooltip: {
           displayColors: false,
+          backgroundColor: cssVar("--ink", "#111"),
+          titleColor: fundo,
+          bodyColor: fundo,
+          padding: 10,
+          cornerRadius: 7,
+          titleFont: { weight: "500" },
+          bodyFont: { weight: "600" },
           callbacks: {
             title: (itens) => (titulos ? titulos(itens[0].dataIndex) : itens[0].label),
             label: (item) =>
-              ` ${NOMES_METRICA[graficos[id].$metrica]}: ${formatar(graficos[id].$metrica, item.parsed.y)}`,
+              `${NOMES_METRICA[graficos[id].$metrica]}: ${formatar(graficos[id].$metrica, item.parsed.y)}`,
           },
         },
       },
       scales: {
-        x: { grid: { display: false }, ticks: { color: "#6b7280", autoSkip: true, maxRotation: 0 } },
+        x: {
+          grid: { display: false },
+          border: { color: linhas },
+          ticks: { color: texto, autoSkip: true, maxRotation: 0, autoSkipPadding: 14 },
+        },
         y: {
           beginAtZero: true,
           border: { display: false },
-          grid: { color: "#eceef6" },
+          grid: { color: linhas },
           ticks: {
-            color: "#6b7280",
+            color: texto,
             precision: 0,
+            maxTicksLimit: 5,
             callback: (v) =>
               graficos[id]?.$metrica === "vendas"
                 ? numero.format(v)

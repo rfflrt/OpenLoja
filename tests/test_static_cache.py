@@ -11,7 +11,7 @@ def test_scripts_e_estilos_tem_versao_na_url(client):
     html = client.get("/orders").text
 
     assert re.search(r'src="/static/ordersScript\.js\?v=\d+"', html)
-    assert re.search(r'href="/static/ordersStyle\.css\?v=\d+"', html)
+    assert re.search(r'href="/static/painel\.css\?v=\d+"', html)
     assert (
         client.get(re.search(r"/static/ordersScript\.js\?v=\d+", html)[0]).status_code
         == 200

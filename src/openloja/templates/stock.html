@@ -1,37 +1,22 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>{{ loja_atual().nome }} · Estoque</title>
-    {% include "_favicon.html" %}
-    <link rel="stylesheet" href="/theme.css">
-    <link rel="stylesheet" href="{{ static_url('homeStyle.css') }}">
-    <link rel="stylesheet" href="{{ static_url('dashboardStyle.css') }}">
-    <link rel="stylesheet" href="{{ static_url('recorte.css') }}">
-</head>
-<body>
-{% set loja = loja_atual() %}
-    <div class="container">
-        <header>
-            <div class="brand">
-                <div class="brand-icon">{{ loja.nome[0]|upper if loja.nome else "S" }}</div>
-                <div class="brand-info">
-                    <h1>Estoque</h1>
-                </div>
+{% extends "_painel.html" %}
+{% set aba = "estoque" %}
+{% block titulo %}Estoque{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{{ static_url('recorte.css') }}">{% endblock %}
+
+{% block conteudo %}
+        <div class="cabecalho">
+            <div>
+                <h1>Estoque</h1>
+                <p class="sub">{{ total }} produto{{ "s" if total != 1 }}</p>
             </div>
-            <nav class="action-buttons">
-                <a href="/home">Home</a>
-                <a href="/statistics">Estatísticas</a>
-                {% include "_link_vendas.html" %}
-                <a href="/clientes">Clientes</a>
-                <a href="/settings">Configurações</a>
-            </nav>
-        </header>
+            <button type="button" id="add-product-btn" class="primary-btn">
+                <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                Adicionar produto
+            </button>
+        </div>
 
         <div class="toolbar">
-            <input type="search" id="stock-search" placeholder="Procurar por nome, categoria, descrição ou atributo..." autocomplete="off">
-            <button type="button" id="add-product-btn" class="primary-btn">+ Adicionar Produto</button>
+            <input type="search" id="stock-search" placeholder="Nome, categoria, descrição ou atributo" aria-label="Buscar produtos" autocomplete="off">
         </div>
 
         <div class="table-wrapper">
@@ -39,12 +24,12 @@
                 <thead>
                     <tr>
                         <th>Produto</th>
-                        <th>Estoque</th>
-                        <th>Preço</th>
-                        <th>Custo</th>
-                        <th>Lucro unitário</th>
-                        <th>Status</th>
-                        <th>Ações</th>
+                        <th class="num">Estoque</th>
+                        <th class="num">Preço</th>
+                        <th class="num">Custo</th>
+                        <th class="num">Lucro unitário</th>
+                        <th>Situação</th>
+                        <th class="th-acoes">Ações</th>
                     </tr>
                 </thead>
                 <tbody id="stock-linhas">
@@ -59,13 +44,13 @@
                 <span id="stock-carregando" hidden>Carregando…</span>
             </div>
         </div>
-    </div>
+{% endblock %}
 
+{% block depois %}
     {% include "_produto_modal.html" %}
 
     <script src="{{ static_url('recorte.js') }}"></script>
     <script src="{{ static_url('atributos.js') }}"></script>
     <script src="{{ static_url('produtoModal.js') }}"></script>
     <script src="{{ static_url('stockScript.js') }}"></script>
-</body>
-</html>
+{% endblock %}

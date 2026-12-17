@@ -178,7 +178,8 @@ def test_pagina_nao_repete_os_numeros_do_mes(cenario):
     # receita, vendas e ticket do mês ficam só em "Detalhes do mês"
     assert "Receita Mensal" not in pagina.text
     assert "Ticket médio" in pagina.text  # métrica do gráfico e dos detalhes
-    assert "Mais vendidos (desde o início)" in pagina.text
+    assert "<h2>Mais vendidos</h2>" in pagina.text
+    assert "desde o início" in pagina.text
 
 
 def test_mes_em_andamento_compara_com_mesmo_periodo_do_mes_anterior(cenario):

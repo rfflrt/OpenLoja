@@ -26,6 +26,7 @@
       valores: dados.dias[metrica],
       metrica,
       destaque: hoje.getDate() - 1, // hoje
+      ate: hoje.getDate() - 1,
       // clicar num dia abre as Estatísticas
       aoClicar: () => {
         window.location.href = "/statistics";

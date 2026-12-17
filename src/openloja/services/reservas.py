@@ -582,6 +582,20 @@ def pagina_visoes(
     return [visao_reserva(r, itens.get(r.id, [])) for r in pagina], len(reservas)
 
 
+def visoes_recentes(
+    session: Session, limite: int, so_novas: bool = False
+) -> list[dict]:
+    """As últimas vendas (ou só os pedidos do site ainda não vistos)."""
+    consulta = select(Reserva).options(
+        selectinload(Reserva.cliente), selectinload(Reserva.pagamentos)
+    )
+    if so_novas:
+        consulta = consulta.where(col(Reserva.nova))
+    reservas = session.exec(consulta.order_by(*ORDEM_PEDIDOS).limit(limite)).all()
+    itens = itens_por_reserva(session, (r.id for r in reservas))
+    return [visao_reserva(r, itens.get(r.id, [])) for r in reservas]
+
+
 def marcar_vistas(session: Session) -> None:
     for reserva in session.exec(select(Reserva).where(col(Reserva.nova))).all():
         reserva.nova = False
