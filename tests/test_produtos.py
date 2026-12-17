@@ -521,7 +521,8 @@ def test_vitrine_mostra_esgotados_no_fim_com_tag(client):
     cards = re.findall(r'<article class="product-card( esgotado)?">', html)
     assert cards == ["", " esgotado", " esgotado", " esgotado"]
     assert html.count(">Esgotado</span>") == 3
-    assert html.count("disabled") == 3
+    # esgotado não tem o botão de adicionar ao carrinho
+    assert html.count('class="buy-btn"') == 1
 
 
 def test_carrinho_recusa_produto_esgotado(client):

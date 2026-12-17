@@ -8,34 +8,35 @@ const checkoutBtn = document.querySelector(".checkout-btn");
 const botoes = document.querySelectorAll(".buy-btn");
 
 // Função auxiliar para atulizar o HTML e mostrar o carrinho ao clicar
+const formatoMoeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+const moeda = (valor) => formatoMoeda.format(valor);
+
 function mostrarCarrinho(itens) {
   const container = document.getElementById("cart-items");
 
-    container.innerHTML = "";
-    
-  itens.forEach((item) => {
-    container.innerHTML += `
-            <div class="cart-item">
-                
-                <img src="/static/${escapeHtml(item.imagem)}" alt="${escapeHtml(item.nome)}">
+  if (!itens.length) {
+    container.innerHTML = `<p class="cart-vazio">Seu carrinho está vazio.</p>`;
+    checkoutBtn.disabled = true;
+    return;
+  }
+  checkoutBtn.disabled = false;
 
+  container.innerHTML = itens
+    .map(
+      (item) => `
+            <div class="cart-item">
+                <img src="/static/${escapeHtml(item.imagem)}" alt="">
                 <div class="cart-info">
                     <h4>${escapeHtml(item.nome)}</h4>
-
-                    <span>Quantidade: ${item.quantidade}</span>
-
-                    <span>R$ ${item.preco.toFixed(2)}</span>
+                    <span>${item.quantidade} × ${moeda(item.preco)}</span>
                 </div>
-
-                <button
-                    class="remove-item"
-                    data-id="${item.id}">
-                    <i class="fas fa-trash"></i>
-                </button>
-
-            </div>
-        `;
-  });
+                <div class="cart-direita">
+                    <strong>${moeda(item.preco * item.quantidade)}</strong>
+                    <button class="remove-item" data-id="${item.id}">Remover</button>
+                </div>
+            </div>`,
+    )
+    .join("");
 }
 
 document.addEventListener("click", async function (e) {
@@ -72,7 +73,7 @@ async function carregarCarrinho() {
     const carrinho = await response.json();
 
     document.getElementById("cart-total").textContent =
-      `R$ ${carrinho.total.toFixed(2)}`;
+      moeda(carrinho.total);
 
     mostrarCarrinho(carrinho.itens);
 
@@ -93,7 +94,7 @@ async function carregarCarrinho() {
     );
 
     document.getElementById("cart-total").textContent =
-      `R$ ${total.toFixed(2)}`;
+      moeda(total);
 
     const quantidade = carrinho.reduce(
       (soma, item) => soma + item.quantidade,
@@ -125,24 +126,41 @@ async function sincronizarCarrinho() {
   localStorage.removeItem("carrinho");
 }
 
+async function abrirCarrinho() {
+  cartOverlay.classList.add("active");
+  document.body.classList.add("sem-rolagem");
+  await carregarCarrinho();
+  closeCart.focus();
+}
+
+function fecharCarrinho() {
+  cartOverlay.classList.remove("active");
+  document.body.classList.remove("sem-rolagem");
+}
+
 // Função para abrir a aba do carrinho
 openCart.addEventListener("click", async function (e) {
   e.preventDefault();
-  cartOverlay.classList.add("active");
-  await carregarCarrinho();
+  await abrirCarrinho();
 });
 
 // Função para fechar a aba do carrinho
-closeCart.addEventListener("click", function () {
-  cartOverlay.classList.remove("active");
-});
+closeCart.addEventListener("click", fecharCarrinho);
 
 // Função para fechar a aba do carrinho se clicar fora do overlay
 cartOverlay.addEventListener("click", function (e) {
-  if (e.target === cartOverlay) {
-    cartOverlay.classList.remove("active");
-  }
+  if (e.target === cartOverlay) fecharCarrinho();
 });
+
+document.addEventListener("keydown", function (e) {
+  if (e.key === "Escape" && cartOverlay.classList.contains("active")) fecharCarrinho();
+});
+
+// vindo de outra página da loja pelo ícone do carrinho (/homeCliente#carrinho)
+if (location.hash === "#carrinho") {
+  history.replaceState(null, "", location.pathname + location.search);
+  abrirCarrinho();
+}
 
 // Número de WhatsApp da loja, com código do país e DDD (ex: 55 11 999999999)
 const NUMERO_WHATSAPP_LOJA = WHATSAPP_LOJA.replace(/\D/g, "");
@@ -152,10 +170,10 @@ function montarResumoWhatsApp(dados) {
   let mensagem = `Olá! Gostaria de confirmar meu pedido #${dados.reserva_id}:\n\n`;
 
   dados.itens.forEach((item) => {
-    mensagem += `• ${item.quantidade}x ${item.nome} - R$ ${item.preco.toFixed(2)}\n`;
+    mensagem += `• ${item.quantidade}x ${item.nome} - ${moeda(item.preco)}\n`;
   });
 
-  mensagem += `\nTotal: R$ ${dados.total.toFixed(2)}`;
+  mensagem += `\nTotal: ${moeda(dados.total)}`;
 
   return mensagem;
 }
@@ -236,7 +254,36 @@ document.addEventListener("click", async function (e) {
   if (quantidadeId) {
     quantidadeId.value = 1;
   }
+
+  avisarNoCarrinho(botao.dataset.nome);
 });
+
+// aviso rápido embaixo da tela: "X no carrinho · Ver carrinho"
+let esperaAviso;
+function avisarNoCarrinho(nome) {
+  let aviso = document.getElementById("aviso-carrinho");
+  if (!aviso) {
+    aviso = document.createElement("div");
+    aviso.id = "aviso-carrinho";
+    aviso.className = "aviso";
+    aviso.setAttribute("role", "status");
+    document.body.appendChild(aviso);
+  }
+  aviso.innerHTML = `<span>${escapeHtml(nome)} no carrinho</span><button type="button">Ver carrinho</button>`;
+  aviso.querySelector("button").onclick = () => {
+    aviso.classList.remove("visivel");
+    abrirCarrinho();
+  };
+  aviso.classList.add("visivel");
+  clearTimeout(esperaAviso);
+  esperaAviso = setTimeout(() => aviso.classList.remove("visivel"), 3500);
+
+  const contador = document.getElementById("open-cart");
+  contador.animate?.(
+    [{ transform: "scale(1)" }, { transform: "scale(1.15)" }, { transform: "scale(1)" }],
+    { duration: 380, easing: "cubic-bezier(.16,1,.3,1)" },
+  );
+}
 
 // Função auxiliar para adicionar no carrinho local se o usuário estiver deslogado
 function adicionarCarrinhoLocal(botao) {

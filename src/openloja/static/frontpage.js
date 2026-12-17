@@ -99,6 +99,10 @@ async function carregarProdutos({ substituir }) {
         carregados += dados.quantidade;
     }
     totalProdutos = dados.total;
+    const contagem = document.querySelector(".vitrine-contagem");
+    if (contagem) {
+        contagem.textContent = `${totalProdutos} ${totalProdutos === 1 ? "produto" : "produtos"}`;
+    }
     mensagem.style.display = carregados ? "none" : "block";
     // a tela ainda não encheu: o rodapé continua visível, então busca mais
     carregarMaisSeVisivel();
@@ -277,43 +281,35 @@ async function abrirProduto(id, { historico = true } = {}){
     const avaliacoesResponse = await fetch( `/produtos/${id}/avaliacoes` );
     const avaliacoes = await avaliacoesResponse.json();
 
+    const estrelas = (nota) =>
+        `<span class="estrelas" aria-label="${nota} de 5">${"★".repeat(nota)}<span class="estrelas-vazias">${"★".repeat(5 - nota)}</span></span>`;
+
     let avaliacoesHTML = "";
+    let resumoAvaliacoes = `<p class="avaliacoes-vazio">Nenhuma avaliação ainda.</p>`;
 
-    if (avaliacoes.length === 0) {
-	avaliacoesHTML = `<p>Nenhuma avaliação ainda.</p> `;
-    } else {
+    if (avaliacoes.length > 0) {
+        const media = avaliacoes.reduce((soma, a) => soma + a.nota, 0) / avaliacoes.length;
+        resumoAvaliacoes = `
+            <div class="avaliacoes-media">${media.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}</div>
+            ${estrelas(Math.round(media))}
+            <p class="avaliacoes-total">${avaliacoes.length} ${avaliacoes.length === 1 ? "avaliação" : "avaliações"}</p>`;
 
-	avaliacoesHTML = avaliacoes.map(avaliacao => {
+        avaliacoesHTML = avaliacoes.map(avaliacao => {
+            const horario = String(avaliacao.horario).padStart(4, "0");
+            const hora = horario.slice(0, 2);
+            const minuto = horario.slice(2, 4);
+            const dia = String(avaliacao.dia).padStart(2, "0");
+            const mes = String(avaliacao.mes).padStart(2, "0");
 
-	    const horario = String(avaliacao.horario).padStart(4, "0");
-	    const hora = horario.slice(0, 2);
-	    const minuto = horario.slice(2, 4);
-	    
-	    return `
-
+            return `
             <div class="avaliacao">
-                <h3>
-                    ${escapeHtml(avaliacao.cliente)}
-                </h3>
-
-                <p>
-                    Nota: ${avaliacao.nota}/5
-                </p>
-                
-                <br>
-                <p>
-                    ${escapeHtml(avaliacao.texto)}
-                </p>
-                <br>
- 
-                <small>
-                    ${avaliacao.dia}/${avaliacao.mes}/${avaliacao.ano} às ${hora}:${minuto}
-                </small>
-            </div>
-
-        `;
-
-	}).join("");
+                <div class="avaliacao-topo">
+                    <span><b>${escapeHtml(avaliacao.cliente)}</b> ${estrelas(avaliacao.nota)}</span>
+                    <small>${dia}/${mes}/${avaliacao.ano} às ${hora}:${minuto}</small>
+                </div>
+                ${avaliacao.texto ? `<p>${escapeHtml(avaliacao.texto)}</p>` : ""}
+            </div>`;
+        }).join("");
     }
 
     if (!produtoAberto()) rolagemDaLista = window.scrollY;
@@ -329,115 +325,78 @@ async function abrirProduto(id, { historico = true } = {}){
     window.scrollTo(0, 0);
 
     
+    const preco = Number(produto.preco).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    const estoque = produto.quantidade_em_estoque;
+
     view.innerHTML = `
-
-        <button id="voltar-catalogo">
-            ← Voltar
-        </button>
-
+        <nav class="crumb">
+            <button id="voltar-catalogo" type="button">← Loja</button>
+            ${produto.categoria ? `<span>/ ${escapeHtml(produto.categoria)}</span>` : ""}
+        </nav>
 
         <section class="product-detail">
-
             <div class="product-detail-image" id="galeria-produto"></div>
 
-
             <div class="product-detail-info">
-
-                <h1>
-                    ${escapeHtml(produto.nome)}
-                </h1>
-
-
-                <p class="product-detail-price">
-                    ${Number(produto.preco).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                </p>
-
                 ${produto.categoria ? `<p class="product-detail-category">${escapeHtml(produto.categoria)}</p>` : ""}
+                <h1>${escapeHtml(produto.nome)}</h1>
+                <p class="product-detail-price">${preco}</p>
+
+                <p class="product-detail-estoque">
+                    ${esgotado
+                        ? `<span class="tag tag-danger">Esgotado</span>`
+                        : `<span class="tag tag-ok">Disponível</span> ${estoque} ${estoque === 1 ? "unidade" : "unidades"}`}
+                </p>
 
                 ${produto.descricao ? `<p class="product-detail-description">${escapeHtml(produto.descricao)}</p>` : ""}
 
                 ${atributosHTML(produto.atributos)}
 
-                ${esgotado ? `
-                <p class="product-detail-esgotado">Esgotado</p>
-                ` : `
-                <p>
-                    Disponível:
-                    ${produto.quantidade_em_estoque}
-                </p>
-
-                <label>
-                    Quantidade
-                </label>
-
-                <input
-                    id="quantidade"
-                    type="number"
-                    inputmode="numeric"
-                    value="1"
-                    min="1"
-                    max="${produto.quantidade_em_estoque}"
-                >
-                `}
-
-                <button
-                    class="buy-btn"
-                    data-id="${produto.id}"
-                    data-nome="${escapeHtml(produto.nome)}"
-                    data-preco="${produto.preco}"
-                    data-imagem="${escapeHtml(produto.imagem_miniatura || produto.imagem)}"
-                    ${esgotado ? "disabled" : ""}>
-                    ${esgotado ? "Esgotado" : "Adicionar ao Carrinho"}
-                </button>
-
-
+                <div class="comprar">
+                    ${esgotado ? "" : `
+                    <label class="comprar-qtd">
+                        <span>Quantidade</span>
+                        <input id="quantidade" type="number" inputmode="numeric" value="1" min="1" max="${estoque}">
+                    </label>`}
+                    <button
+                        class="buy-btn primary-btn"
+                        data-id="${produto.id}"
+                        data-nome="${escapeHtml(produto.nome)}"
+                        data-preco="${produto.preco}"
+                        data-imagem="${escapeHtml(produto.imagem_miniatura || produto.imagem)}"
+                        ${esgotado ? "disabled" : ""}>
+                        ${esgotado ? "Esgotado" : "Adicionar ao carrinho"}
+                    </button>
+                </div>
             </div>
-
         </section>
 
         <section class="avaliacoes">
-
-            <h2>Avaliações</h2>
-
-            <div class="lista-avaliacoes">
-                ${avaliacoesHTML}
+            <div class="avaliacoes-resumo">
+                <h2>Avaliações</h2>
+                ${resumoAvaliacoes}
             </div>
 
-            <div class="nova-avaliacao">
+            <div>
+                <div class="lista-avaliacoes">${avaliacoesHTML}</div>
 
-                <h2>Faça sua Avaliação!</h2>
-
-                <label for="nota">
-                    Nota
-                </label> 
-
-                <select id="nota">
-                    <option value="5">5 - Excelente</option>
-                    <option value="4">4 - Muito bom</option>
-                    <option value="3">3 - Bom</option>
-                    <option value="2">2 - Ruim</option>
-                    <option value="1">1 - Muito ruim</option>
-                    <option value="0">0 - Péssimo</option>
-                </select>
-
-
-                <label for="texto-avaliacao">
-                    Sua avaliação
-                </label>
-
-                <textarea
-                   id="texto-avaliacao"
-                   placeholder="Escreva sua avaliação..."
-                ></textarea>
-
-
-                <button id="enviar-avaliacao">
-                    Enviar avaliação
-                </button>
+                <form class="nova-avaliacao" onsubmit="event.preventDefault()">
+                    <h3>Avaliar este produto</h3>
+                    <label for="nota">Nota</label>
+                    <select id="nota">
+                        <option value="5">5 · Excelente</option>
+                        <option value="4">4 · Muito bom</option>
+                        <option value="3">3 · Bom</option>
+                        <option value="2">2 · Ruim</option>
+                        <option value="1">1 · Muito ruim</option>
+                        <option value="0">0 · Péssimo</option>
+                    </select>
+                    <label for="texto-avaliacao">Comentário</label>
+                    <textarea id="texto-avaliacao" rows="3" placeholder="O que achou do produto?"></textarea>
+                    <button id="enviar-avaliacao" class="secondary-btn" type="submit">Enviar avaliação</button>
+                </form>
             </div>
-
         </section>
-
     `;
 
     montarGaleria(
@@ -481,7 +440,10 @@ async function abrirProduto(id, { historico = true } = {}){
 
 
         if (response.ok) {
-            alert("Avaliação enviada!");
+            // mostra a avaliação na lista, sem sair do lugar
+            const rolagem = window.scrollY;
+            await abrirProduto(produto.id, { historico: false });
+            window.scrollTo(0, rolagem);
         } else {
             const erro = await response.json().catch(() => ({}));
             const detalhe = typeof erro.detail === "string" ? erro.detail : "";

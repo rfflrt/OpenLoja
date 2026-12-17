@@ -6,7 +6,7 @@ const bannerInput = document.getElementById("banner");
 const logoPreview = document.getElementById("logo-preview");
 const bannerPreview = document.getElementById("banner-preview");
 
-// mesma proporção do .about-hero em aboutStyle.css
+// mesma proporção do .about-hero em loja.css
 const PROPORCAO_BANNER = 3;
 
 window.addEventListener("DOMContentLoaded", async () => {

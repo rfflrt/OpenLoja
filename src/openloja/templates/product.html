@@ -1,122 +1,129 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>{{ loja_atual().nome }} · {{ produto.nome }}</title>
-{% include "_favicon.html" %}
-<link rel="stylesheet" href="/theme.css">
-<link rel="stylesheet" href="{{ static_url('homeStyle.css') }}">
-<link rel="stylesheet" href="{{ static_url('dashboardStyle.css') }}">
-<link rel="stylesheet" href="{{ static_url('productStyle.css') }}">
-<link rel="stylesheet" href="{{ static_url('galeria.css') }}">
-<link rel="stylesheet" href="{{ static_url('recorte.css') }}">
-</head>
-<body>
+{#- Página do produto: o vendedor a vê dentro do painel (com editar, duplicar
+    e remover); o cliente, dentro da loja. -#}
+{% extends "_painel.html" if vendedor else "_loja.html" %}
+{% set aba = "estoque" if vendedor else "loja" %}
+{% block titulo %}{{ loja_atual().nome }} · {{ produto.nome }}{% endblock %}
 
-<main class="product-page">
-<div class="breadcrumb">
+{% block estilos %}
 {% if vendedor %}
-<a href="/home">Home</a> / <a href="/stock">Estoque</a> / <span>{{ produto.nome }}</span>
-{% else %}
-<a href="/homeCliente">Loja</a> / <span>{{ produto.nome }}</span>
+<link rel="stylesheet" href="{{ static_url('loja.css') }}">
+<link rel="stylesheet" href="{{ static_url('recorte.css') }}">
 {% endif %}
-</div>
+<link rel="stylesheet" href="{{ static_url('galeria.css') }}">
+{% endblock %}
+
+{% block conteudo %}
+<nav class="crumb">
+    {% if vendedor %}
+    <a href="/home">Início</a> / <a href="/stock">Estoque</a> / <span>{{ produto.nome }}</span>
+    {% else %}
+    <a href="/homeCliente">Loja</a> / <span>{{ produto.nome }}</span>
+    {% endif %}
+</nav>
 
 <section class="product-detail">
-<div
-    class="product-detail-image"
-    id="galeria-produto"
-    data-fotos='{{ fotos|map(attribute="url")|list|tojson }}'
-    data-miniaturas='{{ fotos|map(attribute="miniatura")|list|tojson }}'
-    data-nome="{{ produto.nome }}"></div>
+    <div
+        class="product-detail-image"
+        id="galeria-produto"
+        data-fotos='{{ fotos|map(attribute="url")|list|tojson }}'
+        data-miniaturas='{{ fotos|map(attribute="miniatura")|list|tojson }}'
+        data-nome="{{ produto.nome }}"></div>
 
-<div class="product-detail-info">
-<h1>{{ produto.nome }}</h1>
+    <div class="product-detail-info">
+        {% if produto.categoria %}<p class="product-detail-category">{{ produto.categoria }}</p>{% endif %}
+        <h1>{{ produto.nome }}</h1>
+        <p class="product-detail-price">{{ produto.preco|moeda }}</p>
 
-<p class="product-detail-price">{{ produto.preco|moeda }}</p>
-
-<p class="product-detail-estoque">
-    {% if produto.quantidade_em_estoque == 0 %}
-    <span class="status status-esgotado">Esgotado</span>
-    {% else %}
-    {% set baixo = produto.quantidade_em_estoque <= ESTOQUE_BAIXO %}
-    <span class="status {{ 'status-baixo' if baixo else 'status-ok' }}">
-        {{ "Estoque baixo" if baixo else "Em estoque" }}
-    </span>
-    <span class="estoque-qtd">· {{ produto.quantidade_em_estoque }} {{ "unidade" if produto.quantidade_em_estoque == 1 else "unidades" }}</span>
-    {% endif %}
-</p>
-
-{% if produto.categoria %}
-<p class="product-detail-category">
-    <strong>Categoria:</strong> {{ produto.categoria }}
-</p>
-{% endif %}
-
-{% set atributos = produto.lista_atributos|groupby("atributo") %}
-{% if atributos %}
-<dl class="product-detail-atributos">
-    {% for nome, pares in atributos %}
-    <div><dt>{{ nome }}</dt><dd>{{ pares|map(attribute="valor")|join(", ") }}</dd></div>
-    {% endfor %}
-</dl>
-{% endif %}
-
-{% if produto.descricao %}
-<div class="product-detail-description">
-    <h3>Descrição</h3>
-    <p>{{ produto.descricao }}</p>
-</div>
-{% endif %}
-
-
-{% if vendedor %}
-<div class="owner-actions">
-<button
-type="button"
-id="edit-product-btn"
-class="primary-btn"
-data-id="{{ produto.id }}"
-data-nome="{{ produto.nome }}"
-data-descricao="{{ produto.descricao }}"
-data-categoria="{{ produto.categoria }}"
-data-atributos='{{ produto.lista_atributos|tojson }}'
-data-quantidade="{{ produto.quantidade_em_estoque }}"
-data-preco="{{ produto.preco }}"
-{% if mostrar_custo %}data-custo="{{ produto.preco_custo }}"{% endif %}
->
-    Editar Produto
-</button>
-<button type="button" id="duplicate-product-btn" class="secondary-btn" data-id="{{ produto.id }}"
-        title="Cria uma cópia para cadastrar outra variação (cor, tamanho...)">
-    Duplicar
-</button>
-<button type="button" id="delete-product-btn" class="secondary-btn danger-btn-solid" data-id="{{ produto.id }}">
-                        Remover Produto
-</button>
-</div>
-{% endif %}
-</div>
-</section>
-
-<section class="reviews-section">
-<h2>Avaliações</h2>
-<!-- BACKEND LOOP (Jinja2) -->
-            {% for avaliacao in avaliacoes %}
-<div class="review-card">
-<div class="review-header">
-<span class="review-stars">{{ "★" * avaliacao.nota }}{{ "☆" * (5 - avaliacao.nota) }}</span>
-<span class="review-date">{{ avaliacao.dia }}/{{ avaliacao.horario }}</span>
-</div>
-<p class="review-text">{{ avaliacao.texto }}</p>
-</div>
+        <p class="product-detail-estoque">
+            {% if produto.quantidade_em_estoque == 0 %}
+            <span class="tag tag-danger">Esgotado</span>
             {% else %}
-<p class="empty-message">Ainda não há avaliações para este produto.</p>
-            {% endfor %}
-</section>
-</main>
+            {% set baixo = produto.quantidade_em_estoque <= ESTOQUE_BAIXO %}
+            <span class="tag {{ 'tag-warning' if baixo else 'tag-ok' }}">{{ "Estoque baixo" if baixo else "Em estoque" }}</span>
+            <span class="estoque-qtd">{{ produto.quantidade_em_estoque }} {{ "unidade" if produto.quantidade_em_estoque == 1 else "unidades" }}</span>
+            {% endif %}
+        </p>
 
+        {% if produto.descricao %}
+        <p class="product-detail-description">{{ produto.descricao }}</p>
+        {% endif %}
+
+        {% set atributos = produto.lista_atributos|groupby("atributo") %}
+        {% if atributos %}
+        <dl class="product-detail-atributos">
+            {% for nome, pares in atributos %}
+            <div><dt>{{ nome }}</dt><dd>{{ pares|map(attribute="valor")|join(", ") }}</dd></div>
+            {% endfor %}
+        </dl>
+        {% endif %}
+
+        {% if vendedor %}
+        <div class="dono-acoes">
+            <small>Só você vê estas ações</small>
+            <button
+                type="button"
+                id="edit-product-btn"
+                class="primary-btn"
+                data-id="{{ produto.id }}"
+                data-nome="{{ produto.nome }}"
+                data-descricao="{{ produto.descricao }}"
+                data-categoria="{{ produto.categoria }}"
+                data-atributos='{{ produto.lista_atributos|tojson }}'
+                data-quantidade="{{ produto.quantidade_em_estoque }}"
+                data-preco="{{ produto.preco }}"
+                {% if mostrar_custo %}data-custo="{{ produto.preco_custo }}"{% endif %}>
+                Editar produto
+            </button>
+            <button type="button" id="duplicate-product-btn" class="secondary-btn" data-id="{{ produto.id }}"
+                    title="Cria uma cópia para cadastrar outra variação (cor, tamanho...)">
+                Duplicar
+            </button>
+            <button type="button" id="delete-product-btn" class="secondary-btn danger-btn" data-id="{{ produto.id }}">
+                Remover
+            </button>
+        </div>
+        {% else %}
+        <div class="comprar">
+            <a class="primary-btn buy-btn" href="/homeCliente#produto-{{ produto.id }}">
+                {{ "Esgotado" if produto.quantidade_em_estoque == 0 else "Comprar na loja" }}
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</section>
+
+<section class="avaliacoes">
+    <div class="avaliacoes-resumo">
+        <h2>Avaliações</h2>
+        {% if avaliacoes %}
+        {% set media = (avaliacoes|sum(attribute="nota")) / (avaliacoes|length) %}
+        <div class="avaliacoes-media">{{ ("%.1f"|format(media)).replace(".", ",") }}</div>
+        {% set cheias = media|round|int %}
+        <span class="estrelas">{{ "★" * cheias }}<span class="estrelas-vazias">{{ "★" * (5 - cheias) }}</span></span>
+        <p class="avaliacoes-total">{{ avaliacoes|length }} {{ "avaliação" if avaliacoes|length == 1 else "avaliações" }}</p>
+        {% else %}
+        <p class="avaliacoes-vazio">Ainda não há avaliações para este produto.</p>
+        {% endif %}
+    </div>
+
+    <div class="lista-avaliacoes">
+        {% for avaliacao in avaliacoes %}
+        <div class="avaliacao">
+            <div class="avaliacao-topo">
+                <span>
+                    <b>{{ avaliacao.cliente.nome if avaliacao.cliente else "Cliente" }}</b>
+                    <span class="estrelas">{{ "★" * avaliacao.nota }}<span class="estrelas-vazias">{{ "★" * (5 - avaliacao.nota) }}</span></span>
+                </span>
+                <small>{{ "%02d/%02d/%d"|format(avaliacao.dia, avaliacao.mes, avaliacao.ano) }} às {{ "%02d:%02d"|format(avaliacao.horario // 100, avaliacao.horario % 100) }}</small>
+            </div>
+            {% if avaliacao.texto %}<p>{{ avaliacao.texto }}</p>{% endif %}
+        </div>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}
+
+{% block depois %}
 <script src="{{ static_url('galeria.js') }}"></script>
 <script src="{{ static_url('productScript.js') }}"></script>
 
@@ -128,5 +135,4 @@ data-preco="{{ produto.preco }}"
 <script src="{{ static_url('produtoModal.js') }}"></script>
 <script src="{{ static_url('productEdicao.js') }}"></script>
 {% endif %}
-</body>
-</html>
+{% endblock %}

@@ -1,6 +1,6 @@
 // "Receber pagamento" de uma venda fiado: valor e dia em que o dinheiro
 // entrou. Usado nos Pedidos e na ficha do cliente. Precisa dos estilos de
-// .modal (dashboardStyle.css).
+// .modal (painel.css).
 
 const _moedaPagamento = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 

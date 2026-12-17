@@ -1,113 +1,96 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>{{ loja_atual().nome }} · Minha Conta</title>
-    {% include "_favicon.html" %}
-    <link rel="stylesheet" href="/theme.css">
-    <link rel="stylesheet" href="{{ static_url('homeStyle.css') }}">
-    <link rel="stylesheet" href="{{ static_url('dashboardStyle.css') }}">
-    <link rel="stylesheet" href="{{ static_url('clientStyle.css') }}">
-</head>
-<body>
-{% set loja = loja_atual() %}
-    <div class="container">
-        <header>
-            <div class="brand">
-                <div class="brand-icon">{{ loja.nome[0]|upper if loja.nome else "S" }}</div>
-                <div class="brand-info">
-                    <h1>Minha Conta</h1>
-                    <p>Bem-vindo, {{ cliente.nome }}</p>
-                </div>
-            </div>
-            <nav class="action-buttons">
-                <a href="/homeCliente">Loja</a>
-                {% include "_sair.html" %}
-            </nav>
-        </header>
+{% extends "_loja.html" %}
+{% set usuario = cliente %}
+{% block titulo %}{{ loja_atual().nome }} · Minha conta{% endblock %}
+{% block main_classe %} conta{% endblock %}
 
-        <!-- Cards de resumo -->
-        <div class="dashboard-grid">
-            <div class="card">
-                <h2>Pedidos</h2>
-                <div class="value">{{ total_pedidos }}</div>
-                <small>pedidos realizados</small>
-            </div>
-            <div class="card">
-                <h2>Pendentes</h2>
-                <div class="value">{{ total_pendentes }}</div>
-                <small>aguardando conclusão</small>
-            </div>
-            {% if em_aberto > 0 %}
-            <div class="card card-devendo">
-                <h2>A pagar</h2>
-                <div class="value">{{ em_aberto|moeda }}</div>
-                <small>em compras já entregues</small>
-            </div>
-            {% endif %}
-        </div>
-
-        <!-- Tabela de pedidos do cliente -->
-        <div class="panel">
-            <h2>Meus Pedidos</h2>
-
-            <div class="toolbar">
-                <input type="text" id="pedidos-search" placeholder="Buscar por produto...">
-            </div>
-
-            <div class="table-wrapper">
-                <table class="data-table" id="pedidos-table">
-                    <thead>
-                        <tr>
-                            <th>#</th>
-                            <th>Produtos</th>
-                            <th>Valor</th>
-                            <th>Status</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <!-- BACKEND LOOP (Jinja2) -->
-                        {% for r in reservas %}
-                        <tr data-id="{{ r.id }}">
-                            <td>{{ r.id }}</td>
-                            <td>
-                                {% if r.itens %}
-                                {% for item in r.itens %}{{ item.nome }} ({{ item.quantidade }}x){% if not loop.last %}, {% endif %}{% endfor %}
-                                {% else %}
-                                —
-                                {% endif %}
-                            </td>
-                            <td>
-                                {% if r.valor_efetivo is not none %}
-                                R$ {{ "%.2f"|format(r.valor_efetivo) }}
-                                {% else %}
-                                R$ {{ "%.2f"|format(r.valor) }}
-                                {% endif %}
-                            </td>
-                            <td>
-                                {% if r.concluida %}
-                                <span class="tag tag-ok">Concluída</span>
-                                {% if r.em_aberto > 0 %}
-                                <span class="tag tag-danger">Falta pagar {{ r.em_aberto|moeda }}</span>
-                                {% endif %}
-                                {% else %}
-                                <span class="tag tag-warning">Pendente</span>
-                                {% endif %}
-                            </td>
-                        </tr>
-                        {% else %}
-                        <tr>
-                            <td colspan="4" class="empty-row">Nenhum pedido realizado ainda.</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
+{% block conteudo %}
+<div class="cabecalho">
+    <div>
+        <h1>Olá, {{ cliente.nome }}</h1>
+        <p class="sub">Minha conta</p>
     </div>
+    <div class="cabecalho-acoes">
+        <form method="post" action="/sair">
+            <button type="submit" class="secondary-btn">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+                Sair
+            </button>
+        </form>
+    </div>
+</div>
 
-    <script src="{{ static_url('clientScript.js') }}"></script>
-</body>
-</html>
+<section class="metricas">
+    <div>
+        <div class="rotulo">Pedidos</div>
+        <div class="valor">{{ total_pedidos }}</div>
+        <small>pedidos realizados</small>
+    </div>
+    <div>
+        <div class="rotulo">Pendentes</div>
+        <div class="valor">{{ total_pendentes }}</div>
+        <small>aguardando a loja</small>
+    </div>
+    {% if em_aberto > 0 %}
+    <div class="devendo">
+        <div class="rotulo">A pagar</div>
+        <div class="valor">{{ em_aberto|moeda }}</div>
+        <small>em compras já entregues</small>
+    </div>
+    {% endif %}
+</section>
+
+<div class="section-header">
+    <h2>Meus pedidos</h2>
+</div>
+<div class="toolbar">
+    <input type="search" id="pedidos-search" placeholder="Buscar por produto" aria-label="Buscar por produto">
+</div>
+
+<div class="table-wrapper">
+    <table class="data-table" id="pedidos-table">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Produtos</th>
+                <th class="num">Valor</th>
+                <th>Situação</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in reservas %}
+            <tr data-id="{{ r.id }}">
+                <td class="cel-id">{{ r.id }}</td>
+                <td class="cel-prod">
+                    {% if r.itens %}
+                    {% for item in r.itens %}{{ item.nome }} ({{ item.quantidade }}x){% if not loop.last %}, {% endif %}{% endfor %}
+                    {% else %}
+                    —
+                    {% endif %}
+                </td>
+                <td class="num nowrap cel-valor">
+                    {{ (r.valor_efetivo if r.valor_efetivo is not none else r.valor)|moeda }}
+                </td>
+                <td class="cel-status">
+                    {% if r.concluida %}
+                    <span class="tag tag-ok">Concluída</span>
+                    {% if r.em_aberto > 0 %}
+                    <span class="tag tag-danger">Falta pagar {{ r.em_aberto|moeda }}</span>
+                    {% endif %}
+                    {% else %}
+                    <span class="tag tag-warning">Pendente</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="4" class="empty-row">Nenhum pedido realizado ainda.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
+
+{% block depois %}
+<script src="{{ static_url('clientScript.js') }}"></script>
+{% endblock %}

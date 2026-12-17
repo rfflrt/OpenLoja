@@ -1,42 +1,30 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{{ loja_atual().nome }}</title>
-  {% include "_favicon.html" %}
-  <link rel="stylesheet" href="/theme.css">
-  <link rel="stylesheet" href="{{ static_url('login.css') }}">
-  
-</head>
-<body>
-  <div id="container">
-    
-    <div id="title">
-      {% if loja and loja.logo %}
-      <img src="/static/{{ loja.logo }}" alt="{{ loja.nome }}" id="icone">
-      {% else %}
-      <img src="" id="icone"> </img>
-      {% endif %}
-      
-      <h1>Faça login</h1>
-    </div>
-    
-    <div>
-      <form onsubmit="event.preventDefault(); login()">
-	<input type="text" id="usuario" autocomplete="username" autocapitalize="none" autofocus placeholder="Usuario">
-	<input type="password" id="senha" autocomplete="current-password" placeholder="Senha"> 
+{% extends "_loja.html" %}
+{% block titulo %}{{ loja_atual().nome or "Minha Loja" }} · Entrar{% endblock %}
 
-	<div id="divisao">
-	  <button type="submit" id="enviar">Entrar</button>
-	  <button type="button" id="botao_criarconta" onclick="pagina_criarconta()">Criar Conta</button>
-	</div>
-	
-      </form>
-    </div>
-  </div>
-  
-  <script src="{{ static_url('homeScript.js') }}"></script>
-  
-</body>
-</html>
+{% block conteudo %}
+<div class="auth">
+    <form class="auth-card" onsubmit="event.preventDefault(); login()">
+        {% if loja and loja.logo %}
+        <img src="/static/{{ loja.logo }}" alt="" class="auth-marca">
+        {% else %}
+        <span class="auth-marca" aria-hidden="true">{{ ((loja.nome if loja else "") or "L")[0]|upper }}</span>
+        {% endif %}
+        <h1>Entrar</h1>
+        <p class="sub">Para finalizar compras e acompanhar seus pedidos.</p>
+
+        <label>Usuário
+            <input type="text" id="usuario" autocomplete="username" autocapitalize="none" autofocus required>
+        </label>
+        <label>Senha
+            <input type="password" id="senha" autocomplete="current-password" required>
+        </label>
+
+        <button type="submit" id="enviar" class="primary-btn">Entrar</button>
+        <p class="alt">Ainda não tem conta? <a href="/paginacria" id="botao_criarconta">Criar conta</a></p>
+    </form>
+</div>
+{% endblock %}
+
+{% block depois %}
+<script src="{{ static_url('homeScript.js') }}"></script>
+{% endblock %}

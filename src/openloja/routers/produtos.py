@@ -213,7 +213,9 @@ def stock_linhas(
 def product(request: Request, produto_id: int, user: OptionalUser, session: SessionDep):
     produto = _produto_ou_404(session, produto_id)
     avaliacoes = session.exec(
-        select(Avaliacao).where(Avaliacao.produto_id == produto_id)
+        select(Avaliacao)
+        .where(Avaliacao.produto_id == produto_id)
+        .options(selectinload(Avaliacao.cliente))
     ).all()
     galeria = fotos.visao(fotos.listar(session, produto_id))
 
@@ -221,6 +223,7 @@ def product(request: Request, produto_id: int, user: OptionalUser, session: Sess
         request=request,
         name="product.html",
         context={
+            "usuario": user,
             "produto": produto,
             "fotos": galeria,
             "avaliacoes": avaliacoes,

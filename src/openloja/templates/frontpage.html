@@ -1,183 +1,118 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>{{ loja.nome if loja else "Minha Loja" }}</title>
-    {% include "_favicon.html" %}
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
-    <link rel="stylesheet" href="/theme.css">
-    <link rel="stylesheet" href="{{ static_url('frontpage.css') }}">
-    <link rel="stylesheet" href="{{ static_url('modal.css') }}">
-    <link rel="stylesheet" href="{{ static_url('galeria.css') }}">
-</head>
-<body>
+{% extends "_loja.html" %}
+{% set aba = "loja" %}
+{% block estilos %}<link rel="stylesheet" href="{{ static_url('galeria.css') }}">{% endblock %}
 
-    <header class="shop-header">
+{% block busca %}
+<label class="sh-busca">
+    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input type="search" id="js-search-input" placeholder="Pesquisar produtos" aria-label="Pesquisar produtos" autocomplete="off">
+</label>
+{% endblock %}
 
-        <!-- Main Navigation Bar -->
-        <nav class="navbar">
-            <!-- Esquerda: links -->
-            <ul class="nav-links">
-                <li><a href="#home">Home</a></li>
-                <li><a href="/about">Sobre nós</a></li>
-            </ul>
+{% block carrinho %}
+<a href="#cart" id="open-cart" class="sh-btn sh-carrinho" aria-label="Carrinho">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7h12l-1 13H7L6 7Z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>
+    <span class="badge" id="cart-count" style="display: none;">0</span>
+</a>
+{% endblock %}
 
-            <!-- Centro: busca em tempo real (frontpage.js) -->
-            <div class="search-container">
-                <input type="text" id="js-search-input" placeholder="Pesquise por nossos produtos...">
-                <button type="button" aria-label="Pesquisar"><i class="fas fa-search"></i></button>
-            </div>
-
-            <!-- Direita: conta, carrinho e logo -->
-            <div class="navbar-direita">
-                <div class="header-actions">
-                    <button id="open-login" class="login-btn" onclick="{% if usuario %}window.location.href='/cliente'{% else %}pagina_login(){% endif %}">
-                        <i class="far fa-user"></i>
-                        <span>{{ usuario.nome if usuario else "Entrar" }}</span>
-                    </button>
-
-                    <a href="#cart" id="open-cart" class="header-action">
-                        <i class="fas fa-shopping-cart"></i>
-                        <span>Carrinho</span>
-                        <span class="badge" id="cart-count" style="display: none;">0</span>
-                    </a>
-
-                </div>
-
-                <div class="logo">
-                    <a href="#home">
-                        {% if loja and loja.logo %}
-                        <img src="/static/{{ loja.logo }}" alt="{{ loja.nome }}" class="logo-img">
-                        {% endif %}
-                        <span>{{ loja.nome if loja else "Minha Loja" }}</span>
-                    </a>
-                </div>
-            </div>
-        </nav>
-    </header>
-
-    <main class="frontpage-content">
-
-        <section class="catalog-section">
-            <div class="catalog-header">
-
-                <!-- Filtros por atributo (Cor, Material...) -->
-                {% if filtros %}
-                <!-- um botão por atributo; os valores abrem numa lista -->
-                <div class="tag-filters">
-                    {% for atributo in filtros %}
-                    <div class="filtro-dropdown">
-                        <button
-                            type="button"
-                            class="tag-btn filtro-toggle"
-                            aria-expanded="false"
-                            aria-controls="filtro-{{ atributo.id }}">
-                            {{ atributo.nome }}
-                            <span class="filtro-contagem" hidden></span>
-                            <i class="fas fa-chevron-down" aria-hidden="true"></i>
-                        </button>
-                        <div class="filtro-opcoes" id="filtro-{{ atributo.id }}" role="group" aria-label="{{ atributo.nome }}" hidden>
-                            {% for chave, rotulo in atributo.valores %}
-                            <label class="filtro-opcao">
-                                <input type="checkbox" data-atributo="{{ atributo.id }}" value="{{ chave }}">
-                                {{ rotulo }}
-                            </label>
-                            {% endfor %}
-                        </div>
-                    </div>
-                    {% endfor %}
-
-                    <button type="button" class="filtro-limpar" hidden>
-                        Limpar filtros
-                    </button>
-                </div>
-                {% endif %}
-            </div>
-
-            <!-- Grid de Produtos Dinâmico -->
-	    <section id="catalog-view">
-              <div class="product-grid" id="product-grid">
-
-                {% include "_vitrine_cards.html" %}
-
-              </div>
-              <div class="vitrine-rodape" id="vitrine-rodape" data-total="{{ total }}">
-                <span id="vitrine-carregando" hidden>Carregando…</span>
-              </div>
-	    </section>
-
-            <div id="no-results" class="hidden-message"{% if not produtos %} style="display:block"{% endif %}>
-                Nenhum produto encontrado para a sua busca.
-            </div>
-        </section>
-	<section id="product-view" style="display:none">
-
-	</section>
-    </main>
-
-
-
-
-    <!-- ==================== MODAL CARRINHO ==================== -->
-
-    <div id="cart-sidebar-overlay" class="sidebar-overlay">
-
-        <aside id="cart-sidebar" class="cart-sidebar">
-
-            <div class="cart-header">
-
-                <h2>Meu Carrinho</h2>
-
-                <button
-                    id="close-cart"
-                    aria-label="Fechar carrinho">
-                    &times;
-                </button>
-
-            </div>
-
-            <div class="cart-items" id="cart-items">
-
-            </div>
-
-            <div class="cart-footer">
-
-                <div class="cart-total">
-
-                    <span>Total</span>
-
-                    <strong id="cart-total">R$ 0,00</strong>
-
-                </div>
-
-                <button class="checkout-btn">
-
-                    Finalizar Compra
-
-                </button>
-
-            </div>
-
-        </aside>
-
+{% block conteudo %}
+<section class="catalog-section">
+    {% if loja and (loja.slogan or loja.descricao) %}
+    <div class="intro">
+        <h1>{{ loja.slogan or loja.nome }}</h1>
+        {% if loja.descricao %}<p>{{ loja.descricao|truncate(180) }}</p>{% endif %}
     </div>
-    <script>
-        // só clientes têm carrinho no servidor (vendedores usam o do navegador)
-        const usuarioLogado = {{ "true" if usuario_cliente else "false" }};
-        const vendedorLogado = {{ "true" if usuario and not usuario_cliente else "false" }};
-        const WHATSAPP_LOJA = "{{ loja.whatsapp if loja else '' }}";
-    </script>
+    {% endif %}
 
-    <script src="{{ static_url('galeria.js') }}"></script>
-    <script src="{{ static_url('frontpage.js') }}"></script>
-    <script src="{{ static_url('modal.js') }}"></script>
-    <script>
-    if (usuarioLogado) {
-        sincronizarCarrinho().then(() => {
-            carregarCarrinho();
-        });
-    }
-    </script>
-</body>
-</html>
+    <div class="catalog-header">
+        {% if filtros %}
+        <!-- um botão por atributo; os valores abrem numa lista -->
+        <div class="tag-filters">
+            {% for atributo in filtros %}
+            <div class="filtro-dropdown">
+                <button
+                    type="button"
+                    class="tag-btn filtro-toggle"
+                    aria-expanded="false"
+                    aria-controls="filtro-{{ atributo.id }}">
+                    {{ atributo.nome }}
+                    <span class="filtro-contagem" hidden></span>
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                </button>
+                <div class="filtro-opcoes" id="filtro-{{ atributo.id }}" role="group" aria-label="{{ atributo.nome }}" hidden>
+                    {% for chave, rotulo in atributo.valores %}
+                    <label class="filtro-opcao">
+                        <input type="checkbox" data-atributo="{{ atributo.id }}" value="{{ chave }}">
+                        {{ rotulo }}
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+
+            <button type="button" class="filtro-limpar" hidden>Limpar filtros</button>
+        </div>
+        {% endif %}
+        <span class="vitrine-contagem">{{ total }} {{ "produto" if total == 1 else "produtos" }}</span>
+    </div>
+
+    <section id="catalog-view">
+        <div class="product-grid" id="product-grid">
+            {% include "_vitrine_cards.html" %}
+        </div>
+        <div class="vitrine-rodape" id="vitrine-rodape" data-total="{{ total }}">
+            <span id="vitrine-carregando" hidden>Carregando…</span>
+        </div>
+    </section>
+
+    <div id="no-results" class="hidden-message"{% if not produtos %} style="display:block"{% endif %}>
+        Nenhum produto encontrado para a sua busca.
+    </div>
+</section>
+
+<section id="product-view" style="display:none"></section>
+{% endblock %}
+
+{% block depois %}
+<!-- carrinho: painel lateral (no celular, sobe de baixo) -->
+<div id="cart-sidebar-overlay" class="sidebar-overlay">
+    <aside id="cart-sidebar" class="cart-sidebar" aria-label="Carrinho">
+        <div class="cart-header">
+            <h2>Carrinho</h2>
+            <button id="close-cart" class="btn-icone" aria-label="Fechar carrinho">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+            </button>
+        </div>
+
+        <div class="cart-items" id="cart-items"></div>
+
+        <div class="cart-footer">
+            <div class="cart-total">
+                <span>Total</span>
+                <strong id="cart-total">R$ 0,00</strong>
+            </div>
+            <button class="checkout-btn primary-btn">Finalizar compra</button>
+            <p class="cart-nota">Você confirma o pedido com a loja pelo WhatsApp.</p>
+        </div>
+    </aside>
+</div>
+
+<script>
+    // só clientes têm carrinho no servidor (vendedores usam o do navegador)
+    const usuarioLogado = {{ "true" if usuario_cliente else "false" }};
+    const vendedorLogado = {{ "true" if usuario and not usuario_cliente else "false" }};
+    const WHATSAPP_LOJA = "{{ loja.whatsapp if loja else '' }}";
+</script>
+
+<script src="{{ static_url('galeria.js') }}"></script>
+<script src="{{ static_url('frontpage.js') }}"></script>
+<script src="{{ static_url('modal.js') }}"></script>
+<script>
+if (usuarioLogado) {
+    sincronizarCarrinho().then(() => {
+        carregarCarrinho();
+    });
+}
+</script>
+{% endblock %}

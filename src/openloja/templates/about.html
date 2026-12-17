@@ -1,103 +1,52 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sobre Nós</title>
-    {% include "_favicon.html" %}
+{% extends "_loja.html" %}
+{% set aba = "sobre" %}
+{% block titulo %}{{ loja.nome }} · Sobre nós{% endblock %}
 
-    <link rel="stylesheet" href="/theme.css">
-    <link rel="stylesheet" href="{{ static_url('homeStyle.css') }}">
-    <link rel="stylesheet" href="{{ static_url('aboutStyle.css') }}">
-</head>
-<body>
+{% block conteudo %}
+<!-- topo: banner (ou a cor da loja) com a logo por cima -->
+<div class="about-hero{% if not loja.banner %} sem-banner{% endif %}">
+    {% if loja.banner %}
+    <img class="about-banner" src="/static/{{ loja.banner }}" alt="">
+    {% endif %}
+    {% if loja.logo %}
+    <img class="about-logo" src="/static/{{ loja.logo }}" alt="Logo de {{ loja.nome }}">
+    {% else %}
+    <span class="about-logo" aria-hidden="true">{{ (loja.nome or "L")[0]|upper }}</span>
+    {% endif %}
+</div>
 
-<header class="about-header">
-
-    <a href="/homeCliente" class="back-btn">
-        ← Voltar à Loja
-    </a>
-
-</header>
-
-<main class="about-container">
-
-    <section class="about-card">
-
-        <!-- topo: banner de fundo (ou a cor da loja) com a logo por cima -->
-        <div class="about-hero{% if not loja.banner %} sem-banner{% endif %}">
-            {% if loja.banner %}
-            <img
-                class="about-banner"
-                src="/static/{{ loja.banner }}"
-                alt="">
-            {% endif %}
-
-            {% if loja.logo %}
-            <img
-                class="about-logo"
-                src="/static/{{ loja.logo }}"
-                alt="Logo de {{ loja.nome }}">
-            {% endif %}
-        </div>
-
-        <div class="about-texto{% if not loja.logo %} sem-logo{% endif %}">
-
+<section class="about">
+    <div>
         <h1>{{ loja.nome }}</h1>
+        {% if loja.slogan %}<p class="slogan">{{ loja.slogan }}</p>{% endif %}
+        {% if loja.descricao %}<p class="descricao">{{ loja.descricao }}</p>{% endif %}
+    </div>
 
-        {% if loja.slogan %}
-        <h2>{{ loja.slogan }}</h2>
-        {% endif %}
-
-        <p class="descricao">
-            {{ loja.descricao }}
-        </p>
-
-        </div>
-
-    </section>
-
-    <section class="contact-card">
-
-        <h3>Contato</h3>
-
+    <div class="contato">
+        <h2>Contato</h2>
+        <dl>
         {% if loja.email %}
-        <p><strong>Email:</strong> {{ loja.email }}</p>
+        <div><dt>E-mail</dt><dd><a href="mailto:{{ loja.email }}">{{ loja.email }}</a></dd></div>
         {% endif %}
-
         {% if loja.telefone %}
-        <p><strong>Telefone:</strong>
-            <a href="{{ loja.telefone | link_telefone }}" class="contact-link">{{ loja.telefone | telefone }}</a>
-        </p>
+        <div><dt>Telefone</dt><dd><a href="{{ loja.telefone | link_telefone }}" class="contact-link">{{ loja.telefone | telefone }}</a></dd></div>
         {% endif %}
-
         {% if loja.whatsapp %}
-        <p><strong>WhatsApp:</strong>
-            <a href="{{ loja.whatsapp | link_whatsapp }}" target="_blank" rel="noopener" class="contact-link">{{ loja.whatsapp | telefone }}</a>
-        </p>
+        <div><dt>WhatsApp</dt><dd><a href="{{ loja.whatsapp | link_whatsapp }}" target="_blank" rel="noopener" class="contact-link">{{ loja.whatsapp | telefone }}</a></dd></div>
         {% endif %}
-
         {% if loja.endereco %}
-        <p><strong>Endereço:</strong> {{ loja.endereco }}</p>
+        <div><dt>Endereço</dt><dd>{{ loja.endereco }}</dd></div>
         {% endif %}
-
         {% if loja.instagram %}
-        <p><strong>Instagram:</strong>
-            <a href="{{ loja.instagram | link_instagram }}" target="_blank" rel="noopener" class="contact-link">{{ loja.instagram | instagram }}</a>
-        </p>
+        <div><dt>Instagram</dt><dd><a href="{{ loja.instagram | link_instagram }}" target="_blank" rel="noopener" class="contact-link">{{ loja.instagram | instagram }}</a></dd></div>
         {% endif %}
-
         {% if loja.facebook %}
-        <p><strong>Facebook:</strong> {{ loja.facebook }}</p>
+        <div><dt>Facebook</dt><dd>{{ loja.facebook }}</dd></div>
         {% endif %}
-
         {% if loja.horario %}
-        <p><strong>Horário:</strong> {{ loja.horario }}</p>
+        <div><dt>Horário</dt><dd>{{ loja.horario }}</dd></div>
         {% endif %}
-
-    </section>
-
-</main>
-
-</body>
-</html>
+        </dl>
+    </div>
+</section>
+{% endblock %}

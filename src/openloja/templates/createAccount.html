@@ -1,49 +1,41 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{{ loja_atual().nome }}</title>
-  {% include "_favicon.html" %}
-  <link rel="stylesheet" href="/theme.css">
-  <link rel="stylesheet" href="{{ static_url('login.css') }}">
+{% extends "_loja.html" %}
+{% block titulo %}{{ loja_atual().nome or "Minha Loja" }} · Criar conta{% endblock %}
 
-</head>
-<body>
-  <div id="container">
+{% block conteudo %}
+<div class="auth">
+    <form class="auth-card" onsubmit="event.preventDefault(); criarconta()">
+        {% if loja and loja.logo %}
+        <img src="/static/{{ loja.logo }}" alt="" class="auth-marca">
+        {% else %}
+        <span class="auth-marca" aria-hidden="true">{{ ((loja.nome if loja else "") or "L")[0]|upper }}</span>
+        {% endif %}
 
-    <div id="title">
-      {% if loja and loja.logo %}
-      <img src="/static/{{ loja.logo }}" alt="{{ loja.nome }}" id="icone">
-      {% else %}
-      <img src="" id="icone"> </img>
-      {% endif %}
+        {% if primeiroVendedor %}
+        <h1>Bem-vindo!</h1>
+        <p class="sub">Você será o administrador da loja. Crie o seu acesso.</p>
+        {% else %}
+        <h1>Criar conta</h1>
+        <p class="sub">Para finalizar compras e acompanhar seus pedidos.</p>
+        {% endif %}
 
-      {% if primeiroVendedor %}
-      <h1>Bem-vindo!</h1>
-      <h2>Você será o administrador da loja!</h2>
-      {% else %}
-      <h1>Crie sua conta de Cliente!</h1>
-      {% endif %}
+        <label>Usuário
+            <input type="text" id="usuario" autocomplete="username" autocapitalize="none" autofocus required>
+        </label>
+        <label>Senha
+            <input type="password" id="senha" autocomplete="new-password" required>
+        </label>
+        <label>Confirme a senha
+            <input type="password" id="confirma_senha" autocomplete="new-password" required>
+        </label>
 
-    </div>
+        <button type="submit" id="enviar" class="primary-btn">Criar conta</button>
+        {% if not primeiroVendedor %}
+        <p class="alt">Já tem conta? <a href="/paginalogin" id="botao_criarconta">Entrar</a></p>
+        {% endif %}
+    </form>
+</div>
+{% endblock %}
 
-    <div>
-      <form onsubmit="event.preventDefault(); criarconta()">
-	<input type="text" id="usuario" autocomplete="username" autocapitalize="none" autofocus placeholder="Usuário">
-	<input type="password" id="senha" autocomplete="new-password" placeholder="Senha">
-	<input type="password" id="confirma_senha" autocomplete="new-password" placeholder="Confirme sua Senha">
-
-	<div id="divisao">
-	  <button type="submit" id="enviar">Criar Conta</button>
-	  <button type="button" id="botao_criarconta" onclick="pagina_login()">Login</button>
-	</div>
-
-      </form>
-    </div>
-  </div>
-
-  <script src="{{ static_url('homeScript.js') }}"></script>
-
-</body>
-</html>
+{% block depois %}
+<script src="{{ static_url('homeScript.js') }}"></script>
+{% endblock %}
