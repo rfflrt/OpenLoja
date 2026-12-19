@@ -18,7 +18,7 @@
         <div class="toolbar">
             <input type="search" id="stock-search" placeholder="Nome, categoria, descrição ou atributo" aria-label="Buscar produtos" autocomplete="off">
             <div class="filtro-tags" role="group" aria-label="Filtrar por situação">
-                {% for valor, rotulo, cor in [("esgotado", "Esgotado", "danger"), ("baixo", "Estoque baixo", "warning"), ("disponivel", "Disponível", "ok")] %}
+                {% for valor, rotulo, cor in [("esgotado", "Esgotado", "danger"), ("baixo", "Estoque baixo", "warning"), ("disponivel", "Em estoque", "ok")] %}
                 <label class="tag tag-{{ cor }} filtro-tag">
                     <input type="checkbox" name="filtro-situacao" value="{{ valor }}" {% if valor == situacao %}checked{% endif %}>
                     {{ rotulo }}
