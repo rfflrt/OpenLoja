@@ -352,6 +352,8 @@ async function abrirProduto(id, { historico = true } = {}){
 
                 ${atributosHTML(produto.atributos)}
 
+                ${produto.imagem ? `<p class="product-detail-aviso">O produto pode variar levemente da foto.</p>` : ""}
+
                 <div class="comprar">
                     ${esgotado ? "" : `
                     <label class="comprar-qtd">
