@@ -7,7 +7,7 @@
         <div class="cabecalho">
             <div>
                 <h1>Estoque</h1>
-                <p class="sub">{{ total }} produto{{ "s" if total != 1 }}</p>
+                <p class="sub">{{ total_geral }} produto{{ "s" if total_geral != 1 }}</p>
             </div>
             <button type="button" id="add-product-btn" class="primary-btn">
                 <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
@@ -17,6 +17,14 @@
 
         <div class="toolbar">
             <input type="search" id="stock-search" placeholder="Nome, categoria, descrição ou atributo" aria-label="Buscar produtos" autocomplete="off">
+            <div class="filtro-tags" role="group" aria-label="Filtrar por situação">
+                {% for valor, rotulo, cor in [("esgotado", "Esgotado", "danger"), ("baixo", "Estoque baixo", "warning"), ("disponivel", "Disponível", "ok")] %}
+                <label class="tag tag-{{ cor }} filtro-tag">
+                    <input type="checkbox" name="filtro-situacao" value="{{ valor }}" {% if valor == situacao %}checked{% endif %}>
+                    {{ rotulo }}
+                </label>
+                {% endfor %}
+            </div>
         </div>
 
         <div class="table-wrapper">
@@ -37,7 +45,7 @@
                 </tbody>
             </table>
             <p class="empty-row" id="stock-vazio" {% if produtos %}hidden{% endif %}>
-                {{ "Nenhum produto encontrado." if busca else "Nenhum produto registrado." }}
+                {{ "Nenhum produto encontrado." if busca or situacao else "Nenhum produto registrado." }}
             </p>
             <div class="paginacao">
                 <span id="stock-contagem" aria-live="polite">{{ produtos|length }} de {{ total }} produtos</span>

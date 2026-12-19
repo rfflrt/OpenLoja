@@ -5,6 +5,12 @@ const indicadorCarregando = document.getElementById("stock-carregando");
 const rodapeLista = document.querySelector(".paginacao");
 const contagem = document.getElementById("stock-contagem");
 const avisoVazio = document.getElementById("stock-vazio");
+const filtrosSituacao = document.querySelectorAll('input[name="filtro-situacao"]');
+
+// situação marcada ("" = todas)
+function situacaoAtual() {
+  return [...filtrosSituacao].find((f) => f.checked)?.value ?? "";
+}
 
 let carregados = corpoTabela.querySelectorAll("tr[data-id]").length;
 let totalProdutos = Number(contagem.textContent.split(" de ")[1]?.split(" ")[0]) || 0;
@@ -15,6 +21,7 @@ let rodapeVisivel = false;
 
 async function carregarLinhas({ substituir }) {
   const busca = campoBusca.value.trim();
+  const situacao = situacaoAtual();
   const inicio = substituir ? 0 : carregados;
   const pedido = ++pedidoAtual;
   carregando = true;
@@ -23,7 +30,8 @@ async function carregarLinhas({ substituir }) {
   let dados;
   try {
     const resposta = await fetch(
-      `/stock/linhas?busca=${encodeURIComponent(busca)}&inicio=${inicio}`,
+      `/stock/linhas?busca=${encodeURIComponent(busca)}&inicio=${inicio}` +
+        `&situacao=${situacao}`,
     );
     if (!resposta.ok) throw new Error(resposta.status);
     dados = await resposta.json();
@@ -49,7 +57,7 @@ async function carregarLinhas({ substituir }) {
   }
 
   avisoVazio.hidden = carregados > 0;
-  avisoVazio.textContent = busca ? "Nenhum produto encontrado." : "Nenhum produto registrado.";
+  avisoVazio.textContent = busca || situacao ? "Nenhum produto encontrado." : "Nenhum produto registrado.";
   totalProdutos = dados.total;
   contagem.textContent = `${carregados} de ${totalProdutos} produtos`;
   // a tela ainda não encheu: o rodapé continua visível, então busca mais
@@ -77,6 +85,24 @@ campoBusca.addEventListener("input", () => {
   clearTimeout(esperaBusca);
   esperaBusca = setTimeout(() => carregarLinhas({ substituir: true }), 250);
 });
+
+// uma situação por vez: marcar uma tag desmarca as outras (clicar na
+// marcada a desmarca e volta a mostrar todas). Fica no endereço, então
+// sobrevive ao recarregar depois de salvar um produto.
+filtrosSituacao.forEach((filtro) =>
+  filtro.addEventListener("change", () => {
+    if (filtro.checked) {
+      filtrosSituacao.forEach((outro) => {
+        if (outro !== filtro) outro.checked = false;
+      });
+    }
+    const url = new URL(window.location.href);
+    if (situacaoAtual()) url.searchParams.set("situacao", situacaoAtual());
+    else url.searchParams.delete("situacao");
+    history.replaceState(null, "", url);
+    carregarLinhas({ substituir: true });
+  }),
+);
 
 // ao voltar para a página (botão "voltar" ou recarregar), a busca é
 // cancelada e a lista volta completa

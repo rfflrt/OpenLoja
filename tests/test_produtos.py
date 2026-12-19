@@ -370,6 +370,33 @@ def test_busca_do_estoque_procura_em_todos_os_produtos(client):
     assert client.get("/stock/linhas", params={"busca": "xyz"}).json()["total"] == 0
 
 
+def test_estoque_filtra_por_situacao(client):
+    criar_usuario(client, "dono")
+    login(client, "dono")
+    # estoque baixo = 2 unidades ou menos
+    for nome, estoque in (("Alfa", 3), ("Beta", 2), ("Gama", 1), ("Delta", 0)):
+        criar_produto(client, nome=nome, estoque=estoque)
+
+    def nomes(**params):
+        dados = client.get("/stock/linhas", params=params).json()
+        return {n for n in ("Alfa", "Beta", "Gama", "Delta") if n in dados["html"]}
+
+    assert nomes(situacao="esgotado") == {"Delta"}
+    assert nomes(situacao="baixo") == {"Beta", "Gama"}
+    assert nomes(situacao="disponivel") == {"Alfa"}
+    assert nomes(situacao="outra") == {"Alfa", "Beta", "Gama", "Delta"}
+    # combina com a busca
+    assert nomes(situacao="baixo", busca="gama") == {"Gama"}
+
+    # o filtro vem no endereço: a página já abre filtrada, com a tag marcada,
+    # e o subtítulo continua contando todos os produtos
+    pagina = client.get("/stock", params={"situacao": "baixo"}).text
+    assert "2 de 2 produtos" in pagina
+    assert "4 produtos" in pagina
+    assert 'value="baixo" checked' in pagina
+    assert "Alfa" not in pagina and "Delta" not in pagina
+
+
 def test_linhas_do_estoque_exigem_vendedor(client):
     assert client.get("/stock/linhas").status_code == 401
 

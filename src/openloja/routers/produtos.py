@@ -4,6 +4,7 @@ from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, File, HTTPException, Query, Request, UploadFile
+from sqlalchemy import func
 from sqlalchemy.orm import selectinload
 from sqlmodel import Session, col, select
 
@@ -27,7 +28,7 @@ from ..services.reservas import recalcular_valor
 from ..services import estatisticas
 from ..services import imagens_produto as fotos
 from ..services.miniaturas import miniatura
-from ..templating import templates
+from ..templating import ESTOQUE_BAIXO, templates
 
 router = APIRouter()
 
@@ -158,20 +159,36 @@ def vitrine_produtos(
 
 POR_PAGINA_ESTOQUE = 30
 
+# situações do filtro do Estoque, as mesmas da coluna "Situação"
+SITUACOES_ESTOQUE = {
+    "esgotado": col(Produto.quantidade_em_estoque) <= 0,
+    "baixo": col(Produto.quantidade_em_estoque).between(1, ESTOQUE_BAIXO),
+    "disponivel": col(Produto.quantidade_em_estoque) > ESTOQUE_BAIXO,
+}
+
+
+def _situacao_valida(situacao: str) -> str:
+    """Situação do filtro; vazia ou desconhecida -> "" (todas)."""
+    return situacao if situacao in SITUACOES_ESTOQUE else ""
+
 
 def _pagina_estoque(
-    session: Session, busca: str, inicio: int
+    session: Session, busca: str, inicio: int, situacao: str = ""
 ) -> tuple[list[Produto], int]:
     """Uma página do Estoque, buscando em todos os produtos.
 
     A busca (nome, categoria, descrição ou valor de atributo) ignora maiúsculas e acentos, por isso
-    filtra em Python: o lower() do SQLite não trata "É" nem "ç".
+    filtra em Python: o lower() do SQLite não trata "É" nem "ç". A situação
+    (esgotado, estoque baixo ou disponível) filtra no banco.
     """
-    produtos = session.exec(
+    consulta = (
         select(Produto)
         .order_by(col(Produto.id).desc())  # mais novos primeiro
         .options(svc_atributos.carregar_atributos())
-    ).all()
+    )
+    if situacao in SITUACOES_ESTOQUE:
+        consulta = consulta.where(SITUACOES_ESTOQUE[situacao])
+    produtos = session.exec(consulta).all()
     termos = _sem_acentos(busca).split()
     if termos:
         produtos = [p for p in produtos if all(t in _texto_busca(p) for t in termos)]
@@ -187,12 +204,25 @@ def _texto_busca(produto: Produto) -> str:
 
 
 @router.get("/stock")
-def stock(request: Request, admin: Admin, session: SessionDep):
-    produtos, total = _pagina_estoque(session, "", 0)
+def stock(request: Request, admin: Admin, session: SessionDep, situacao: str = ""):
+    situacao = _situacao_valida(situacao)
+    produtos, total = _pagina_estoque(session, "", 0, situacao)
+    # o subtítulo conta todos os produtos, com ou sem filtro
+    total_geral = (
+        session.exec(select(func.count()).select_from(Produto)).one()
+        if situacao
+        else total
+    )
     return templates.TemplateResponse(
         request=request,
         name="stock.html",
-        context={"produtos": produtos, "total": total, "busca": ""},
+        context={
+            "produtos": produtos,
+            "total": total,
+            "total_geral": total_geral,
+            "busca": "",
+            "situacao": situacao,
+        },
     )
 
 
@@ -203,8 +233,11 @@ def stock_linhas(
     session: SessionDep,
     busca: str = "",
     inicio: Annotated[int, Query(ge=0)] = 0,
+    situacao: str = "",
 ):
-    produtos, total = _pagina_estoque(session, busca, inicio)
+    produtos, total = _pagina_estoque(
+        session, busca, inicio, _situacao_valida(situacao)
+    )
     html = templates.get_template("_stock_linhas.html").render(produtos=produtos)
     return {"html": html, "quantidade": len(produtos), "total": total}
 
