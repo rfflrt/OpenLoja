@@ -13,6 +13,7 @@ from ..schemas import PagamentoCreate, ReservaCreate, ReservaUpdate, ValorEfetiv
 from ..services import clientes as svc_clientes
 from ..services import reservas as svc
 from ..services.atributos import carregar_atributos
+from ..services.miniaturas import miniatura
 from ..templating import templates, vendas_novas
 
 router = APIRouter()
@@ -74,6 +75,7 @@ def orders(
                     "categoria": p.categoria,
                     "atributos": " ".join(pa.valor for pa in p.atributos),
                     "estoque": p.quantidade_em_estoque,
+                    "imagem": f"/static/{miniatura(p.imagem)}" if p.imagem else None,
                 }
                 for p in session.exec(
                     select(Produto).order_by(Produto.nome).options(carregar_atributos())

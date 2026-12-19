@@ -1331,7 +1331,13 @@ a.product-name:hover {
   cursor: not-allowed;
   opacity: 0.5;
 }
+.product-results .stock-thumb,
+.order-item-row .stock-thumb {
+  width: 38px;
+  height: 38px;
+}
 .product-results .resultado-info {
+  flex: 1;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -1375,6 +1381,10 @@ a.product-name:hover {
 .order-item-qtd {
   color: var(--ink-3);
   font-weight: 500;
+}
+.order-item-nome {
+  flex: 1;
+  min-width: 0;
 }
 .order-item-subtotal {
   font-weight: 500;

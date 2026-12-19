@@ -275,6 +275,15 @@ function formatarMoeda(valor) {
   return moeda.format(valor);
 }
 
+// miniatura do produto (ou um quadrado vazio, se não tiver foto)
+const fotoPorProduto = new Map(PRODUTOS.map((p) => [p.id, p.imagem]));
+function miniaturaHtml(produtoId) {
+  const imagem = fotoPorProduto.get(produtoId);
+  return imagem
+    ? `<img class="stock-thumb" src="${escapeHtml(imagem)}" alt="" loading="lazy" decoding="async">`
+    : '<span class="stock-thumb stock-thumb-vazia" aria-hidden="true"></span>';
+}
+
 function renderizarItens() {
   itemsList.querySelectorAll(".order-item-row").forEach((el) => el.remove());
 
@@ -288,6 +297,7 @@ function renderizarItens() {
     const linha = document.createElement("div");
     linha.className = "order-item-row";
     linha.innerHTML = `
+      ${miniaturaHtml(item.produto_id)}
       <span class="order-item-nome">${escapeHtml(item.nome)} <span class="order-item-qtd">x${item.quantidade}</span></span>
       <span class="order-item-subtotal">${formatarMoeda(item.preco * item.quantidade)}</span>
       <button type="button" class="order-item-remove" data-indice="${indice}" title="Remover">&times;</button>
@@ -363,6 +373,7 @@ function renderizarResultados() {
           .join(" · ");
         return `<li role="option" id="resultado-${i}" data-indice="${i}"
                     aria-disabled="${p.estoque <= 0}" class="${i === indiceAtivo ? "ativo" : ""}">
+          ${miniaturaHtml(p.id)}
           <span class="resultado-info">
             <span class="resultado-nome">${escapeHtml(p.nome)}</span>
             <span class="resultado-detalhe">${escapeHtml(detalhe)}</span>
