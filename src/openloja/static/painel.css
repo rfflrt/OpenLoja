@@ -2310,3 +2310,45 @@ a.product-name:hover {
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
+
+/* ---------- confirmação (confirmar.js) ---------- */
+.confirmacao {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: oklch(0.15 0.01 265 / 0.4);
+  animation: escurecer 0.2s var(--ease-out);
+}
+.confirmacao-caixa {
+  width: min(420px, 100%);
+  padding: 22px;
+  border-radius: var(--r-m);
+  background: var(--surface);
+  box-shadow: var(--shadow-pop);
+}
+.confirmacao-caixa h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+.confirmacao-caixa p {
+  margin: 0 0 20px;
+  color: var(--ink-2);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.confirmacao-acoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.primary-btn.perigo-btn {
+  background: var(--bad);
+  border-color: var(--bad);
+  color: #fff;
+}
+.primary-btn.perigo-btn:hover {
+  background: color-mix(in srgb, var(--bad) 86%, #000);
+}

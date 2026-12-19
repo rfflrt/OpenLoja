@@ -154,7 +154,8 @@ corpoTabela.addEventListener("click", (evento) => {
 
 // ---- Deletar produto ----
 async function removerProduto(btn) {
-  if (!confirm("Tem certeza que deseja remover este produto?")) return;
+  const nome = btn.closest("tr").querySelector(".product-name").textContent;
+  if (!(await confirmarExclusaoProduto(nome))) return;
 
   const resposta = await fetch(`/produtos/${btn.dataset.id}`, {
     method: "DELETE",

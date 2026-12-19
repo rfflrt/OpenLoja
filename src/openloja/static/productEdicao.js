@@ -50,7 +50,7 @@ botaoDuplicar.addEventListener("click", async () => {
 document
   .getElementById("delete-product-btn")
   .addEventListener("click", async () => {
-    if (!confirm("Tem certeza que deseja remover este produto?")) return;
+    if (!(await confirmarExclusaoProduto(editBtn.dataset.nome))) return;
 
     const produtoId = document.getElementById("delete-product-btn").dataset.id;
 
