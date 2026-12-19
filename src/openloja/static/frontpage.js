@@ -352,7 +352,9 @@ async function abrirProduto(id, { historico = true } = {}){
 
                 ${atributosHTML(produto.atributos)}
 
-                ${produto.imagem ? `<p class="product-detail-aviso">O produto pode variar levemente da foto.</p>` : ""}
+                ${produto.imagem && visaoProduto.dataset.avisoFoto
+                    ? `<p class="product-detail-aviso">${escapeHtml(visaoProduto.dataset.avisoFoto)}</p>`
+                    : ""}
 
                 <div class="comprar">
                     ${esgotado ? "" : `

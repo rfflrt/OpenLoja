@@ -283,3 +283,5 @@ class Loja(SQLModel, table=True):
     horario: str = ""
     trocas: str = ""
     devolucao: str = ""
+    # aviso na página do produto (vazio: não mostra)
+    aviso_foto: str = "O produto pode variar levemente da foto."

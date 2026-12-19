@@ -57,8 +57,9 @@
         </dl>
         {% endif %}
 
-        {% if fotos %}
-        <p class="product-detail-aviso">O produto pode variar levemente da foto.</p>
+        {% set aviso_foto = loja_atual().aviso_foto %}
+        {% if fotos and aviso_foto %}
+        <p class="product-detail-aviso">{{ aviso_foto }}</p>
         {% endif %}
 
         {% if vendedor %}

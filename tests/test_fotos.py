@@ -267,3 +267,22 @@ def test_duplicar_exige_vendedor_e_produto_existente(client):
 
     client.cookies.clear()
     assert client.post(f"/produtos/{produto_id}/duplicar").status_code in (401, 403)
+
+
+def test_aviso_da_foto_vem_das_configuracoes(client):
+    vendedor_logado(client)
+    produto_id = criar_produto(client)
+    padrao = "O produto pode variar levemente da foto."
+
+    # sem foto não há o que comparar
+    assert padrao not in client.get(f"/product/{produto_id}").text
+
+    enviar(client, produto_id, "a.png")
+    assert padrao in client.get(f"/product/{produto_id}").text
+
+    client.put("/loja", json={"aviso_foto": "Cores podem mudar na tela."})
+    assert "Cores podem mudar na tela." in client.get(f"/product/{produto_id}").text
+    assert "Cores podem mudar na tela." in client.get("/homeCliente").text
+
+    client.put("/loja", json={"aviso_foto": ""})
+    assert "product-detail-aviso" not in client.get(f"/product/{produto_id}").text

@@ -103,6 +103,12 @@ def _migrate_sqlite() -> None:
     inspector = inspect(engine)
     _adicionar_coluna(inspector, "produto", "preco_custo", "FLOAT NOT NULL DEFAULT 0")
     _migrar_cliente(inspector)
+    _adicionar_coluna(
+        inspector,
+        "loja",
+        "aviso_foto",
+        "VARCHAR NOT NULL DEFAULT 'O produto pode variar levemente da foto.'",
+    )
 
     if not inspector.has_table("reserva"):
         return

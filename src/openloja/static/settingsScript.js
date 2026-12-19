@@ -36,6 +36,7 @@ window.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("horario").value = loja.horario || "";
     document.getElementById("trocas").value = loja.trocas || "";
     document.getElementById("devolucao").value = loja.devolucao || "";
+    document.getElementById("aviso-foto").value = loja.aviso_foto ?? "";
 
 });
 
@@ -98,7 +99,8 @@ form.addEventListener("submit", async (e)=>{
 
         horario: document.getElementById("horario").value,
         trocas: document.getElementById("trocas").value,
-        devolucao: document.getElementById("devolucao").value
+        devolucao: document.getElementById("devolucao").value,
+        aviso_foto: document.getElementById("aviso-foto").value.trim()
     };
 
     const resposta = await fetch("/loja",{
