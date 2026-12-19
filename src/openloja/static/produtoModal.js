@@ -2,8 +2,10 @@
 // Usado no Estoque e na página do produto (templates/_produto_modal.html).
 // Precisa de recorte.js e atributos.js carregados antes.
 
-// a cópia criada pelo "Duplicar" já existe: ao fechar, a página recarrega
-let recarregarAoFechar = false;
+// a cópia criada pelo "Duplicar" já existe no servidor: se o modal fechar
+// sem salvar, ela é apagada. {id, voltarPara}: voltarPara é a página para
+// onde ir depois (na página da própria cópia, a do produto original)
+let copiaNaoSalva = null;
 
 const modal = document.getElementById("product-modal");
 const modalTitle = document.getElementById("modal-title");
@@ -262,13 +264,33 @@ function abrirModal({
   ajustarAlturaNome(); // só mede depois de visível
 }
 
-function fecharModal() {
+async function fecharModal() {
   modal.classList.add("hidden");
-  // a cópia criada pelo "Duplicar" já existe: mostra ela na lista
-  if (recarregarAoFechar) window.location.reload();
+  if (!copiaNaoSalva) return;
+  const { id, voltarPara } = copiaNaoSalva;
+  copiaNaoSalva = null;
+  await fetch(`/produtos/${id}`, { method: "DELETE" });
+  if (voltarPara) window.location.replace(voltarPara);
 }
 
 document.getElementById("modal-cancel").addEventListener("click", fecharModal);
+
+// clicar fora fecha (só se o clique começou fora: arrastar uma seleção de
+// texto para fora do painel não fecha)
+let cliqueComecouFora = false;
+modal.addEventListener("mousedown", (e) => {
+  cliqueComecouFora = e.target === modal;
+});
+modal.addEventListener("click", (e) => {
+  if (e.target === modal && cliqueComecouFora) fecharModal();
+});
+
+// saiu da página (voltar, outro link, fechar a aba) sem salvar a cópia
+window.addEventListener("pagehide", () => {
+  if (!copiaNaoSalva) return;
+  fetch(`/produtos/${copiaNaoSalva.id}`, { method: "DELETE", keepalive: true });
+  copiaNaoSalva = null;
+});
 
 
 // enquanto salva, o botão fica travado: um segundo clique criaria o produto
@@ -323,6 +345,7 @@ async function salvarProduto() {
   }
 
   const produto = await resposta.json();
+  copiaNaoSalva = null; // salva: a cópia fica
 
   const id = modalId.value || produto.id;
   // produto novo já criado: se algo abaixo falhar, salvar de novo edita este

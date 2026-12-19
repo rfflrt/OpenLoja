@@ -104,7 +104,7 @@ async function duplicarProduto(botao) {
     botao.disabled = false;
   }
 
-  recarregarAoFechar = true;
+  copiaNaoSalva = { id: copia.id };
   abrirModal({
     id: copia.id,
     nome: copia.nome,

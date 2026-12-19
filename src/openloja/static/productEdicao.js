@@ -17,10 +17,15 @@ editBtn.addEventListener("click", () => {
   });
 });
 
-// aberto pelo "Duplicar": a cópia já vem com o editor aberto
-if (new URLSearchParams(window.location.search).has("editar")) {
+// aberto pelo "Duplicar" (?copia=<id do original>): a cópia já vem com o
+// editor aberto; fechar sem salvar apaga a cópia e volta para o original
+const origemDaCopia = new URLSearchParams(window.location.search).get("copia");
+if (origemDaCopia) {
   history.replaceState(null, "", window.location.pathname);
   editBtn.click();
+  copiaNaoSalva = { id: editBtn.dataset.id, voltarPara: `/product/${origemDaCopia}` };
+  modalTitle.textContent = "Editar cópia";
+  modalNome.select();
 }
 
 // ---- Duplicar (variações: outra cor, outro tamanho...) ----
@@ -38,7 +43,7 @@ botaoDuplicar.addEventListener("click", async () => {
     return;
   }
   const copia = await resposta.json();
-  window.location.href = `/product/${copia.id}?editar=1`;
+  window.location.href = `/product/${copia.id}?copia=${botaoDuplicar.dataset.id}`;
 });
 
 // ---- Remover produto ----
