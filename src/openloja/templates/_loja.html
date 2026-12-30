@@ -31,6 +31,10 @@
 
         <div class="sh-r">
             {% block busca %}{% endblock %}
+            {#- no celular a navegação some; o Sobre nós vira um ícone no topo -#}
+            <a class="sh-btn sh-sobre" href="/about" aria-label="Sobre nós" title="Sobre nós"{% if aba == "sobre" %} aria-current="page"{% endif %}>
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 7.5h.01"/></svg>
+            </a>
             {% if usuario %}
             <a class="sh-btn" href="/cliente" title="Minha conta">
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>

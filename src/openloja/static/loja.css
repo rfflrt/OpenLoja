@@ -114,6 +114,9 @@ body.sem-rolagem {
   background: var(--sunk);
   color: var(--ink);
 }
+.sh-sobre {
+  display: none;
+}
 .sh-btn-rotulo {
   max-width: 14ch;
   overflow: hidden;
@@ -1012,8 +1015,8 @@ body.sem-rolagem {
     background: var(--surface);
   }
   .sh-in {
-    /* marca | conta | carrinho; a busca desce para uma linha própria */
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    /* marca | sobre nós | conta | carrinho; a busca desce para uma linha própria */
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
     height: auto;
     gap: 0 8px;
     padding: 0 8px 0 16px;
@@ -1043,6 +1046,13 @@ body.sem-rolagem {
   .sh-btn {
     padding: 0 9px;
     justify-self: end;
+  }
+  .sh-sobre {
+    display: inline-flex;
+  }
+  .sh-sobre[aria-current="page"] {
+    color: var(--ink);
+    background: var(--sunk);
   }
   .sh-btn-rotulo {
     display: none;
