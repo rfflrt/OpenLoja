@@ -49,6 +49,8 @@ const mensagem = document.getElementById("no-results");
 // Material: Algodão). Nada marcado = todos.
 // Cada atributo é um botão que abre a lista dos seus valores.
 // As categorias são abas acima dos filtros: uma de cada vez ("" = Todos).
+// Com uma categoria escolhida, cada lista mostra só os valores que existem
+// nela, e o atributo sem nenhum some.
 
 const caixasFiltro = document.querySelectorAll(".filtro-opcao input");
 const dropdownsFiltro = document.querySelectorAll(".filtro-dropdown");
@@ -195,11 +197,29 @@ function escolherCategoria(chave) {
     abasCategoria.forEach(aba => {
         aba.setAttribute("aria-pressed", String(aba.dataset.categoria === chave));
     });
+    mostrarValoresDaCategoria();
+}
+
+function mostrarValoresDaCategoria() {
+    dropdownsFiltro.forEach(dropdown => {
+        let algum = false;
+        dropdown.querySelectorAll(".filtro-opcao").forEach(opcao => {
+            const existe = !categoriaAtual
+                || JSON.parse(opcao.dataset.categorias || "[]").includes(categoriaAtual);
+            opcao.hidden = !existe;
+            // um valor marcado que não existe na categoria deixaria a lista vazia
+            if (!existe) opcao.querySelector("input").checked = false;
+            algum ||= existe;
+        });
+        dropdown.hidden = !algum;
+    });
+    atualizarBotoesFiltro();
 }
 
 abasCategoria.forEach(aba => {
     aba.addEventListener("click", () => {
         if (aba.dataset.categoria === categoriaAtual) return;
+        fecharDropdowns();
         escolherCategoria(aba.dataset.categoria);
         aplicarFiltros();
     });

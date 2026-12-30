@@ -68,13 +68,21 @@ def home_cliente(request: Request, user: OptionalUser, session: SessionDep):
 
     # Filtros agrupados por atributo. Cada valor vira uma chave
     # "id do atributo:valor em minúsculas", também listada em cada card.
+    # Cada valor leva as categorias em que aparece, para a lista mostrar só
+    # os da categoria escolhida.
+    categorias_do_valor = _categorias_dos_valores(session)
     filtros = [
         {
             "id": a["id"],
             "nome": a["nome"],
             # rótulo com a primeira letra maiúscula, como o vendedor digitou o resto
             "valores": [
-                (_chave_filtro(a["id"], v), v[:1].upper() + v[1:]) for v in a["valores"]
+                (
+                    _chave_filtro(a["id"], v),
+                    v[:1].upper() + v[1:],
+                    sorted(categorias_do_valor.get(_chave_filtro(a["id"], v), ())),
+                )
+                for v in a["valores"]
             ],
         }
         for a in svc_atributos.listar(session)
@@ -99,6 +107,21 @@ def home_cliente(request: Request, user: OptionalUser, session: SessionDep):
 
 def _chave_filtro(atributo_id: int, valor: str) -> str:
     return f"{atributo_id}:{svc_atributos.chave(valor)}"
+
+
+def _categorias_dos_valores(session: Session) -> dict[str, set[str]]:
+    """Chave de filtro -> chaves das categorias dos produtos com esse valor."""
+    usos = session.exec(
+        select(
+            ProdutoAtributo.atributo_id, ProdutoAtributo.valor, Produto.categoria
+        ).join(Produto)
+    ).all()
+    resultado: dict[str, set[str]] = {}
+    for atributo_id, valor, categoria in usos:
+        categorias = resultado.setdefault(_chave_filtro(atributo_id, valor), set())
+        if svc_atributos.chave(categoria):
+            categorias.add(svc_atributos.chave(categoria))
+    return resultado
 
 
 def _categorias_vitrine(session: Session) -> list[tuple[str, str]]:

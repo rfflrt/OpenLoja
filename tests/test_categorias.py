@@ -47,3 +47,35 @@ def test_uma_categoria_so_nao_mostra_abas(client):
     _categoria(client, criar_produto(client), "Roupas")
     criar_produto(client, nome="Outro")
     assert "categoria-aba" not in client.get("/homeCliente").text
+
+
+def test_valores_dos_filtros_levam_suas_categorias(client):
+    criar_usuario(client, "dono")
+    login(client, "dono")
+    camiseta = criar_produto(client, nome="Camiseta")
+    caneca = criar_produto(client, nome="Caneca")
+    avulso = criar_produto(client, nome="Avulso")
+    _categoria(client, camiseta, "Roupas")
+    _categoria(client, caneca, "Cozinha")
+    for produto_id, pares in [
+        (camiseta, [("Cor", "Azul"), ("Material", "Algodão")]),
+        (caneca, [("Cor", "azul"), ("Cor", "Branco")]),
+        (avulso, [("Cor", "Verde")]),
+    ]:
+        resposta = client.put(
+            f"/produtos/{produto_id}/atributos",
+            json=[{"atributo": a, "valor": v} for a, v in pares],
+        )
+        assert resposta.status_code == 200
+
+    pagina = client.get("/homeCliente").text
+    opcoes = re.findall(
+        r"data-categorias='([^']*)'>\s*<input [^>]*value=\"([^\"]+)\"", pagina
+    )
+    assert opcoes == [
+        ('["cozinha", "roupas"]', "1:azul"),
+        ('["cozinha"]', "1:branco"),
+        # produto sem categoria: o valor só aparece em Todos
+        ("[]", "1:verde"),
+        ('["roupas"]', "2:algodão"),
+    ]
