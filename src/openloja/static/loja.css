@@ -177,11 +177,42 @@ body.sem-rolagem {
   line-height: 0.98;
   max-width: 16ch;
 }
-.intro p {
-  max-width: 38ch;
-  color: var(--ink-2);
-  font-size: 16.5px;
-  text-wrap: pretty;
+
+/* categorias: abas acima dos filtros; a ativa é sublinhada logo acima da
+   borda do cabeçalho do catálogo */
+.categorias {
+  display: flex;
+  gap: 28px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+/* sem slogan, as abas abrem a página */
+.categorias:first-child {
+  padding-top: 24px;
+}
+.categorias::-webkit-scrollbar {
+  display: none;
+}
+.categoria-aba {
+  flex: none;
+  padding: 10px 0 12px;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--ink-3);
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.12s, border-color 0.12s;
+}
+.categoria-aba:hover {
+  color: var(--ink);
+}
+.categoria-aba[aria-pressed="true"] {
+  color: var(--ink);
+  border-bottom-color: var(--ink);
 }
 
 .catalog-header {
@@ -1074,10 +1105,19 @@ body.sem-rolagem {
     padding: 22px 16px calc(22px + env(safe-area-inset-bottom));
   }
   .intro {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
     padding: 28px 0 20px;
+  }
+  .categorias {
+    gap: 22px;
+    margin: 0 -16px;
+    padding: 0 16px;
+  }
+  .categorias:first-child {
+    padding-top: 12px;
+  }
+  .categoria-aba {
+    font-size: 15.5px;
+    padding: 6px 0 10px;
   }
   .catalog-header {
     top: 104px;

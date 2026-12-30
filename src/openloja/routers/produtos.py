@@ -64,6 +64,7 @@ def _produto_ou_404(session: Session, produto_id: int) -> Produto:
 def home_cliente(request: Request, user: OptionalUser, session: SessionDep):
     produtos, total = _pagina_vitrine(session, "", [], 0)
     loja = session.exec(select(Loja)).first()
+    categorias = _categorias_vitrine(session)
 
     # Filtros agrupados por atributo. Cada valor vira uma chave
     # "id do atributo:valor em minúsculas", também listada em cada card.
@@ -89,6 +90,8 @@ def home_cliente(request: Request, user: OptionalUser, session: SessionDep):
             "produtos": produtos,
             "total": total,
             "filtros": filtros,
+            # com uma categoria só, as abas não filtrariam nada
+            "categorias": categorias if len(categorias) > 1 else [],
             "loja": loja,
         },
     )
@@ -98,11 +101,27 @@ def _chave_filtro(atributo_id: int, valor: str) -> str:
     return f"{atributo_id}:{svc_atributos.chave(valor)}"
 
 
+def _categorias_vitrine(session: Session) -> list[tuple[str, str]]:
+    """As categorias dos produtos, (chave, rótulo), em ordem alfabética.
+
+    "Roupas" e "roupas " são a mesma categoria; o rótulo é a primeira forma
+    encontrada, com a primeira letra maiúscula.
+    """
+    categorias: dict[str, str] = {}
+    for categoria in session.exec(select(Produto.categoria)).all():
+        rotulo = svc_atributos.limpar(categoria)
+        if rotulo:
+            categorias.setdefault(
+                svc_atributos.chave(rotulo), rotulo[:1].upper() + rotulo[1:]
+            )
+    return sorted(categorias.items(), key=lambda c: (_sem_acentos(c[1]), c[0]))
+
+
 POR_PAGINA_VITRINE = 24
 
 
 def _pagina_vitrine(
-    session: Session, busca: str, filtros: list[str], inicio: int
+    session: Session, busca: str, filtros: list[str], inicio: int, categoria: str = ""
 ) -> tuple[list[Produto], int]:
     """Uma página da vitrine: mais vendidos primeiro e, entre eles, em ordem
     alfabética; os esgotados vão para o fim, na mesma ordem.
@@ -110,7 +129,8 @@ def _pagina_vitrine(
     A busca procura no nome, categoria, descrição e valores de atributo. Os
     filtros são chaves "id do atributo:valor": o produto precisa ter, em cada
     atributo com algum valor marcado, ao menos um dos valores marcados (Cor:
-    Azul ou Vermelho; e Material: Algodão).
+    Azul ou Vermelho; e Material: Algodão). A categoria, uma só, é a chave de
+    _categorias_vitrine; vazia = todas.
     """
     produtos = session.exec(
         select(Produto).options(svc_atributos.carregar_atributos())
@@ -132,7 +152,11 @@ def _pagina_vitrine(
     for filtro in filtros:
         grupos.setdefault(filtro.split(":", 1)[0], set()).add(filtro)
 
+    categoria = svc_atributos.chave(categoria)
+
     def mostrar(produto: Produto) -> bool:
+        if categoria and svc_atributos.chave(produto.categoria) != categoria:
+            return False
         if termos:
             texto = _texto_busca(produto)
             if not all(t in texto for t in termos):
@@ -151,8 +175,9 @@ def vitrine_produtos(
     busca: str = "",
     filtro: Annotated[list[str], Query()] = [],
     inicio: Annotated[int, Query(ge=0)] = 0,
+    categoria: str = "",
 ):
-    produtos, total = _pagina_vitrine(session, busca, filtro, inicio)
+    produtos, total = _pagina_vitrine(session, busca, filtro, inicio, categoria)
     html = templates.get_template("_vitrine_cards.html").render(produtos=produtos)
     return {"html": html, "quantidade": len(produtos), "total": total}
 

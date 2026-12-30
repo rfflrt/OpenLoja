@@ -18,11 +18,20 @@
 
 {% block conteudo %}
 <section class="catalog-section">
-    {% if loja and (loja.slogan or loja.descricao) %}
+    {% if loja and loja.slogan %}
     <div class="intro">
-        <h1>{{ loja.slogan or loja.nome }}</h1>
-        {% if loja.descricao %}<p>{{ loja.descricao|truncate(180) }}</p>{% endif %}
+        <h1>{{ loja.slogan }}</h1>
     </div>
+    {% endif %}
+
+    {% if categorias %}
+    <!-- categorias: uma de cada vez, acima dos filtros por atributo -->
+    <nav class="categorias" aria-label="Categorias">
+        <button type="button" class="categoria-aba" data-categoria="" aria-pressed="true">Todos</button>
+        {% for chave, rotulo in categorias %}
+        <button type="button" class="categoria-aba" data-categoria="{{ chave }}" aria-pressed="false">{{ rotulo }}</button>
+        {% endfor %}
+    </nav>
     {% endif %}
 
     <div class="catalog-header">

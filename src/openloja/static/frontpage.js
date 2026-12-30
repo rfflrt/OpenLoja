@@ -48,10 +48,12 @@ const mensagem = document.getElementById("no-results");
 // marcado, ao menos um dos valores marcados (Cor: Azul ou Vermelho; e
 // Material: Algodão). Nada marcado = todos.
 // Cada atributo é um botão que abre a lista dos seus valores.
+// As categorias são abas acima dos filtros: uma de cada vez ("" = Todos).
 
 const caixasFiltro = document.querySelectorAll(".filtro-opcao input");
 const dropdownsFiltro = document.querySelectorAll(".filtro-dropdown");
 const botaoLimpar = document.querySelector(".filtro-limpar");
+const abasCategoria = document.querySelectorAll(".categoria-aba");
 const rodapeVitrine = document.getElementById("vitrine-rodape");
 const indicadorCarregando = document.getElementById("vitrine-carregando");
 
@@ -61,11 +63,13 @@ let pedidoAtual = 0; // descarta respostas de buscas antigas
 let listaFiltrada = false; // a lista na tela é resultado de busca ou filtro
 let carregando = false;
 let rodapeVisivel = false;
+let categoriaAtual = "";
 
 async function carregarProdutos({ substituir }) {
     const params = new URLSearchParams();
     params.set("busca", inputBusca ? inputBusca.value.trim() : "");
     params.set("inicio", substituir ? 0 : carregados);
+    if (categoriaAtual) params.set("categoria", categoriaAtual);
     caixasFiltro.forEach(caixa => {
         if (caixa.checked) params.append("filtro", caixa.value);
     });
@@ -93,7 +97,8 @@ async function carregarProdutos({ substituir }) {
     if (substituir) {
         gradeProdutos.innerHTML = dados.html;
         carregados = dados.quantidade;
-        listaFiltrada = params.get("busca") !== "" || params.has("filtro");
+        listaFiltrada =
+            params.get("busca") !== "" || params.has("filtro") || params.has("categoria");
     } else {
         gradeProdutos.insertAdjacentHTML("beforeend", dados.html);
         carregados += dados.quantidade;
@@ -185,12 +190,28 @@ if (botaoLimpar) {
     });
 }
 
+function escolherCategoria(chave) {
+    categoriaAtual = chave;
+    abasCategoria.forEach(aba => {
+        aba.setAttribute("aria-pressed", String(aba.dataset.categoria === chave));
+    });
+}
+
+abasCategoria.forEach(aba => {
+    aba.addEventListener("click", () => {
+        if (aba.dataset.categoria === categoriaAtual) return;
+        escolherCategoria(aba.dataset.categoria);
+        aplicarFiltros();
+    });
+});
+
 // ao voltar para a vitrine (botão "voltar" ou recarregar), busca e filtros
 // são cancelados e a lista volta completa
 window.addEventListener("pageshow", () => {
     clearTimeout(esperaBusca);
     if (inputBusca) inputBusca.value = "";
     caixasFiltro.forEach(caixa => { caixa.checked = false; });
+    escolherCategoria("");
     fecharDropdowns();
     atualizarBotoesFiltro();
     if (listaFiltrada) aplicarFiltros();
