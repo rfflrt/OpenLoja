@@ -1049,6 +1049,8 @@ body.sem-rolagem {
   }
   .sh-sobre {
     display: inline-flex;
+    gap: 6px;
+    font-size: 14.5px;
   }
   .sh-sobre[aria-current="page"] {
     color: var(--ink);
